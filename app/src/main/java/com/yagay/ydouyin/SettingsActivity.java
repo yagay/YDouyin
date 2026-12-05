@@ -298,7 +298,7 @@ public final class SettingsActivity extends Activity {
         if (preferences != null) {
             connection = "已连接 LSPosed API 102";
             try {
-                connection = service.frameworkName() + " · API " + service.getApiVersion()
+                connection = service.frameworkName() + " · API " + service.apiVersion()
                         + (service.hasScope(Options.TARGET) ? " · 抖音作用域已启用" : " · 请勾选抖音作用域");
             } catch (RuntimeException ignored) {
                 // Still allow settings changes while the remote preferences bridge is accessible.
