@@ -66,8 +66,10 @@ final class GuardedHook {
         for(var e:STATES.entrySet())if(e.getKey().startsWith(name+"#")){
             var state=e.getValue();if(!state.installed)continue;installed++;if(state.fuse.open())opened++;calls+=state.calls.sum();failures+=state.errors.sum();
         }
-        if(installed==0)return "未观察到已注册入口（可能未安装或已停用）";
-        return "注册="+installed+" 调用="+calls+" 异常="+failures+" 熔断="+opened+(calls==0?"（尚未触发）":"（已触发，效果待验证）");
+        var assessment=com.yagay.hook.EvidenceAssessment.assess(0,0,installed,calls,0,0,failures,opened,0,0);
+        String evidence=com.yagay.hook.EvidenceAssessment.describe(assessment);
+        if(installed==0)return "未观察到已注册入口（可能未安装或已停用） | "+evidence;
+        return "注册="+installed+" 调用="+calls+" 异常="+failures+" 熔断="+opened+(calls==0?"（尚未触发）":"（已触发，效果待验证）")+" | "+evidence;
     }
     static String summary() {
         var out = new StringBuilder("\nInterceptor guards:\n");

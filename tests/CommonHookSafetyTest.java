@@ -57,6 +57,13 @@ public final class CommonHookSafetyTest {
         check(!com.yagay.hook.DiscoveryEvidence.outcome(true,true,1,true).terminal());
         check(!com.yagay.hook.DiscoveryEvidence.outcome(false,false,1,false).terminal());
         check(com.yagay.hook.DiscoveryEvidence.outcome(false,true,1,true).name().equals("MATCHED"));
+        var observed=com.yagay.hook.EvidenceAssessment.assess(1,1,1,10,0,0,1,1,1,0);
+        check(observed.progress().name().equals("TRIGGERED_OBSERVED"));
+        check(observed.errorObserved()&&observed.isolationObserved()&&observed.recoveryObserved());
+        check(com.yagay.hook.EvidenceAssessment.assess(0,0,0,0,0,0,0,0,0,0).progress().name().equals("UNOBSERVED"));
+        check(com.yagay.hook.EvidenceAssessment.assess(0,0,0,0,0,1,0,0,0,0).progress().name().equals("MISSING_OBSERVED"));
+        check(com.yagay.hook.EvidenceAssessment.assess(0,0,1,0,0,0,0,0,0,0).progress().name().equals("REGISTERED_OBSERVED"));
+        check(com.yagay.hook.EvidenceAssessment.assess(0,0,1,1,1,0,1,0,0,0).progress().name().equals("EFFECT_RECORDED"));
         System.out.println("Common Hook safety passed");
     }
 }

@@ -46,6 +46,7 @@ final class HookRegistryCore {
             if(stopped||closed||!generation.valid(token)||!repair)return;
             if(installing){early=true;return;}
             if(!permit.reserve())return;
+            report(key+" repair queued generation="+token);
             try{scheduler.accept(()->recover(token));}
             catch(RuntimeException|LinkageError e){permit.cancel();report(key+" repair scheduling failed");}
         }
@@ -55,7 +56,7 @@ final class HookRegistryCore {
                 if(handle==null)throw new IllegalStateException("missing old handle");
                 handle.unhook();handle=null;
             }catch(RuntimeException|LinkageError e){report(key+" unhook failed; no duplicate install");return;}
-            try{attach(true);}catch(RuntimeException|LinkageError e){report(key+" repair failed: "+e.getClass().getSimpleName());}
+            try{attach(true);report(key+" repair registered generation="+generation.current()+" (effect unverified)");}catch(RuntimeException|LinkageError e){report(key+" repair failed: "+e.getClass().getSimpleName());}
         }
         @Override public synchronized void unhook(){
             stopped=true;permit.cancel();generation.advance();
