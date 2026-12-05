@@ -38,7 +38,7 @@ class SettingsSectionRenderer(private val theme:UiTheme) {
         fun lineVisible(parent:LinearLayout,container:View,master:Boolean):Boolean {
             val index=parent.indexOfChild(container)
             val previous=(index-1 downTo 0).map { parent.getChildAt(it) }.firstOrNull { it.visibility==View.VISIBLE }
-            return previous!=null && (parent !is Body || previous.tag==SettingsRowPolicy.Role.MASTER || master)
+            return previous!=null && (parent !is Body || (previous.tag as? Enum<*>)?.name=="MASTER" || master)
         }
     }
 }
