@@ -79,4 +79,22 @@ public final class CommonLayerTest {
         try{guard.run(()->{throw new IllegalStateException("test");});fail();}catch(IllegalStateException expected){}
         assertFalse(guard.getUpdating());
     }
+    @Test public void commonHookResolution()throws Exception{
+        var method=String.class.getDeclaredMethod("substring",int.class);
+        var sig=com.yagay.hook.MethodIdentity.signature(method);
+        assertEquals("substring(int)java.lang.String",sig);
+        assertEquals(method,com.yagay.hook.MethodIdentity.findDeclared(String.class,sig));
+        assertNull(com.yagay.hook.MethodIdentity.findDeclared(String.class,"missing()void"));
+        var cache=new com.yagay.hook.ResolutionCache<String,String>(2);
+        var calls=new java.util.concurrent.atomic.AtomicInteger();
+        assertNull(cache.resolve("negative",()->{calls.incrementAndGet();return null;}));
+        assertNull(cache.resolve("negative",()->{calls.incrementAndGet();return "bad";}));
+        assertEquals(1,calls.get());
+        assertNull(cache.resolve("retry",()->{throw new IllegalStateException();}));
+        assertEquals("ok",cache.resolve("retry",()->"ok"));
+        cache.resolve("third",()->"third");assertEquals(2,cache.size());
+        assertEquals("new",cache.resolve("negative",()->"new"));
+        assertEquals(Set.of("independent"),com.yagay.hook.RoleDependencies.reusable(
+            Set.of("a","b","independent"),Set.of("a"),Map.of("a",Set.of(),"b",Set.of("a"),"independent",Set.of())));
+    }
 }

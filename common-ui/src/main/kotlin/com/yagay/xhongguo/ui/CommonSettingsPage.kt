@@ -22,7 +22,7 @@ object CommonSettingsPage {
             isVerticalScrollBarEnabled = scrollbar
             clipToPadding = clip
             setBackgroundColor(theme.page)
-            addView(body, ScrollView.LayoutParams(-1, -2))
+            addView(body, android.widget.FrameLayout.LayoutParams(-1, -2))
         }
         return ListFrame(scroll, body)
     }

@@ -46,14 +46,14 @@ final class MappingCache {
         try(var bridge=HostDexSearch.open(host)){Method found=resolver.resolve(bridge);if(found==null)throw new NoSuchMethodException();found.setAccessible(true);put(key,found);return found;}
     }
     private boolean current(){try{return fingerprint!=null&&fingerprint.equals(store.getString("identity",null));}catch(RuntimeException e){return false;}}
-    static String signature(Method m){return m.getName()+"("+Arrays.stream(m.getParameterTypes()).map(Class::getName).collect(Collectors.joining(","))+")"+m.getReturnType().getName();}
+    static String signature(Method m){return com.yagay.hook.MethodIdentity.signature(m);}
     Method get(String key){
         if(!current())return null;
         try{
             String entry=store.getString(key,null);if(entry==null)return null;
             int sep=entry.indexOf('\n');if(sep<=0)throw new IllegalArgumentException();
-            Class<?> owner=Class.forName(entry.substring(0,sep),false,loader);Method selected=null;
-            for(Method m:owner.getDeclaredMethods())if(signature(m).equals(entry.substring(sep+1))){if(selected!=null)throw new IllegalStateException();selected=m;}
+            Class<?> owner=Class.forName(entry.substring(0,sep),false,loader);
+            Method selected=com.yagay.hook.MethodIdentity.findDeclared(owner,entry.substring(sep+1));
             if(selected==null)throw new NoSuchMethodException();selected.setAccessible(true);return selected;
         }catch(ReflectiveOperationException|RuntimeException|LinkageError e){try{if(current())store.edit().remove(key).apply();}catch(RuntimeException ignored){}return null;}
     }
