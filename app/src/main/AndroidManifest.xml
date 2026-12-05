@@ -6,7 +6,7 @@
         android:appComponentFactory=".StartupComponentFactory"
         android:enableOnBackInvokedCallback="false"
         android:label="@string/app_name" android:description="@string/module_description"
-        android:theme="@android:style/Theme.Material.NoActionBar"
+        android:theme="@style/YCommonAppTheme"
         android:extractNativeLibs="false" android:allowBackup="false" android:supportsRtl="true">
         <activity android:name=".PanelSettingsActivity" android:exported="true"
             android:excludeFromRecents="true" android:theme="@android:style/Theme.Material.Dialog.NoActionBar"/>

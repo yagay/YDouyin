@@ -13,7 +13,7 @@ final class RuntimeGuard {
     synchronized long failures() { return failures; }
     synchronized long calls() { return calls; }
     synchronized void close() { closed=true; }
-    static String summary(){var out=new StringBuilder("\nRuntime callback guards:\n");STATES.entrySet().stream().sorted(java.util.Map.Entry.comparingByKey()).forEach(e->out.append(e.getKey()).append(": calls=").append(e.getValue().calls()).append(" failures=").append(e.getValue().failures()).append(" active=").append(e.getValue().active()).append('\n'));return out.toString();}
+    static String summary(){var out=new StringBuilder("\nRuntime callback guards:\n");STATES.entrySet().stream().sorted(java.util.Map.Entry.comparingByKey()).forEach(e->out.append(e.getKey()).append(": failures=").append(e.getValue().failures()).append(" active=").append(e.getValue().active()).append(" calls=").append(e.getValue().calls()).append('\n'));return out.toString();}
     synchronized void run(Runnable action) {
         if(!active()) return;
         calls++;

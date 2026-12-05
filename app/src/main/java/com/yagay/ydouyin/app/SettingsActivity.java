@@ -23,7 +23,8 @@ public class SettingsActivity extends Activity {
     private SettingsConnection connected;
     private String targetSummary="",connectionSummary="";
     private LinearLayout shell;
-    private DashboardNavigation navigation;
+    private com.google.android.material.bottomnavigation.BottomNavigationView navigation;
+    private static final int[] NAV_IDS={101,102,103,104};
     private android.graphics.Insets safeInsets=android.graphics.Insets.NONE;
     private FrameLayout body;
     private SettingsSurface surface;
@@ -39,6 +40,7 @@ public class SettingsActivity extends Activity {
         super.onCreate(state);
         try{
             local=getSharedPreferences("ydouyin_ui",MODE_PRIVATE);
+            migratePalette();
             tab=panelMode()?1:state==null?0:Math.max(0,Math.min(3,state.getInt("tab",0)));
             SettingsCatalog.all();
             if(state!=null){int[] saved=state.getIntArray("dashboard_scroll");if(saved!=null&&saved.length==offsets.length)System.arraycopy(saved,0,offsets,0,offsets.length);}
@@ -55,7 +57,9 @@ public class SettingsActivity extends Activity {
         var t=theme();shell=t.column();shell.setBackgroundColor(t.page);
         body=new FrameLayout(this);shell.addView(body,new LinearLayout.LayoutParams(-1,0,1));
         if(!panelMode()){
-            navigation=new DashboardNavigation(this,t,this::showTab);
+            navigation=com.yagay.xhongguo.ui.SharedNavigation.create(this,t.shared,NAV_IDS,
+                new int[]{R.drawable.ic_nav_home,R.drawable.ic_nav_features,R.drawable.ic_nav_status,R.drawable.ic_nav_tools},
+                index->{if(tab!=index)showTab(index);return kotlin.Unit.INSTANCE;});
             shell.addView(navigation,new LinearLayout.LayoutParams(-1,-2));
         }
         if(!panelMode()){
@@ -105,13 +109,15 @@ public class SettingsActivity extends Activity {
         var t=theme();shell.setBackgroundColor(t.page);applyWindowAppearance();body.removeAllViews();renderNavigation(t);
         if(tab==1){var view=surface.view();if(view.getParent() instanceof ViewGroup old)old.removeView(view);body.addView(view,new FrameLayout.LayoutParams(-1,-1));surface.refresh();return;}
         surfaceNavigation(true);var scroll=new ScrollView(this);dashboardScroll=scroll;scroll.setFillViewport(true);var content=t.column();int pad=t.dp(t.padding());content.setPadding(pad,t.dp(12),pad,t.dp(24));
-        scroll.addView(content);body.addView(scroll,new FrameLayout.LayoutParams(-1,-1));content.addView(t.label(tab==0?"YDouyin":tab==2?"运行状态":"工具",28,t.text,true));
+        var pageLayout=t.column();
+        pageLayout.addView(t.components.toolbar(tab==0?"YDouyin":tab==2?"运行状态":"模块工具",null,null),new LinearLayout.LayoutParams(-1,-2));
+        scroll.addView(content);pageLayout.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));body.addView(pageLayout,new FrameLayout.LayoutParams(-1,-1));
         if(tab==0)home(content,t);else if(tab==2)status(content,t);else tools(content,t);
         int pos=offsets[tab];scroll.post(()->scroll.scrollTo(0,pos));
     }
     private void renderNavigation(UiTheme t){
         if(navigation==null||panelMode())return;
-        navigation.render(t,tab);
+        com.yagay.xhongguo.ui.SharedNavigation.render(navigation,t.shared,NAV_IDS[tab]);
         surfaceNavigation(tab!=1||surface==null||surface.isRoot());
     }
     private void note(LinearLayout p,UiTheme t,String s){var v=t.label(s,13,t.secondary,false);v.setPadding(t.dp(3),t.dp(8),t.dp(3),t.dp(8));p.addView(v);}
@@ -139,8 +145,13 @@ public class SettingsActivity extends Activity {
     void appearance(LinearLayout p,UiTheme t){
         note(p,t,"模块外观（仅模块界面）");t.action(p,"主题 · "+new String[]{"跟随系统","浅色","深色","纯黑"}[Math.max(0,Math.min(3,local.getInt("ui_theme",0)))],()->appearanceChoice("主题","ui_theme",new String[]{"跟随系统","浅色","深色","纯黑"}));
         t.action(p,"密度 · "+(t.compact?"紧凑":"标准"),()->appearanceChoice("界面密度","ui_density",new String[]{"标准","紧凑"}));
-        t.action(p,"主题颜色",()->appearanceChoice("主题颜色","ui_color",new String[]{"蓝灰","系统取色","绿色","紫色","橙色","自定义 HEX"}));
+        t.action(p,"主题颜色",()->appearanceChoice("主题颜色","ui_color",new String[]{"琥珀金","系统动态取色","青松绿","雾霾蓝","莫兰迪紫","珊瑚红","石墨灰","自定义颜色"}));
         t.action(p,"长按设置面板高度 · "+panelHeight()+"%",this::panelHeightDialog);
+    }
+    private void migratePalette(){
+        if(local.getBoolean("common_palette_v1",false))return;
+        int old=local.getInt("ui_color",-1);int[] map={3,1,2,4,0,7};
+        local.edit().putInt("ui_color",old>=0&&old<map.length?map[old]:2).putBoolean("common_palette_v1",true).apply();
     }
     int panelHeight(){return Math.max(35,Math.min(95,local.getInt("ui_panel_height",78)));}
     private void panelHeightDialog(){
@@ -152,12 +163,12 @@ public class SettingsActivity extends Activity {
     }
     private void appearanceChoice(String title,String key,String[] values){
         int selected=Math.max(0,Math.min(values.length-1,local.getInt(key,0)));
-        theme().dialog().setTitle(title).setSingleChoiceItems(values,selected,(d,n)->{d.dismiss();if(key.equals("ui_color")&&n==5){customColor();return;}local.edit().putInt(key,n).apply();showTab(tab);}).setNegativeButton("取消",null).show();
+        theme().dialog().setTitle(title).setSingleChoiceItems(values,selected,(d,n)->{d.dismiss();if(key.equals("ui_color")&&n==7){customColor();return;}local.edit().putInt(key,n).apply();showTab(tab);}).setNegativeButton("取消",null).show();
     }
     private void customColor(){
-        var edit=new EditText(theme().dialogContext());edit.setSingleLine(true);edit.setText(String.format(Locale.ROOT,"#%06X",local.getInt("ui_custom_rgb",0xff41658c)&0xffffff));
+        var edit=new EditText(theme().dialogContext());edit.setSingleLine(true);edit.setText(String.format(Locale.ROOT,"#%06X",local.getInt("ui_custom_rgb",0xff287c68)&0xffffff));
         var d=theme().dialog().setTitle("自定义 HEX 颜色").setView(edit).setNegativeButton("取消",null).setPositiveButton("应用",null).create();
-        d.setOnShowListener(v->d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(w->{String s=edit.getText().toString().trim();if(!s.matches("#[0-9a-fA-F]{6}")){edit.setError("请输入 #RRGGBB");return;}local.edit().putInt("ui_color",5).putInt("ui_custom_rgb",android.graphics.Color.parseColor(s)).apply();d.dismiss();showTab(tab);}));d.show();
+        d.setOnShowListener(v->d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(w->{String s=edit.getText().toString().trim();if(!s.matches("#[0-9a-fA-F]{6}")){edit.setError("请输入 #RRGGBB");return;}local.edit().putInt("ui_color",7).putInt("ui_custom_rgb",android.graphics.Color.parseColor(s)).apply();d.dismiss();showTab(tab);}));d.show();
     }
     private void safeConnect(){
         if(!ready)return;

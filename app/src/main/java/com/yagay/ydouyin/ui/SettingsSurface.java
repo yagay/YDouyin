@@ -76,12 +76,15 @@ final class SettingsSurface {
     }
     void render(){
         t=owner.theme();view.removeAllViews();view.setBackgroundColor(t.page);
-        var head=t.row();head.setPadding(t.dp(12),t.dp(4),t.dp(12),t.dp(4));head.setMinimumHeight(t.dp(56));
-        if(!isRoot()){var b=t.label("‹",32,t.accent,true);b.setGravity(Gravity.CENTER);head.addView(b,new LinearLayout.LayoutParams(t.dp(48),t.dp(48)));b.setContentDescription("返回");b.setOnClickListener(v->back());}
-        var title=t.label(searching?"搜索功能":page==null?"功能设置":page.title,23,t.text,true);head.addView(title,new LinearLayout.LayoutParams(0,-2,1));
-        if(!searching){var b=t.label("搜索",15,t.accent,true);b.setPadding(t.dp(10),t.dp(12),t.dp(10),t.dp(12));b.setOnClickListener(v->{remember();searching=true;render();});head.addView(b);}
-        if(owner.panelMode()&&isRoot()){var b=t.label("关闭",15,t.accent,true);b.setPadding(t.dp(10),t.dp(12),t.dp(10),t.dp(12));b.setOnClickListener(v->owner.finish());head.addView(b);}
-        view.addView(head);
+        View action=null;
+        if(!searching)action=t.components.iconButton("search","搜索",()->{remember();searching=true;render();return kotlin.Unit.INSTANCE;});
+        if(owner.panelMode()&&isRoot()){
+            var actions=t.row();
+            if(action!=null)actions.addView(action);
+            actions.addView(t.components.iconButton("close","关闭",()->{owner.finish();return kotlin.Unit.INSTANCE;}));action=actions;
+        }
+        kotlin.jvm.functions.Function0<kotlin.Unit> backAction=isRoot()?null:()->{back();return kotlin.Unit.INSTANCE;};
+        view.addView(t.components.toolbar(searching?"搜索功能":page==null?"功能设置":page.title,backAction,action),new LinearLayout.LayoutParams(-1,-2));
         if(searching){
             var search=new EditText(owner);search.setSingleLine(true);search.setHint("搜索名称、分类、关键词");search.setTextColor(t.text);search.setHintTextColor(t.secondary);search.setBackground(t.rounded(t.surface,12));search.setPadding(t.dp(14),t.dp(8),t.dp(14),t.dp(8));search.setText(query);search.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);search.setOnEditorActionListener((v,action,event)->{if(action!=android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH)return false;rememberQuery();((android.view.inputmethod.InputMethodManager)owner.getSystemService(android.content.Context.INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(search.getWindowToken(),0);return true;});
             var lp=new LinearLayout.LayoutParams(-1,t.dp(48));lp.setMargins(t.dp(12),0,t.dp(12),t.dp(8));view.addView(search,lp);
@@ -120,24 +123,22 @@ final class SettingsSurface {
         for(var i:SettingsCatalog.page(page))groups.computeIfAbsent(i.group(),k->new ArrayList<>()).add(i);
         for(var entry:groups.entrySet()){
             String group=entry.getKey();var c=t.card(content);
-            var header=t.row();header.setMinimumHeight(t.dp(54));header.setPadding(t.dp(16),t.dp(8),t.dp(14),t.dp(8));
-            var label=t.label(group,16,t.text,true);var arrow=t.label("›",24,t.secondary,false);
+            var header=t.components.listRow(false,false,true,false);header.setMinimumHeight(t.dp(t.shared.getGroupHeight()));
+            var label=t.label(group,t.shared.getMetrics().getRowText(),t.text,true);var arrow=t.label("›",24,t.secondary,false);
             header.addView(label,new LinearLayout.LayoutParams(0,-2,1));header.addView(arrow);c.addView(header);
-            var body=t.column();c.addView(body,new LinearLayout.LayoutParams(-1,-2));
+            var body=t.components.expandedBody(c,t.shared.getMetrics().getExpandedInset(),4,0);
             expansion.register(group,body,()->{for(var item:entry.getValue())addItem(body,item,false);},open->{
-                header.setBackground(t.click(open?t.muted:t.surface,18));label.setTextColor(open?t.accent:t.text);arrow.setText(open?"⌄":"›");header.setContentDescription(group+(open?"，已展开":"，已折叠"));
+                header.setBackground(t.shared.groupBackground(open));label.setTextColor(open?t.shared.getExpandedTitleColor():t.text);arrow.setText(open?"⌄":"›");header.setContentDescription(group+(open?"，已展开":"，已折叠"));
             });
             header.setFocusable(true);header.setOnClickListener(v->{remember();if(group.equals(expanded.get(page)))expanded.remove(page);else expanded.put(page,group);expansion.show(expanded.get(page));});
         }
         expansion.show(expanded.get(page));
     }
-    private void note(LinearLayout parent,String s){var v=t.label(s,13,t.secondary,false);v.setPadding(t.dp(5),t.dp(8),t.dp(5),t.dp(8));parent.addView(v);}
+    private void note(LinearLayout parent,String s){parent.addView(t.shared.sectionTitle(s));}
+    private String categoryIcon(SettingsCatalog.Page p){return switch(p){case PLAYER->"play";case AUDIO->"audio";case DISPLAY->"display";case CLEANUP->"grid";case FILTER->"scan";case MEDIA->"file";case MODULE->"tune";};}
     private void category(SettingsCatalog.Page p){
-        var c=t.card(content);var r=t.row();r.setPadding(t.dp(14),t.dp(12),t.dp(12),t.dp(12));r.setBackground(t.click(t.surface,18));
-        var iconBox=new FrameLayout(owner);iconBox.setBackground(t.rounded(t.muted,12));
-        String iconName=switch(p){case PLAYER->"play";case AUDIO->"audio";case DISPLAY->"display";case CLEANUP->"features";case FILTER->"filter";case MEDIA->"download";case MODULE->"tools";};
-        iconBox.addView(new UiComponents(t).icon(iconName,t.accent,24),new FrameLayout.LayoutParams(t.dp(24),t.dp(24),Gravity.CENTER));r.addView(iconBox,new LinearLayout.LayoutParams(t.dp(42),t.dp(42)));
-        var labels=t.column();labels.setPadding(t.dp(12),0,t.dp(8),0);labels.addView(t.label(p.title,16,t.text,true));labels.addView(t.label(p.summary,12,t.secondary,false));r.addView(labels,new LinearLayout.LayoutParams(0,-2,1));r.addView(t.label("›",24,t.secondary,false));c.addView(r);r.setFocusable(true);r.setOnClickListener(v->open(p,null));
+        var c=t.card(content);
+        c.addView(t.components.navigationRow(p.title,p.summary,categoryIcon(p),null,()->{open(p,null);return kotlin.Unit.INSTANCE;}));
     }
     private boolean allowed(SettingsCatalog.Item i){
         if(owner.prefs()==null||busy)return false;
@@ -147,8 +148,7 @@ final class SettingsSurface {
     }
     private void addItem(LinearLayout card,SettingsCatalog.Item item,boolean showCategory){
         if(card.getChildCount()>0)t.divider(card);
-        var row=t.row();row.setTag(item.key());row.setPadding(t.dp(14),t.dp(t.compact?8:12),t.dp(12),t.dp(t.compact?8:12));row.setMinimumHeight(t.dp(52));
-        row.setBackground(t.click(t.surface,12));row.setFocusable(true);
+        var row=t.components.listRow(false,false,true,false);row.setTag(item.key());
         var labels=t.column();var title=t.label(item.title()+(favorites().contains(item.key())?"  ★":""),15,t.text,false);labels.addView(title);
         String hint=(showCategory?item.page().title+" · "+item.group():"");
         if(!item.hint().isEmpty())hint+=(hint.isEmpty()?"":"\n")+item.hint();
@@ -158,9 +158,8 @@ final class SettingsSurface {
         if(item.kind()==SettingsCatalog.Kind.FLAG){
             if(!hint.isEmpty())labels.addView(t.label(hint,12,t.secondary,false));
             row.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
-            var sw=new Switch(owner);sw.setShowText(false);sw.setChecked(Boolean.TRUE.equals(value));sw.setEnabled(can);
+            var sw=t.toggle();sw.setShowText(false);sw.setChecked(Boolean.TRUE.equals(value));sw.setEnabled(can);
             sw.setContentDescription(item.title());
-            sw.setThumbTintList(new ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{t.accent,t.secondary}));
             sw.setOnCheckedChangeListener((v,checked)->{if(can)save(item,checked);});
             row.addView(sw);row.setOnClickListener(v->{if(can)sw.setChecked(!sw.isChecked());});
         }else{
@@ -169,7 +168,7 @@ final class SettingsSurface {
             if(display.length()>100)display=display.substring(0,100)+"…";
             labels.addView(t.label(display,13,t.accent,false));
             if(!hint.isEmpty())labels.addView(t.label(hint,12,t.secondary,false));
-            row.addView(labels,new LinearLayout.LayoutParams(0,-2,1));row.addView(t.label("›",22,t.secondary,false));
+            row.addView(labels,new LinearLayout.LayoutParams(0,-2,1));row.addView(t.components.arrow("chevron-right",false),new LinearLayout.LayoutParams(t.dp(20),t.dp(20)));
             row.setOnClickListener(v->{if(can)edit(item,value);});
         }
         if(!can)row.setAlpha(.58f);
@@ -189,7 +188,7 @@ final class SettingsSurface {
         var dialog=t.dialog().setTitle(i.title()).setView(box).setNegativeButton("取消",null).setPositiveButton("保存",null).create();
         dialog.setOnShowListener(d->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
             try{Object parsed=spec.parse(edit.getText().toString());dialog.dismiss();save(i,parsed);}catch(IllegalArgumentException ex){edit.setError(ex.getMessage());}
-        }));dialog.show();
+        }));dialog.show();t.style(dialog);
     }
     private void save(SettingsCatalog.Item item,Object value){
         if(busy)return;rememberQuery();remember();busy=true;fill();
