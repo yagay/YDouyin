@@ -32,9 +32,9 @@ final class MappingCache {
         if(fingerprint!=null&&!fingerprint.equals(store.getString("identity",null)))store.edit().clear().putString("identity",fingerprint).apply();
     }
     Method resolveUnique(HostDexSearch bridge,String key,org.luckypray.dexkit.query.matchers.MethodMatcher matcher,java.util.function.Predicate<Method> valid)throws ReflectiveOperationException{
-        Method cached=get(key);if(cached!=null&&valid.test(cached))return cached;
+        Method cached=get(key);if(cached!=null&&valid.test(cached)){HookDiagnostics.record(4,"Mapping cache hit: "+key);return cached;}
         remove(key);
-        Method found=bridge.unique(org.luckypray.dexkit.query.FindMethod.create().matcher(matcher),loader,valid);put(key,found);return found;
+        try{Method found=bridge.unique(org.luckypray.dexkit.query.FindMethod.create().matcher(matcher),loader,valid);put(key,found);HookDiagnostics.record(4,"Mapping resolved: "+key);return found;}catch(ReflectiveOperationException|RuntimeException|LinkageError error){HookDiagnostics.record(5,"Mapping failed: "+key+" ["+error.getClass().getSimpleName()+"]");throw error;}
     }
     Method rescanUnique(String key,org.luckypray.dexkit.query.matchers.MethodMatcher matcher,java.util.function.Predicate<Method> valid)throws ReflectiveOperationException {
         remove(key);

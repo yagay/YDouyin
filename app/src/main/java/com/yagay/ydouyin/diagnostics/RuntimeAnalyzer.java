@@ -95,6 +95,11 @@ final class RuntimeAnalyzer {
         String body=metadata+session.report()+"\n"+evidence;
         return body.length()>AnalyzerTrace.MAX_REPORT?body.substring(0,AnalyzerTrace.MAX_REPORT):body;
     }
+    static String diagnosticSnapshot(){
+        RuntimeAnalyzer a=instance;if(a==null)return "Analyzer not initialized";
+        if(a.trace!=null||a.installing||a.stopping)return "Analyzer running or releasing; stop before exporting full probe trace.";
+        return a.completed.isEmpty()?"No completed optional analyzer session.":a.completed;
+    }
     private void export(Activity a){
         if(trace!=null||installing||stopping){Toast.makeText(a,"请先停止分析，等待探针卸载后再导出",Toast.LENGTH_LONG).show();return;}
         if(completed.isEmpty()){Toast.makeText(a,"尚无分析结果，请先采集",Toast.LENGTH_SHORT).show();return;}

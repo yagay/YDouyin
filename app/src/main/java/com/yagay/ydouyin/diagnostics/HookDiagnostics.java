@@ -9,18 +9,30 @@ import java.util.ArrayDeque;
 
 /** Bounded process-local diagnostics: never includes content, tokens, URLs or exception messages. */
 final class HookDiagnostics {
-    private static final int MAX=400;
+    private static final int MAX=1000;
     private static final ArrayDeque<String> EVENTS=new ArrayDeque<>();
     static synchronized void record(int priority,String text) {
         if(EVENTS.size()>=MAX)EVENTS.removeFirst();
-        EVENTS.addLast(java.time.Instant.now()+" ["+priority+"] "+text);
+        EVENTS.addLast(java.time.Instant.now()+" ["+priority+"] "+(text.length()>1000?text.substring(0,1000):text));
+        // Root fallback accepts only explicitly structured, fixed-format evidence.
+        if(text.matches("(?:HOOK (?:registered|first-call|error|fuse|released) [A-Za-z0-9_./#-]+(?: [A-Za-z0-9_.$-]+)?|HOST (?:init|ready|disabled|preferences-unavailable))"))DiagnosticEvents.record(text);
     }
     static void log(XposedInterface module,int priority,String tag,String text){record(priority,text);module.log(priority,tag,text);}
     static void log(XposedInterface module,int priority,String tag,String text,Throwable error){record(priority,text+" ["+error.getClass().getSimpleName()+"]");module.log(priority,tag,text,error);}
     static String report(Activity a){
         String build="unknown";try{build=Long.toString(a.getPackageManager().getPackageInfo(Options.TARGET,0).getLongVersionCode());}catch(Exception ignored){}
         String events; synchronized(HookDiagnostics.class){events=String.join("\n",EVENTS);}
-        return "YDouyin 1.0.0-analyzer\nHost build="+build+"\nAndroid API="+Build.VERSION.SDK_INT+"\nProcess-local recent events (max "+MAX+")\n"+events+GuardedHook.summary()+RuntimeGuard.summary()+QualityAudit.summary()+HookRegistry.summary()+HostResources.summary()+HostDexSearch.summary()+HostEvents.summary()+MediaTasks.summary()+NativeObservations.summary();
+        return "YDouyin host runtime diagnostics\nHost build="+build+"\nAndroid API="+Build.VERSION.SDK_INT+"\nProcess-local recent events (max "+MAX+")\n"+events+GuardedHook.summary()+RuntimeGuard.summary()+QualityAudit.summary()+HookRegistry.summary()+HostResources.summary()+HostDexSearch.summary()+HostEvents.summary()+MediaTasks.summary()+NativeObservations.summary()+DiagnosticFeedCounts.summary()+"\n"+DiagnosticEvents.snapshot();
     }
-    static void share(Activity a){a.startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,report(a)),"导出 YDouyin Hook 诊断"));}
+    static void export(Activity a,android.content.SharedPreferences prefs){
+        try{
+            String runtime=report(a);
+            String features=DiagnosticFeatures.report(prefs,GuardedHook::observation);
+            String analysis=RuntimeAnalyzer.diagnosticSnapshot();
+            DiagnosticExportActivity.openHost(a,features,runtime,analysis);
+        }catch(RuntimeException|LinkageError failure){
+            android.widget.Toast.makeText(a,"无法打开完整诊断导出："+failure.getClass().getSimpleName(),android.widget.Toast.LENGTH_LONG).show();
+        }
+    }
+    static void share(Activity a){export(a,null);}
 }

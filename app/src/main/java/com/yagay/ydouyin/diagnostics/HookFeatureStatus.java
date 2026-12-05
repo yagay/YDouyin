@@ -36,7 +36,7 @@ final class HookFeatureStatus {
         for(var binding:BINDINGS){boolean enabled=binding.choice()!=null?SettingsRegistry.choice(prefs,binding.choice())!=0:java.util.Arrays.stream(binding.flags()).anyMatch(k->SettingsRegistry.flag(prefs,k));
             b.append(binding.title()).append(": ").append(enabled?"已开启":"已关闭");
             for(String name:binding.guards())b.append(" | ").append(name).append(": ").append(GuardedHook.observation(name));b.append('\n');
-        }return b.append(NativeObservations.summary()).toString();
+        }return b.append(NativeObservations.summary()).append("\n").append(DiagnosticFeatures.report(prefs,GuardedHook::observation)).toString();
     }
     static void show(Activity activity,SharedPreferences prefs){
         var view=new android.widget.ScrollView(activity);var text=new android.widget.TextView(activity);int pad=(int)(16*activity.getResources().getDisplayMetrics().density);text.setPadding(pad,pad,pad,pad);text.setText("以下为当前进程 Hook 调用证据，不代表功能已实际生效。\n"+summary(prefs));view.addView(text);

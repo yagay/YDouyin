@@ -42,7 +42,7 @@ public class SettingsActivity extends Activity {
             tab=panelMode()?1:state==null?0:Math.max(0,Math.min(3,state.getInt("tab",0)));
             SettingsCatalog.all();
             if(state!=null){int[] saved=state.getIntArray("dashboard_scroll");if(saved!=null&&saved.length==offsets.length)System.arraycopy(saved,0,offsets,0,offsets.length);}
-            buildShell(state);ready=true;safeConnect();
+            buildShell(state);ready=true;DiagnosticEvents.record("APP settings UI ready");safeConnect();
         }catch(RuntimeException|LinkageError failure){startupFailure(failure);}
     }
     @Override protected void onResume(){super.onResume();if(ready){((YDouyinApp)getApplication()).observe(serviceObserver);safeConnect();}}
@@ -121,19 +121,19 @@ public class SettingsActivity extends Activity {
     private String moduleVersion(){try{PackageInfo i=getPackageManager().getPackageInfo(getPackageName(),0);return i.versionName+" ("+i.getLongVersionCode()+")";}catch(Exception e){return "未知";}}
     private void home(LinearLayout p,UiTheme t){
         note(p,t,"抖音综合增强模块 · LSPosed API 102");var card=t.card(p);info(card,t,"模块版本",moduleVersion());t.divider(card);info(card,t,"框架与作用域",connectionSummary);t.divider(card);info(card,t,"目标客户端",targetSummary);
-        t.action(p,"打开抖音",this::openDouyin);t.action(p,"重启抖音（需 Root）",this::restartDouyin);t.action(p,"功能管理",()->showTab(1));t.action(p,"分享环境诊断",this::shareDiagnostics);
+        t.action(p,"打开抖音",this::openDouyin);t.action(p,"重启抖音（需 Root）",this::restartDouyin);t.action(p,"功能管理",()->showTab(1));t.action(p,"导出完整诊断日志 ZIP",this::shareDiagnostics);
         note(p,t,"功能实际效果需以宿主运行证据为准。");
     }
     private void status(LinearLayout p,UiTheme t){
         note(p,t,"独立 App 状态与宿主运行证据分开显示");var c=t.card(p);info(c,t,"Android API",String.valueOf(Build.VERSION.SDK_INT));t.divider(c);info(c,t,"模块版本",moduleVersion());t.divider(c);info(c,t,"框架连接",connectionSummary);t.divider(c);info(c,t,"目标版本",targetSummary);
         if(preferences!=null){long flags=SettingsCatalog.all().stream().filter(i->i.kind()==SettingsCatalog.Kind.FLAG&&Boolean.TRUE.equals(SettingsStore.read(preferences,i))).count();t.divider(c);info(c,t,"已开启的配置",flags+" 项 · 不代表已生效");}
         var evidence=t.card(p);info(evidence,t,"动态 Hook / 原生能力","独立进程无法直接读取实时宿主证据；请在抖音长按菜单使用功能运行状态或原生分析，导出报告。");
-        t.action(p,"打开抖音",this::openDouyin);t.action(p,"分享环境诊断",this::shareDiagnostics);
+        t.action(p,"打开抖音",this::openDouyin);t.action(p,"导出完整诊断日志 ZIP",this::shareDiagnostics);
     }
     private void tools(LinearLayout p,UiTheme t){
         note(p,t,"设置与诊断");t.action(p,"本地配置方案",this::profiles);t.action(p,"备份设置",()->pickBackup(true));t.action(p,"恢复设置",()->pickBackup(false));t.action(p,"恢复默认设置",this::resetDefaults);t.action(p,"重新扫描动态 Hook（下次启动）",this::resetMappings);
         note(p,t,"原生功能分析在抖音长按菜单内运行。需要先开启“长按菜单显示诊断、原生功能分析及 ZIP 导出”。");
-        t.action(p,"前往原生分析入口",()->{showTab(1);surface.open(SettingsCatalog.Page.MODULE,"nativePanelDiagnostics");});t.action(p,"分享环境诊断",this::shareDiagnostics);t.action(p,"打开抖音",this::openDouyin);t.action(p,"重启抖音（需 Root）",this::restartDouyin);
+        t.action(p,"前往原生分析入口",()->{showTab(1);surface.open(SettingsCatalog.Page.MODULE,"nativePanelDiagnostics");});t.action(p,"导出完整诊断日志 ZIP",this::shareDiagnostics);t.action(p,"打开抖音",this::openDouyin);t.action(p,"重启抖音（需 Root）",this::restartDouyin);
         appearance(p,t);
     }
     void appearance(LinearLayout p,UiTheme t){
@@ -171,7 +171,7 @@ public class SettingsActivity extends Activity {
             showTab(tab);
         }catch(RuntimeException|LinkageError failure){startupFailure(failure);}
     }
-    private void startupFailure(Throwable failure){ready=false;preferences=null;((YDouyinApp)getApplication()).removeObserver(serviceObserver);String report=StartupDiagnostics.describe("SettingsActivity",failure);var s=new ScrollView(this);var p=new LinearLayout(this);p.setOrientation(LinearLayout.VERTICAL);var title=new TextView(this);title.setText("YDouyin 设置启动失败\n"+report);title.setTextIsSelectable(true);p.addView(title);var b=new Button(this);b.setText("分享启动诊断");b.setOnClickListener(v->share(report));p.addView(b);var retry=new Button(this);retry.setText("重试");retry.setOnClickListener(v->recreate());p.addView(retry);s.addView(p);setContentView(s);}
+    private void startupFailure(Throwable failure){ready=false;preferences=null;((YDouyinApp)getApplication()).removeObserver(serviceObserver);String report=StartupDiagnostics.describe("SettingsActivity",failure);DiagnosticEvents.record("APP settings UI failure "+failure.getClass().getSimpleName());var s=new ScrollView(this);var p=new LinearLayout(this);p.setOrientation(LinearLayout.VERTICAL);var title=new TextView(this);title.setText("YDouyin 设置启动失败\n"+report);title.setTextIsSelectable(true);p.addView(title);var b=new Button(this);b.setText("分享启动诊断");b.setOnClickListener(v->share(report));p.addView(b);var retry=new Button(this);retry.setText("重试");retry.setOnClickListener(v->recreate());p.addView(retry);s.addView(p);setContentView(s);}
     void write(Map<String,Object> changes,Consumer<String> callback){SettingsStore.write(preferences,changes,callback);}
     void notifyUser(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
     private boolean connected(){if(preferences!=null)return true;notifyUser("请先连接 LSPosed");return false;}
@@ -182,7 +182,7 @@ public class SettingsActivity extends Activity {
         }).show();
     }
     private void share(String report){startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,report),"分享 YDouyin 诊断"));}
-    private void shareDiagnostics(){StringBuilder report=new StringBuilder("YDouyin "+moduleVersion()+"\nAndroid API "+Build.VERSION.SDK_INT+"\n"+connectionSummary+"\n"+targetSummary);if(preferences!=null)for(var i:SettingsCatalog.all())if(i.kind()!=SettingsCatalog.Kind.FIELD)report.append('\n').append(i.key()).append('=').append(SettingsStore.read(preferences,i));report.append("\n宿主运行证据请在抖音长按菜单导出。");share(report.toString());}
+    private void shareDiagnostics(){DiagnosticExportActivity.open(this); }
     private void resetMappings(){if(!connected())return;theme().dialog().setTitle("重新扫描动态 Hook").setMessage("下次完全退出并重启抖音时重新扫描；保留其他设置。").setNegativeButton("取消",null).setPositiveButton("确认",(d,w)->write(Map.of("mappingResetToken",UUID.randomUUID().toString()),e->notifyUser(e==null?"已请求重新扫描":e))).show();}
     private void resetDefaults(){if(!connected())return;theme().dialog().setTitle("恢复默认设置").setMessage("重置全部模块功能配置，不删除账号、观看或下载记录。模块外观保留。").setNegativeButton("取消",null).setPositiveButton("恢复",(d,w)->apply(SettingsStore.defaults())).show();}
     private void apply(Map<String,Object> values){write(values,e->{if(!isFinishing()&&!isDestroyed()){notifyUser(e==null?"设置已保存":e);showTab(tab);}});}

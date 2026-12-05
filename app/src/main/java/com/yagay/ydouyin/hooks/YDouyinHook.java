@@ -32,7 +32,7 @@ public final class YDouyinHook extends XposedModule {
     private SharedPreferences preferences;
     private android.content.Context hostContext;
     private final SharedPreferences.OnSharedPreferenceChangeListener listener =
-            (prefs, key) -> refreshRules(prefs);
+            (prefs, key) -> {if(key!=null&&SettingsCatalog.item(key)!=null)DiagnosticEvents.record("HOST setting changed "+key);refreshRules(prefs);};
 
     @Override
     public void onPackageReady(PackageReadyParam param) {
@@ -59,6 +59,7 @@ public final class YDouyinHook extends XposedModule {
     private void initialize(android.content.Context context, ClassLoader loader, android.app.Application application) {
         if (!Options.TARGET.equals(android.app.Application.getProcessName())) return;
         hostContext=context.getApplicationContext();
+        HookDiagnostics.record(4,"HOST init");
         long build;
         try {
             build = context.getPackageManager().getPackageInfo(Options.TARGET, 0).getLongVersionCode();
@@ -69,13 +70,14 @@ public final class YDouyinHook extends XposedModule {
         try {
             preferences = getRemotePreferences(Options.GROUP);
             // Master switch applies at target process startup; do not half-unhook a running player.
-            if(!SettingsRegistry.flag(preferences,"moduleEnabled")){HookDiagnostics.log(this,Log.INFO,TAG,"模块总开关已关闭，本进程不安装功能 Hook");return;}
+            if(!SettingsRegistry.flag(preferences,"moduleEnabled")){HookDiagnostics.record(4,"HOST disabled");HookDiagnostics.log(this,Log.INFO,TAG,"模块总开关已关闭，本进程不安装功能 Hook");return;}
             DownloadHistory.bind(preferences);
             HostEvents.add(preferences,listener);
             HostResources.own("feed/preferences",()->{HostEvents.remove(preferences,listener);pageLedger.clear();});
             HostResources.own("download/preferences",()->DownloadHistory.bind(null));
             refreshRules(preferences);
         } catch (RuntimeException error) {
+            HookDiagnostics.record(5,"HOST preferences-unavailable");
             HookDiagnostics.log(this, Log.ERROR, TAG, "无法连接远程设置，Hook 未加载", error);
             return;
         }
@@ -99,9 +101,11 @@ public final class YDouyinHook extends XposedModule {
         isolated("首页标签",()->installLiveTab(loader, build));
         var scan = installRecommendFeed(loader, build);
         isolated("动态扫描",()->new ExtendedHooks(this, context, loader, preferences, scan).install());
+        HookDiagnostics.record(4,"HOST ready");
     }
     private void isolated(String name,Runnable task){
-        try{task.run();}catch(RuntimeException|LinkageError e){HookDiagnostics.log(this,Log.WARN,TAG,name+" 初始化失败，继续其他功能",e);}
+        DiagnosticEvents.record("HOST feature init "+name);
+        try{task.run();DiagnosticEvents.record("HOST feature init returned "+name);}catch(RuntimeException|LinkageError e){DiagnosticEvents.record("HOST feature init failed "+name+" "+e.getClass().getSimpleName());HookDiagnostics.log(this,Log.WARN,TAG,name+" 初始化失败，继续其他功能",e);}
     }
 
     private java.util.function.BiConsumer<HostDexSearch,MappingCache> installRecommendFeed(ClassLoader loader, long build) {
@@ -242,6 +246,7 @@ public final class YDouyinHook extends XposedModule {
             for(Object item:protectedPage?items:kept)if(access.aweme().isInstance(item)&&getAid.invoke(item) instanceof String id)accepted.add(id);
             pageLedger.commit(source,stamp,accepted);
         }
+        DiagnosticFeedCounts.add(items.size(),removed,localRemoved,protectedPage,counts);
         if (current.diagnostics()) {
             long now = SystemClock.elapsedRealtime();
             long last = lastReport.get();

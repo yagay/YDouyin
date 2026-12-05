@@ -10,6 +10,7 @@
         android:extractNativeLibs="false" android:allowBackup="false" android:supportsRtl="true">
         <activity android:name=".PanelSettingsActivity" android:exported="true"
             android:excludeFromRecents="true" android:theme="@android:style/Theme.Material.Dialog.NoActionBar"/>
+        <activity android:name=".DiagnosticExportActivity" android:exported="true" android:excludeFromRecents="true" />
         <activity android:name=".AnalyzerExportActivity" android:exported="true" android:excludeFromRecents="true" />
         <activity android:name=".SettingsActivity" android:exported="true">
             <intent-filter>

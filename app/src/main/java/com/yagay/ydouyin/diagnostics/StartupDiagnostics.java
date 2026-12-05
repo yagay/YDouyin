@@ -4,6 +4,8 @@ package com.yagay.ydouyin;
 final class StartupDiagnostics {
     private static final java.util.regex.Pattern MISSING = java.util.regex.Pattern.compile(
         "(?:[Ll])?(?:[A-Za-z_$][A-Za-z0-9_$]*[./])+[A-Za-z_$][A-Za-z0-9_$]*(?:;)?");
+    private static volatile String lastReport="";
+    static String lastReport(){return lastReport;}
     static String describe(String stage, Throwable failure) {
         android.util.Log.e("YDouyinStartup", stage, failure);
         StringBuilder out = new StringBuilder("YDouyin startup diagnostic v2\nStage: ").append(stage)
@@ -27,6 +29,8 @@ final class StartupDiagnostics {
             if (next==cause) break;
             cause=next;
         }
-        return out.toString();
+        lastReport=out.toString();
+        DiagnosticEvents.record("APP startup failure "+failure.getClass().getSimpleName());
+        return lastReport;
     }
 }

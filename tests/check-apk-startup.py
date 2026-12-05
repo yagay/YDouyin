@@ -43,7 +43,7 @@ with zipfile.ZipFile(apk) as z:
     for j in range(u32(params)):
      structural.add(descriptor(struct.unpack_from('<H',data,params+4+2*j)[0]))
   for i in range(u32(64)):referenced.add(descriptor(i))
-required=['Lcom/yagay/ydouyin/'+n+';' for n in ('SettingsActivity','YDouyinApp','SettingsConnection','ServiceBridge','StartupComponentFactory','StartupRecoveryActivity','StartupDiagnostics','YDouyinHook','PanelSettingsActivity','SettingsSurface','SettingsCatalog','SettingsStore','UiTheme','UiComponents','SettingsExpansionRenderer')]
+required=['Lcom/yagay/ydouyin/'+n+';' for n in ('SettingsActivity','YDouyinApp','SettingsConnection','ServiceBridge','StartupComponentFactory','StartupRecoveryActivity','StartupDiagnostics','YDouyinHook','PanelSettingsActivity','SettingsSurface','SettingsCatalog','SettingsStore','UiTheme','UiComponents','SettingsExpansionRenderer','DiagnosticExportActivity','DiagnosticEvents','DiagnosticFeatures')]
 required+=['Lio/github/libxposed/service/XposedService;','Lio/github/libxposed/service/XposedServiceHelper;']
 missing=set(required)-defined
 assert not missing, 'Missing packaged classes: '+str(sorted(missing))

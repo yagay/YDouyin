@@ -48,13 +48,13 @@ final class HookRegistry {
         spec.disable();
         return CORE.install(key,(failed,retrying)->{
             Executable selected=retrying?resolver.resolve():target;
-            if(selected==null)throw new NoSuchMethodException("no verified replacement");
+            if(selected==null){HookDiagnostics.record(5,"HOOK error "+spec.name+" NoSuchMethodException");throw new NoSuchMethodException("no verified replacement");}
             if(retrying)HookDiagnostics.record(4,"repair strategy="+mode+" feature="+spec.name);
             var guard=spec.fresh(failed);
             try{
                 var handle=dispatcher(module).subscribe(selected,priority(spec.name),guard);guard.installed();
                 return ()->{guard.disable();handle.unhook();};
-            }catch(RuntimeException|LinkageError e){guard.disable();throw e;}
+            }catch(RuntimeException|LinkageError e){HookDiagnostics.record(5,"HOOK error "+spec.name+" "+e.getClass().getSimpleName());guard.disable();throw e;}
         },repair);
     }
     private static Executable verify(Executable target)throws ReflectiveOperationException{

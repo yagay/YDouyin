@@ -14,6 +14,7 @@ final class GuardedHook {
         final HookFuse fuse = new HookFuse(3);
         volatile boolean installed;
         final LongAdder errors = new LongAdder(), calls = new LongAdder(), bypassed = new LongAdder();
+        final java.util.concurrent.atomic.AtomicBoolean firstCall=new java.util.concurrent.atomic.AtomicBoolean(),firstError=new java.util.concurrent.atomic.AtomicBoolean();
     }
     static Spec wrap(String name, XposedInterface.Hooker delegate) {
         return wrap(name, () -> {}, delegate);
@@ -33,11 +34,12 @@ final class GuardedHook {
             stateKey=name+"#"+IDS.incrementAndGet();STATES.put(stateKey,state);
         }
         Spec fresh(Runnable repair){return new Spec(name,()->{try{onOpen.run();}finally{repair.run();}},delegate);}
-        void installed(){state.installed=true;}
-        void disable(){disabled=true;STATES.remove(stateKey,state);}
+        void installed(){state.installed=true;HookDiagnostics.record(4,"HOOK registered "+name);}
+        void disable(){disabled=true;STATES.remove(stateKey,state);if(state.installed)HookDiagnostics.record(4,"HOOK released "+name);}
         @Override public Object intercept(XposedInterface.Chain chain) throws Throwable {
             if (disabled || state.fuse.open()) {state.bypassed.increment();return chain.proceed();}
             state.calls.increment();
+            if(state.firstCall.compareAndSet(false,true))HookDiagnostics.record(4,"HOOK first-call "+name);
             TrackingChain tracked = new TrackingChain(chain);
             try {
                 Object result = delegate.intercept(tracked);
@@ -49,7 +51,9 @@ final class GuardedHook {
                 if (error instanceof VirtualMachineError || error instanceof ThreadDeath) throw error;
                 if (!(error instanceof Exception || error instanceof LinkageError)) throw error;
                 state.errors.increment();
+                if(state.firstError.compareAndSet(false,true))HookDiagnostics.record(5,"HOOK error "+name+" "+error.getClass().getSimpleName());
                 if (state.fuse.failure()) {
+                    HookDiagnostics.record(5,"HOOK fuse "+name);
                     HookDiagnostics.record(5, "拦截器熔断: " + name + " [" + error.getClass().getSimpleName() + "]");
                     try { onOpen.run(); } catch (RuntimeException | LinkageError ignored) { }
                 }

@@ -1,0 +1,62 @@
+package com.yagay.ydouyin;
+
+import android.content.SharedPreferences;
+import java.util.*;
+import java.util.function.Function;
+import org.json.*;
+
+/** Full catalog coverage. Never exports free-form user strings or claims that a callback proves an effect. */
+final class DiagnosticFeatures {
+    private static String evidenceRoute(SettingsCatalog.Item i){
+        String key=i.key(),group=i.group();
+        if(key.equals("moduleEnabled"))return "YDouyinHook-1";
+        if(key.equals("diagnostics"))return "YDouyinHook-3";
+        if(key.equals("playbackQuality"))return "PlaybackQualityHook-1";
+        if(key.equals("engineQuality"))return "EngineQualityHook-1";
+        if(key.equals("defaultSpeed")||key.equals("inheritSpeed"))return "ExtendedHooks-1";
+        if(key.equals("autoNext")||key.equals("pauseOnComplete"))return "ExtendedHooks-4";
+        if(key.equals("fullScreenGestures"))return "FullScreenGestures";
+        if(key.startsWith("double")||key.equals("zonedGestures"))return "ExtendedHooks-3";
+        if(key.startsWith("long")&&i.page()==SettingsCatalog.Page.PLAYER||key.equals("zonedLongPress"))return "HostLongPress-2";
+        if(group.equals("观看时间"))return "WatchTimer-1";
+        if(key.equals("nativeSeekTimes"))return "NativeTimeHook-1";
+        if(key.equals("cleanModeDanmaku"))return "CleanModeHooks-1";
+        if(key.equals("rainbowDanmaku"))return "RainbowDanmakuHook-1";
+        if(key.equals("hideSplashAds"))return "SplashGate-1";
+        if(key.equals("hideNoticeBadges")||key.equals("hideDuxBadges"))return "NoticeBadgeHook-1";
+        if(key.equals("cleanShareLink"))return "ShareClipboardHook-1";
+        if(key.equals("sharePanelSave"))return "ShareMediaHook-2";
+        if(key.equals("saveCommentMedia")||key.equals("copyVoiceId")||key.equals("saveLoadedVoice"))return "CommentMediaHook-1";
+        if(key.startsWith("nativePanel"))return "HostLongPress-1";
+        if(group.equals("推荐流")||group.equals("作者与内容条件"))return "YDouyinHook-3";
+        if(group.equals("首页导航")&&!key.startsWith("alpha"))return "YDouyinHook-2";
+        if(group.equals("播放器控件")||key.startsWith("alpha"))return "FeedAppearance-1";
+        if(Arrays.asList(SettingsMetadata.MENU_KEYS).contains(key))return "MenuCleanup-1";
+        // Not every option has its own interceptor. Do not guess a guard identity.
+        return "";
+    }
+    static String report(SharedPreferences prefs,Function<String,String> evidence){
+        var out=new StringBuilder("YDouyin complete settings catalog\n");
+        out.append("Configuration source: ").append(prefs==null?"unavailable (defaults only)":"remote preferences").append('\n');
+        out.append("Hook observations are shared entry evidence, not proof of individual feature effect. Text settings are redacted.\n");
+        int count=0;
+        for(var item:SettingsCatalog.all()){
+            count++;
+            out.append(item.page().name()).append(" | ").append(item.group()).append(" | ").append(item.key()).append(" | ").append(item.title()).append(" | ");
+            try{
+                Object value=SettingsStore.read(prefs,item);
+                if(item.kind()==SettingsCatalog.Kind.FIELD&&value instanceof String text)out.append("text configured=").append(!text.isEmpty()).append(" [redacted]");
+                else if(item.kind()==SettingsCatalog.Kind.CHOICE)out.append(value).append(" (").append(SettingsRegistry.labels(item.key())[(Integer)value]).append(')');
+                else out.append(value);
+                if(item.parent()!=null)out.append(" | parent=").append(item.parent()).append(':').append(SettingsStore.read(prefs,SettingsCatalog.item(item.parent())));
+            }catch(RuntimeException|LinkageError ex){out.append("read error=").append(ex.getClass().getSimpleName());}
+            String route=evidenceRoute(item);
+            out.append(" | ");
+            if(evidence==null)out.append("host not observed in this process");
+            else if(route.isEmpty())out.append("no dedicated guard mapping; see runtime sections");
+            else{out.append("shared guard ").append(route).append(": ");try{out.append(evidence.apply(route));}catch(RuntimeException|LinkageError e){out.append("unavailable");}}
+            out.append('\n');
+        }
+        return out.append("TOTAL=").append(count).append('\n').toString();
+    }
+}

@@ -14,6 +14,7 @@ public final class YDouyinApp extends Application {
 
     @Override public void onCreate() {
         super.onCreate();
+        DiagnosticEvents.record("APP process start");
         try {
             // Only this optional boundary resolves the framework service client.
             Class<?> type = Class.forName("com.yagay.ydouyin.ServiceBridge", true, getClassLoader());
@@ -23,12 +24,14 @@ public final class YDouyinApp extends Application {
             Throwable cause = failure instanceof java.lang.reflect.InvocationTargetException && failure.getCause()!=null
                     ? failure.getCause() : failure;
             bridgeFailure = StartupDiagnostics.describe("LSPosed bridge registration", cause);
+            DiagnosticEvents.record("APP bridge failure "+cause.getClass().getSimpleName());
         }
     }
 
     void publish(SettingsConnection connection) {
         main.post(() -> {
             service = connection;
+            DiagnosticEvents.record(connection==null?"APP service disconnected":"APP service connected");
             if (connection != null) bridgeFailure = null;
             if (observer != null) observer.run();
         });

@@ -25,7 +25,7 @@ final class SettingsStore {
     };}
     static Map<String,Object> defaults(){var result=new LinkedHashMap<String,Object>();for(var item:SettingsCatalog.all())result.put(item.key(),defaultValue(item));return result;}
     static void write(SharedPreferences prefs,Map<String,Object> changes,Consumer<String> callback){
-        if(prefs==null){callback.accept("请先连接 LSPosed");return;}
+        if(prefs==null){DiagnosticEvents.record("APP settings write rejected: no service");callback.accept("请先连接 LSPosed");return;}
         var transaction=new LinkedHashMap<>(changes);
         WRITER.execute(()->{
             String error=null;
@@ -44,6 +44,8 @@ final class SettingsStore {
                 if(!editor.commit())error="设置保存失败，请检查框架连接";
             }catch(IllegalArgumentException e){error="设置值无效，请检查数值与时长范围";}
              catch(RuntimeException|LinkageError e){error="设置保存失败："+e.getClass().getSimpleName();}
+            var keys=new java.util.ArrayList<String>();for(String key:transaction.keySet())if(SettingsCatalog.item(key)!=null||"mappingResetToken".equals(key))keys.add(key);
+            DiagnosticEvents.record("APP settings write "+(error==null?"success":"failed")+" keys="+String.join(",",keys));
             final String result=error;MAIN.post(()->callback.accept(result));
         });
     }
