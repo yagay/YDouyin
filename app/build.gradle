@@ -1,0 +1,40 @@
+plugins {
+    id 'com.android.application' version '9.2.0'
+}
+
+def lameDir = providers.gradleProperty("ydLameDir").orNull
+
+android {
+    namespace 'com.yagay.ydouyin'
+    compileSdk {
+        version = release(37) { minorApiLevel = 0 }
+    }
+
+    defaultConfig {
+        applicationId 'com.yagay.ydouyin'
+        minSdk 31
+        targetSdk 37
+        versionCode 24
+        ndk { abiFilters 'arm64-v8a' }
+        versionName '1.0.0-analyzer'
+    }
+
+    if (lameDir != null) {
+        defaultConfig {
+            externalNativeBuild { cmake { arguments "-DYD_LAME_DIR=${file(lameDir).absolutePath}" } }
+        }
+        externalNativeBuild { cmake { path file('src/main/cpp/CMakeLists.txt'); version '3.22.1' } }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    compileOnly 'io.github.libxposed:api:102.0.0'
+    implementation 'io.github.libxposed:service:102.0.0'
+    implementation 'org.luckypray:dexkit:2.3.0'
+    implementation 'com.google.re2j:re2j:1.8'
+}
