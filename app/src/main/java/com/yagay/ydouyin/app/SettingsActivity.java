@@ -52,17 +52,43 @@ public class SettingsActivity extends Activity {
     @Override public void onConfigurationChanged(Configuration config){super.onConfigurationChanged(config);if(ready)showTab(tab);}
     @Override public void onBackPressed(){if(tab==1&&surface!=null&&surface.back())return;if(!panelMode()&&tab!=0){showTab(0);return;}super.onBackPressed();}
     private void buildShell(Bundle state){
-        var t=theme();t.window(getWindow());shell=t.column();shell.setBackgroundColor(t.page);
+        var t=theme();shell=t.column();shell.setBackgroundColor(t.page);
         body=new FrameLayout(this);shell.addView(body,new LinearLayout.LayoutParams(-1,0,1));
         navigation=t.row();navigation.setBackgroundColor(t.surface);if(!panelMode())shell.addView(navigation,new LinearLayout.LayoutParams(-1,t.dp(68)));
-        if(!panelMode()){getWindow().setDecorFitsSystemWindows(false);shell.setOnApplyWindowInsetsListener((v,insets)->{
-            var safe=insets.getInsets(android.view.WindowInsets.Type.systemBars()|android.view.WindowInsets.Type.displayCutout()|android.view.WindowInsets.Type.ime());v.setPadding(safe.left,safe.top,safe.right,safe.bottom);return insets;});}
-        setContentView(shell);surface=new SettingsSurface(this);surface.restore(state);showTab(tab);
+        if(!panelMode()){
+            shell.setOnApplyWindowInsetsListener((v,insets)->{
+                var safe=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());
+                v.setPadding(safe.left,safe.top,safe.right,safe.bottom);
+                return insets;
+            });
+            shell.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
+                @Override public void onViewAttachedToWindow(View v){
+                    v.requestApplyInsets();
+                    v.post(()->{if(v==shell)applyWindowAppearance();});
+                }
+                @Override public void onViewDetachedFromWindow(View v){}
+            });
+        }
+        setContentView(shell);
+        if(!panelMode()){
+            try{getWindow().setDecorFitsSystemWindows(false);}
+            catch(RuntimeException|LinkageError failure){android.util.Log.w("YDouyinUi","Edge-to-edge setup unavailable",failure);}
+        }
+        surface=new SettingsSurface(this);surface.restore(state);showTab(tab);
+    }
+    private void applyWindowAppearance(){
+        // The floating settings Activity must not change the host's system bars.
+        if(!ready||panelMode()||shell==null||!shell.isAttachedToWindow()||isFinishing()||isDestroyed())return;
+        theme().applySystemBars(getWindow(),shell);
+    }
+    @Override public void onWindowFocusChanged(boolean hasFocus){
+        super.onWindowFocusChanged(hasFocus);
+        if(hasFocus)applyWindowAppearance();
     }
     void surfaceNavigation(boolean root){if(navigation!=null&&!panelMode())navigation.setVisibility(tab!=1||root?View.VISIBLE:View.GONE);}
     private void showTab(int next){
         if(dashboardScroll!=null)offsets[tab]=dashboardScroll.getScrollY();dashboardScroll=null;tab=next;
-        var t=theme();t.window(getWindow());shell.setBackgroundColor(t.page);body.removeAllViews();renderNavigation(t);
+        var t=theme();shell.setBackgroundColor(t.page);applyWindowAppearance();body.removeAllViews();renderNavigation(t);
         if(tab==1){var view=surface.view();if(view.getParent() instanceof ViewGroup old)old.removeView(view);body.addView(view,new FrameLayout.LayoutParams(-1,-1));surface.refresh();return;}
         surfaceNavigation(true);var scroll=new ScrollView(this);dashboardScroll=scroll;scroll.setFillViewport(true);var content=t.column();int pad=t.dp(t.padding());content.setPadding(pad,t.dp(12),pad,t.dp(24));
         scroll.addView(content);body.addView(scroll,new FrameLayout.LayoutParams(-1,-1));content.addView(t.label(tab==0?"YDouyin":tab==2?"运行状态":"工具",28,t.text,true));

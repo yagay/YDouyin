@@ -9,9 +9,14 @@ public final class PanelSettingsActivity extends SettingsActivity {
     @Override boolean panelMode(){return true;}
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
-        var bounds=getWindowManager().getCurrentWindowMetrics().getBounds();
-        getWindow().setGravity(Gravity.BOTTOM);
-        getWindow().setLayout(WindowManager.LayoutParams.MATCH_PARENT,Math.max(1,(int)(bounds.height()*panelHeight()/100f)));
-        getWindow().setDimAmount(.22f);
+        // Floating-window sizing is optional; platform differences must not crash settings.
+        try{
+            var bounds=getWindowManager().getCurrentWindowMetrics().getBounds();
+            getWindow().setGravity(Gravity.BOTTOM);
+            getWindow().setLayout(WindowManager.LayoutParams.MATCH_PARENT,Math.max(1,(int)(bounds.height()*panelHeight()/100f)));
+            getWindow().setDimAmount(.22f);
+        }catch(RuntimeException|LinkageError failure){
+            android.util.Log.w("YDouyinUi","Compact panel geometry unavailable; use platform dialog size",failure);
+        }
     }
 }

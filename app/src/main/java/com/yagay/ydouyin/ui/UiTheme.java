@@ -63,5 +63,23 @@ final class UiTheme {
         return new android.view.ContextThemeWrapper(context,dark?android.R.style.Theme_Material_Dialog_Alert:android.R.style.Theme_Material_Light_Dialog_Alert);
     }
     android.app.AlertDialog.Builder dialog(){return new android.app.AlertDialog.Builder(context,dark?android.R.style.Theme_Material_Dialog_Alert:android.R.style.Theme_Material_Light_Dialog_Alert);}
-    void window(Window w){w.setStatusBarColor(page);w.setNavigationBarColor(surface);var c=w.getInsetsController();if(c!=null)c.setSystemBarsAppearance(dark?0:WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);}
+    /** System bars are optional decoration, never a prerequisite for rendering settings. */
+    void applySystemBars(Window window,View root){
+        if(root==null||!root.isAttachedToWindow())return;
+        // API 35+ enforces edge-to-edge for current targets. The padded root
+        // provides the background; deprecated window colors are not needed.
+        if(android.os.Build.VERSION.SDK_INT<35){
+            try{window.setStatusBarColor(page);window.setNavigationBarColor(surface);}
+            catch(RuntimeException|LinkageError failure){android.util.Log.w("YDouyinUi","System bar colors unavailable",failure);}
+        }
+        try{
+            // Obtain the controller from the attached view, not PhoneWindow.
+            WindowInsetsController controller=root.getWindowInsetsController();
+            if(controller==null)return;
+            int mask=WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+            controller.setSystemBarsAppearance(dark?0:mask,mask);
+        }catch(RuntimeException|LinkageError failure){
+            android.util.Log.w("YDouyinUi","System bar appearance unavailable; keep settings usable",failure);
+        }
+    }
 }
