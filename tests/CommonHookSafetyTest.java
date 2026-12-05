@@ -45,6 +45,18 @@ public final class CommonHookSafetyTest {
         q.put("b",20,"other",latest);q.cancelIf(v->v.equals("new"));check(q.takeEarliestReady(20).equals("other"));
         check(q.nextAt()==null);
         ApkInventoryTest.run();
+        var pool=new com.yagay.hook.DiscoveryEvidence.Pool<String>(2);
+        check(pool.collect(java.util.List.of("a","a")));check(pool.unique().equals("a"));
+        check(pool.collect(java.util.List.of("b")));check(pool.unique()==null);check(pool.size()==2);
+        check(!pool.collect(java.util.List.of("c")));check(pool.values().isEmpty());
+        check(!pool.collect(java.util.List.of("d")));check(pool.unique()==null);
+        var missing=com.yagay.hook.DiscoveryEvidence.outcome(false,true,0,false);
+        var ambiguous=com.yagay.hook.DiscoveryEvidence.outcome(false,true,2,false);
+        check(missing.name().equals("NO_MATCH")&&missing.terminal());
+        check(ambiguous.name().equals("AMBIGUOUS")&&ambiguous.terminal());
+        check(!com.yagay.hook.DiscoveryEvidence.outcome(true,true,1,true).terminal());
+        check(!com.yagay.hook.DiscoveryEvidence.outcome(false,false,1,false).terminal());
+        check(com.yagay.hook.DiscoveryEvidence.outcome(false,true,1,true).name().equals("MATCHED"));
         System.out.println("Common Hook safety passed");
     }
 }

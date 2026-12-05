@@ -44,8 +44,22 @@ final class HostDexSearch implements AutoCloseable {
         queries++;return List.copyOf(result);
     }}
     java.lang.reflect.Method unique(FindMethod query,ClassLoader loader,java.util.function.Predicate<java.lang.reflect.Method> valid)throws ReflectiveOperationException{
-        var matches=findMethod(query);if(matches.size()!=1){HookDiagnostics.record(5,"DEX unique failed: candidate count="+matches.size());throw new NoSuchMethodException("candidate count="+matches.size());}
-        var target=matches.get(0).getMethodInstance(loader);if(!valid.test(target)){HookDiagnostics.record(5,"DEX unique failed: signature mismatch");throw new NoSuchMethodException("target signature mismatch");}target.setAccessible(true);return target;
+        var matches=findMethod(query);
+        var evidence=com.yagay.hook.DiscoveryEvidence.outcome(false,true,matches.size(),matches.size()==1);
+        if(evidence!=com.yagay.hook.DiscoveryEvidence.Outcome.MATCHED){
+            HookDiagnostics.record(5,"DEX unique failed: "+evidence+" candidate count="+matches.size());
+            throw new NoSuchMethodException("candidate count="+matches.size());
+        }
+        try {
+            var target=matches.get(0).getMethodInstance(loader);
+            if(!valid.test(target)){
+                HookDiagnostics.record(5,"DEX unique failed: DEFERRED signature mismatch");
+                throw new NoSuchMethodException("target signature mismatch");
+            }
+            target.setAccessible(true);return target;
+        }catch(ReflectiveOperationException|RuntimeException|LinkageError error){
+            HookDiagnostics.record(5,"DEX validation failed: "+error.getClass().getSimpleName());throw error;
+        }
     }
     private static void release(Pool p){Throwable failure=null;for(var bridge:p.bridges)try{bridge.close();}catch(RuntimeException|LinkageError e){if(failure==null)failure=e;else failure.addSuppressed(e);}p.bridges.clear();if(failure!=null)throw new IllegalStateException("DEX bridge release failed",failure);}
     @Override public void close(){synchronized(LOCK){if(closed)return;closed=true;if(pool!=null){Pool old=pool;pool=null;if(--old.leases==0){POOLS.remove(paths);release(old);}}}}
