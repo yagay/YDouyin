@@ -37,4 +37,27 @@ public final class CommonLayerTest {
         }
         try{ReportZip.write(new java.io.ByteArrayOutputStream(),Map.of("../bad","x"));fail();}catch(IllegalArgumentException expected){}
     }
+    @Test public void zipTreePreservesNamesAndRejectsUnsafePaths()throws Exception{
+        var sections=new LinkedHashMap<String,String>();
+        sections.put("REPORT.txt","报告");
+        sections.put("hook/com.example/20261205.log","event");
+        var stream=new java.io.ByteArrayOutputStream();
+        ReportZip.writeTree(stream,sections);
+        try(var input=new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(stream.toByteArray()))){
+            for(var entry:sections.entrySet()){
+                assertEquals(entry.getKey(),input.getNextEntry().getName());
+                assertEquals(entry.getValue(),new String(input.readAllBytes(),java.nio.charset.StandardCharsets.UTF_8));
+            }
+            assertNull(input.getNextEntry());
+        }
+        for(String bad:List.of("/a","../a","a/../b","a//b","a/","a\\b","C:/a","a/./b")){
+            var out=new java.io.ByteArrayOutputStream();
+            try{ReportZip.writeTree(out,Map.of(bad,"x"));fail(bad);}catch(IllegalArgumentException expected){}
+            assertEquals(0,out.size());
+        }
+        try{ReportZip.writeTree(new java.io.ByteArrayOutputStream(),Map.of("a","x","a/b","y"));fail();}
+        catch(IllegalArgumentException expected){}
+        try{ReportZip.write(new java.io.ByteArrayOutputStream(),Map.of("a/b","x"));fail();}
+        catch(IllegalArgumentException expected){}
+    }
 }

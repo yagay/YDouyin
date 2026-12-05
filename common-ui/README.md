@@ -19,3 +19,6 @@ remain in the apps. Build and visual compatibility are separate requirements.
 - SettingsWriter serializes application-owned durable writes and posts acknowledgements to the main thread.
 - EvidenceLedger, EventJournal and ReportZip aggregate bounded events and serialize named report sections.
 App-specific schema, composite setting rules, backup format, storage transport, host hooks and actual effect evidence remain separate. Xhongguo retains the legacy source path; opt-in overlay delegates generic logic to the same pinned source. No claim of a complete shared settings-screen engine yet.
+
+## Diagnostic ZIP transport
+`ReportZip.write` retains the flat layout. `ReportZip.writeTree` supports validated relative directory entries for Xhongguo, rejects traversal and file/directory collisions before writing, and preserves report names and UTF-8 contents. Report collection, redaction and host evidence remain app-owned.
