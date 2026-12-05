@@ -18,15 +18,11 @@ final class MappingCache {
         String identity=null;
         try{
             var info=context.getPackageManager().getPackageInfo(Options.TARGET,0);
-            var apk=new java.io.File(context.getApplicationInfo().sourceDir);
-            if(apk.isFile()&&apk.length()>0){
-                var paths=new java.util.ArrayList<String>();paths.add(apk.getAbsolutePath());
-                var splits=context.getApplicationInfo().splitSourceDirs;if(splits!=null)paths.addAll(java.util.Arrays.asList(splits));
-                java.util.Collections.sort(paths);
-                var value=new StringBuilder("matcher-1.0.0-migrated:").append(info.getLongVersionCode()).append(':').append(info.lastUpdateTime).append(':').append(remote.getString("mappingResetToken",""));
-                for(String path:paths){var file=new java.io.File(path);if(!file.isFile()||file.length()==0)throw new java.io.IOException();value.append('\n').append(file.getAbsolutePath()).append(':').append(file.length()).append(':').append(file.lastModified());}
-                identity=value.toString();
-            }
+            var app=context.getApplicationInfo();
+            identity=com.yagay.hook.ApkInventory.inspect(
+                com.yagay.hook.ApkInventory.paths(app.sourceDir,app.splitSourceDirs),
+                "ydouyin-matcher-inventory-v2",Options.TARGET,info.getLongVersionCode(),info.lastUpdateTime,
+                remote.getString("mappingResetToken",""),128L*1024*1024,4L*1024*1024*1024,512).fingerprint();
         }catch(Exception ignored){}
         fingerprint=identity;
         if(fingerprint!=null&&!fingerprint.equals(store.getString("identity",null)))store.edit().clear().putString("identity",fingerprint).apply();

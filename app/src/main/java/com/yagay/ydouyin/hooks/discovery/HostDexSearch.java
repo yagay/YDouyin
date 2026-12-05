@@ -18,9 +18,8 @@ final class HostDexSearch implements AutoCloseable {
     private boolean closed;
     private HostDexSearch(List<String> paths){this.paths=paths;}
     static HostDexSearch open(Context host){
-        var info=host.getApplicationInfo();var paths=new LinkedHashSet<String>();paths.add(info.sourceDir);
-        if(info.splitSourceDirs!=null)Collections.addAll(paths,info.splitSourceDirs);
-        return new HostDexSearch(List.copyOf(paths));
+        var info=host.getApplicationInfo();
+        return new HostDexSearch(com.yagay.hook.ApkInventory.paths(info.sourceDir,info.splitSourceDirs));
     }
     private Pool acquire(){
         if(closed)throw new IllegalStateException("DEX search closed");
@@ -31,7 +30,7 @@ final class HostDexSearch implements AutoCloseable {
         try{
             for(String path:paths){
                 boolean hasCode;
-                try(var zip=new ZipFile(path)){hasCode=zip.stream().anyMatch(e->e.getName().matches("classes(?:[0-9]+)?\\.dex"));}
+                try(var zip=new ZipFile(path)){hasCode=zip.stream().anyMatch(e->!e.isDirectory()&&com.yagay.hook.ApkInventory.dexName(e.getName()));}
                 catch(java.io.IOException e){throw new IllegalStateException("Cannot inspect installed APK",e);}
                 if(hasCode)fresh.bridges.add(DexKitBridge.create(path));
             }

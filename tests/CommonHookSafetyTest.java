@@ -44,6 +44,7 @@ public final class CommonHookSafetyTest {
         check(!q.claim(stale));check(q.nextAt()==20L);check(q.ready(10).isEmpty());
         q.put("b",20,"other",latest);q.cancelIf(v->v.equals("new"));check(q.takeEarliestReady(20).equals("other"));
         check(q.nextAt()==null);
+        ApkInventoryTest.run();
         System.out.println("Common Hook safety passed");
     }
 }
