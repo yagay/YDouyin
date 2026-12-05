@@ -1,9 +1,10 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
     <queries>
         <package android:name="com.ss.android.ugc.aweme" />
     </queries>
     <application android:name=".YDouyinApp"
         android:appComponentFactory=".StartupComponentFactory"
+        tools:replace="android:appComponentFactory"
         android:enableOnBackInvokedCallback="false"
         android:label="@string/app_name" android:description="@string/module_description"
         android:theme="@style/YCommonAppTheme"

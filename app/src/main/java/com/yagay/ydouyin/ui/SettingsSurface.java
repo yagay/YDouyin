@@ -12,8 +12,7 @@ import java.util.*;
 final class SettingsSurface {
     private final SettingsActivity owner;
     private final LinearLayout view;
-    private final Map<String,Integer> offsets=new HashMap<>();
-    private final Map<SettingsCatalog.Page,String> expanded=new EnumMap<>(SettingsCatalog.Page.class);
+    private final com.yagay.common.SettingsPosition position=new com.yagay.common.SettingsPosition();
     private SettingsCatalog.Page page;
     private boolean searching;
     private String query="";
@@ -27,14 +26,14 @@ final class SettingsSurface {
     View view(){return view;}
     boolean isRoot(){return page==null&&!searching;}
     private String route(){return searching?"search":page==null?"root":page.name();}
-    private void remember(){if(scroll!=null)offsets.put(route(),scroll.getScrollY());}
+    private void remember(){if(scroll!=null)position.setOffset(route(),scroll.getScrollY());}
     boolean back(){
         if(isRoot())return false;remember();searching=false;query="";page=null;render();return true;
     }
     void refresh(){remember();render();}
     void open(SettingsCatalog.Page value,String key){
         remember();rememberQuery();searching=false;page=value;query="";
-        if(key!=null){var item=SettingsCatalog.item(key);if(item!=null)expanded.put(value,item.group());}
+        if(key!=null){var item=SettingsCatalog.item(key);if(item!=null)position.setGroup(value.name(),item.group());}
         render();
         if(key!=null&&scroll!=null){var target=content.findViewWithTag(key);if(target!=null)scroll.post(()->scroll.smoothScrollTo(0,relativeTop(target)));}
     }
@@ -46,8 +45,7 @@ final class SettingsSurface {
         return f;
     }
     private void favorite(String key){
-        var f=favorites();boolean remove=f.remove(key);var next=new LinkedHashSet<String>();
-        if(!remove)next.add(key);next.addAll(f);
+        var next=com.yagay.common.SettingsCollections.toggleFavorite(favorites(),key);
         owner.local().edit().putString("favorite_order",String.join(",",next)).remove("favorites").apply();refresh();
     }
     private List<String> history(){
@@ -60,15 +58,15 @@ final class SettingsSurface {
     }
     void saveState(android.os.Bundle state){
         remember();state.putString("settings_page",page==null?"":page.name());state.putBoolean("settings_search",searching);state.putString("settings_query",query);
-        for(var e:offsets.entrySet())state.putInt("settings_scroll_"+e.getKey(),e.getValue());
-        for(var e:expanded.entrySet())state.putString("settings_group_"+e.getKey().name(),e.getValue());
+        for(var e:position.offsets().entrySet())state.putInt("settings_scroll_"+e.getKey(),e.getValue());
+        for(var e:position.groups().entrySet())state.putString("settings_group_"+e.getKey(),e.getValue());
     }
     void restore(android.os.Bundle state){
         if(state==null)return;
         try{String key=state.getString("settings_page","");page=key.isEmpty()?null:SettingsCatalog.Page.valueOf(key);}catch(IllegalArgumentException e){page=null;}
         searching=state.getBoolean("settings_search",false);query=state.getString("settings_query","");
-        for(String k:state.keySet())if(k.startsWith("settings_scroll_"))offsets.put(k.substring("settings_scroll_".length()),state.getInt(k,0));
-        for(var p:SettingsCatalog.Page.values()){String group=state.getString("settings_group_"+p.name());if(group!=null)expanded.put(p,group);}
+        for(String k:state.keySet())if(k.startsWith("settings_scroll_"))position.setOffset(k.substring("settings_scroll_".length()),state.getInt(k,0));
+        for(var p:SettingsCatalog.Page.values()){String group=state.getString("settings_group_"+p.name());if(group!=null)position.setGroup(p.name(),group);}
     }
     private void itemActions(SettingsCatalog.Item item){
         boolean pinned=favorites().contains(item.key());
@@ -92,7 +90,7 @@ final class SettingsSurface {
         }
         scroll=new ScrollView(owner);scroll.setFillViewport(true);scroll.setClipToPadding(false);content=t.column();
         int pad=t.dp(t.padding());content.setPadding(pad,t.dp(6),pad,t.dp(24));scroll.addView(content,new ScrollView.LayoutParams(-1,-2));view.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));fill();
-        int position=offsets.getOrDefault(route(),0);ScrollView target=scroll;target.post(()->target.scrollTo(0,position));
+        int offset=position.offset(route());ScrollView target=scroll;target.post(()->target.scrollTo(0,offset));
         owner.surfaceNavigation(isRoot());
     }
     private void fill(){
@@ -129,9 +127,9 @@ final class SettingsSurface {
             expansion.register(group,body,()->{for(var item:entry.getValue())addItem(body,item,false);},open->{
                 header.setBackground(t.shared.groupBackground(open));label.setTextColor(open?t.shared.getExpandedTitleColor():t.text);arrow.setText(open?"⌄":"›");header.setContentDescription(group+(open?"，已展开":"，已折叠"));
             });
-            header.setFocusable(true);header.setOnClickListener(v->{remember();if(group.equals(expanded.get(page)))expanded.remove(page);else expanded.put(page,group);expansion.show(expanded.get(page));updateRows();});
+            header.setFocusable(true);header.setOnClickListener(v->{remember();if(group.equals(position.group(page.name())))position.setGroup(page.name(),null);else position.setGroup(page.name(),group);expansion.show(position.group(page.name()));updateRows();});
         }
-        expansion.show(expanded.get(page));
+        expansion.show(position.group(page.name()));
     }
     private void note(LinearLayout parent,String s){parent.addView(t.shared.sectionTitle(s));}
     private String categoryIcon(SettingsCatalog.Page p){return switch(p){case PLAYER->"play";case AUDIO->"audio";case DISPLAY->"display";case CLEANUP->"grid";case FILTER->"scan";case MEDIA->"file";case MODULE->"tune";};}

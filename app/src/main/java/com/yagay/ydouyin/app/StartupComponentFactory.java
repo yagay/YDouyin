@@ -1,11 +1,11 @@
 package com.yagay.ydouyin;
 
 import android.app.Activity;
-import android.app.AppComponentFactory;
+import androidx.core.app.CoreComponentFactory;
 import android.content.Intent;
 
 /** Recover before Activity.onCreate when the settings class cannot be verified or instantiated. */
-public final class StartupComponentFactory extends AppComponentFactory {
+public final class StartupComponentFactory extends CoreComponentFactory {
     @Override public Activity instantiateActivity(ClassLoader cl, String className, Intent intent)
             throws InstantiationException, IllegalAccessException, ClassNotFoundException {
         try {

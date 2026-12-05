@@ -198,14 +198,14 @@ public class SettingsActivity extends Activity {
     private void resetMappings(){if(!connected())return;theme().dialog().setTitle("重新扫描动态 Hook").setMessage("下次完全退出并重启抖音时重新扫描；保留其他设置。").setNegativeButton("取消",null).setPositiveButton("确认",(d,w)->write(Map.of("mappingResetToken",UUID.randomUUID().toString()),e->notifyUser(e==null?"已请求重新扫描":e))).show();}
     private void resetDefaults(){if(!connected())return;theme().dialog().setTitle("恢复默认设置").setMessage("重置全部模块功能配置，不删除账号、观看或下载记录。模块外观保留。").setNegativeButton("取消",null).setPositiveButton("恢复",(d,w)->apply(SettingsStore.defaults())).show();}
     private void apply(Map<String,Object> values){write(values,e->{if(!isFinishing()&&!isDestroyed()){notifyUser(e==null?"设置已保存":e);showTab(tab);}});}
-    private void pickBackup(boolean export){if(!connected())return;Intent i=new Intent(export?Intent.ACTION_CREATE_DOCUMENT:Intent.ACTION_OPEN_DOCUMENT).setType("application/json").addCategory(Intent.CATEGORY_OPENABLE);if(export)i.putExtra(Intent.EXTRA_TITLE,"YDouyin-settings.json");try{startActivityForResult(i,export?EXPORT_SETTINGS:IMPORT_SETTINGS);}catch(RuntimeException e){notifyUser("系统文件选择器不可用");}}
+    private void pickBackup(boolean export){if(!connected())return;Intent i=com.yagay.common.BackupTransport.intent(!export,"YDouyin-settings.json");try{startActivityForResult(i,export?EXPORT_SETTINGS:IMPORT_SETTINGS);}catch(RuntimeException e){notifyUser("系统文件选择器不可用");}}
     @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if(result!=RESULT_OK||data==null||data.getData()==null||!connected())return;try{
         Uri uri=data.getData();
-        if(request==EXPORT_SETTINGS){try(var output=getContentResolver().openOutputStream(uri,"wt")){if(output==null)throw new IOException();output.write(SettingsStore.snapshot(preferences).toString(2).getBytes(StandardCharsets.UTF_8));}notifyUser("设置已备份");}
-        if(request==IMPORT_SETTINGS){try(var input=getContentResolver().openInputStream(uri)){if(input==null)throw new IOException();var out=new ByteArrayOutputStream();byte[] buf=new byte[4096];for(int n;(n=input.read(buf))!=-1;){if(out.size()+n>MAX_BACKUP_BYTES)throw new IOException();out.write(buf,0,n);}preview(SettingsStore.importValues(new JSONObject(out.toString(StandardCharsets.UTF_8.name()))));}}
-    }catch(IOException|JSONException|RuntimeException e){notifyUser("设置文件无法处理，请检查格式");}}
+        if(request==EXPORT_SETTINGS){com.yagay.common.BackupTransport.write(this,uri,SettingsStore.snapshot(preferences).toString(2),MAX_BACKUP_BYTES);notifyUser("设置已备份");}
+        if(request==IMPORT_SETTINGS){preview(SettingsStore.importValues(new JSONObject(com.yagay.common.BackupTransport.read(this,uri,MAX_BACKUP_BYTES))));}
+    }catch(Exception e){notifyUser("设置文件无法处理，请检查格式");}}
     private void preview(Map<String,Object> values){
-        if(!connected())return;int changed=0;var names=new ArrayList<String>();for(var e:values.entrySet()){var item=SettingsCatalog.item(e.getKey());if(item!=null&&!Objects.equals(e.getValue(),SettingsStore.read(preferences,item))){changed++;if(names.size()<12)names.add(item.title());}}
+        if(!connected())return;var changedKeys=com.yagay.common.SettingsCollections.changed(values,key->{var item=SettingsCatalog.item(key);return item==null?null:SettingsStore.read(preferences,item);});int changed=changedKeys.size();var names=changedKeys.stream().limit(12).map(key->SettingsCatalog.item(key).title()).toList();
         theme().dialog().setTitle("恢复设置预览").setMessage("将修改 "+changed+" 项\n"+String.join("\n",names)+(changed>12?"\n…":"")+"\n未包含的设置保持不变。").setNegativeButton("取消",null).setPositiveButton("应用",(d,w)->apply(values)).show();
     }
     private void profiles(){
