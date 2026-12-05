@@ -27,12 +27,14 @@ final class HookRegistryCore {
     private void report(String s){try{reporter.accept(s);}catch(RuntimeException|LinkageError ignored){}}
     final class Ticket implements Handle {
         final String key; final Factory factory; final boolean repair;
-        Handle handle; long generation; boolean stopped,attempted,queued,installing,early;
+        Handle handle; boolean stopped,installing,early;
+        final com.yagay.hook.CallbackEpoch generation=new com.yagay.hook.CallbackEpoch();
+        final com.yagay.hook.RepairPermit permit=new com.yagay.hook.RepairPermit();
         Ticket(String key,Factory factory,boolean repair){this.key=key;this.factory=factory;this.repair=repair;}
         synchronized void start(){attach(false);}
         private void attach(boolean retry){
             if(stopped||closed)throw new IllegalStateException("registration closed");
-            long token=++generation;installing=true;early=false;
+            long token=generation.advance();installing=true;early=false;
             try{
                 handle=java.util.Objects.requireNonNull(factory.install(()->failed(token),retry));
                 report(key+" installed generation="+token);
@@ -41,16 +43,14 @@ final class HookRegistryCore {
             if(early)failed(token);
         }
         synchronized void failed(long token){
-            if(stopped||closed||token!=generation||!repair)return;
+            if(stopped||closed||!generation.valid(token)||!repair)return;
             if(installing){early=true;return;}
-            if(attempted||queued)return;
-            attempted=true;queued=true;
+            if(!permit.reserve())return;
             try{scheduler.accept(()->recover(token));}
-            catch(RuntimeException|LinkageError e){queued=false;report(key+" repair scheduling failed");}
+            catch(RuntimeException|LinkageError e){permit.cancel();report(key+" repair scheduling failed");}
         }
         synchronized void recover(long token){
-            if(stopped||closed||!queued||token!=generation)return;
-            queued=false;
+            if(stopped||closed||!generation.valid(token)||!permit.claim())return;
             try{
                 if(handle==null)throw new IllegalStateException("missing old handle");
                 handle.unhook();handle=null;
@@ -58,11 +58,11 @@ final class HookRegistryCore {
             try{attach(true);}catch(RuntimeException|LinkageError e){report(key+" repair failed: "+e.getClass().getSimpleName());}
         }
         @Override public synchronized void unhook(){
-            stopped=true;queued=false;generation++;
+            stopped=true;permit.cancel();generation.advance();
             if(handle!=null){handle.unhook();handle=null;}
             remove(this);
         }
-        synchronized String status(){return "generation="+generation+" installed="+(handle!=null)+" repairAttempted="+attempted+" queued="+queued+" stopped="+stopped;}
+        synchronized String status(){return "generation="+generation.current()+" installed="+(handle!=null)+" repairAttempted="+permit.attempted()+" queued="+permit.queued()+" stopped="+stopped;}
     }
     boolean close(){
         List<Ticket> copy;

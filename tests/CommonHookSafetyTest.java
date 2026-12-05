@@ -16,6 +16,14 @@ public final class CommonHookSafetyTest {
         var fuse=new FailureFuse(3);
         check(!fuse.failure());fuse.success();check(!fuse.failure());check(!fuse.failure());
         check(fuse.failure());check(fuse.open());fuse.success();check(fuse.open());check(!fuse.failure());
+        var epoch=new com.yagay.hook.CallbackEpoch();
+        long first=epoch.current();check(epoch.valid(first));
+        long second=epoch.advance();check(!epoch.valid(first));check(epoch.valid(second));
+        var permit=new com.yagay.hook.RepairPermit();
+        check(!permit.claim());check(permit.reserve());check(!permit.reserve());
+        check(permit.claim());check(!permit.claim());check(permit.attempted());check(!permit.reserve());
+        var cancelled=new com.yagay.hook.RepairPermit();
+        check(cancelled.reserve());cancelled.cancel();check(!cancelled.claim());check(!cancelled.reserve());
         System.out.println("Common Hook safety passed");
     }
 }
