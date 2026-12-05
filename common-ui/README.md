@@ -28,3 +28,6 @@ App-specific schema, composite setting rules, backup format, storage transport, 
 
 ## Shared settings editors
 CommonSettingsEditors supplies themed single-choice dialogs, percentage sliders with optional default action, and validated text/integer editors. Callers retain settings parsing, saving, dependencies and transactions. Invalid input stays open; cancel does not write.
+
+## Settings page primitives
+CommonSettingsPage shares scrolling content, grouped favorite selection, and confirmation dialogs. BindingRefresh guards nested binding updates. The caller still owns routes, settings eligibility, persistence and feature state.

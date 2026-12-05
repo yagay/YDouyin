@@ -19,7 +19,8 @@ final class SettingsSurface {
     private ScrollView scroll;
     private LinearLayout content;
     private UiTheme t;
-    private boolean busy,updating;
+    private boolean busy;
+    private final com.yagay.common.BindingRefresh bindingRefresh=new com.yagay.common.BindingRefresh();
     private final Map<View,Runnable> rowBindings=new LinkedHashMap<>();
     private final SettingsExpansionRenderer expansion=new SettingsExpansionRenderer();
     SettingsSurface(SettingsActivity owner){this.owner=owner;view=new LinearLayout(owner);view.setOrientation(LinearLayout.VERTICAL);}
@@ -68,6 +69,16 @@ final class SettingsSurface {
         for(String k:state.keySet())if(k.startsWith("settings_scroll_"))position.setOffset(k.substring("settings_scroll_".length()),state.getInt(k,0));
         for(var p:SettingsCatalog.Page.values()){String group=state.getString("settings_group_"+p.name());if(group!=null)position.setGroup(p.name(),group);}
     }
+    private void chooseFavorites(){
+        var options=SettingsCatalog.all().stream().filter(i->!i.key().equals("moduleEnabled"))
+            .map(i->new com.yagay.xhongguo.ui.CommonSettingsPage.Option(i.key(),i.title(),i.page().title,categoryIcon(i.page()))).toList();
+        var eligible=options.stream().map(com.yagay.xhongguo.ui.CommonSettingsPage.Option::getKey).toList();
+        com.yagay.xhongguo.ui.CommonSettingsPage.favorites(t.shared,options,favorites(),selected->{
+            var next=com.yagay.common.SettingsCollections.replaceFavorites(favorites(),eligible,selected);
+            owner.local().edit().putString("favorite_order",String.join(",",next)).remove("favorites").apply();refresh();
+            return kotlin.Unit.INSTANCE;
+        });
+    }
     private void itemActions(SettingsCatalog.Item item){
         boolean pinned=favorites().contains(item.key());
         t.dialog().setTitle(item.title()).setItems(new String[]{pinned?"取消收藏":"收藏并置顶","定位到功能分类"},(d,n)->{rememberQuery();if(n==0)favorite(item.key());else open(item.page(),item.key());}).show();
@@ -89,8 +100,7 @@ final class SettingsSurface {
             var lp=new LinearLayout.LayoutParams(-1,t.dp(48));lp.setMargins(t.dp(12),0,t.dp(12),t.dp(8));view.addView(search,lp);
             com.yagay.xhongguo.ui.CommonSearchField.observe(search,value->{query=value;fill();return kotlin.Unit.INSTANCE;});
         }
-        scroll=new ScrollView(owner);scroll.setFillViewport(true);scroll.setClipToPadding(false);content=t.column();
-        int pad=t.dp(t.padding());content.setPadding(pad,t.dp(6),pad,t.dp(24));scroll.addView(content,new ScrollView.LayoutParams(-1,-2));view.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));fill();
+        var frame=com.yagay.xhongguo.ui.CommonSettingsPage.list(t.shared,6,24,true,false);scroll=frame.getScroll();content=frame.getContent();view.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));fill();
         int offset=position.offset(route());ScrollView target=scroll;target.post(()->target.scrollTo(0,offset));
         owner.surfaceNavigation(isRoot());
     }
@@ -108,9 +118,9 @@ final class SettingsSurface {
         }
         if(page==null){
             var master=t.card(content);addItem(master,SettingsCatalog.item("moduleEnabled"),false);
-            var pins=favorites();if(!pins.isEmpty()){
-                note(content,"常用功能");var card=t.card(content);for(String key:pins){var i=SettingsCatalog.item(key);if(i!=null&&!key.equals("moduleEnabled"))addItem(card,i,true);}
-            }
+            var pins=favorites();note(content,"常用功能");var card=t.card(content);
+            for(String key:pins){var i=SettingsCatalog.item(key);if(i!=null&&!key.equals("moduleEnabled"))addItem(card,i,true);}
+            card.addView(t.components.navigationRow("管理常用功能","选择固定在首页的功能","tune",null,()->{chooseFavorites();return kotlin.Unit.INSTANCE;}));
             note(content,"播放体验");category(SettingsCatalog.Page.PLAYER);category(SettingsCatalog.Page.AUDIO);
             note(content,"界面与内容");category(SettingsCatalog.Page.DISPLAY);category(SettingsCatalog.Page.CLEANUP);category(SettingsCatalog.Page.FILTER);
             note(content,"模块管理");category(SettingsCatalog.Page.MEDIA);category(SettingsCatalog.Page.MODULE);
@@ -151,7 +161,7 @@ final class SettingsSurface {
     }
     private void updateRows(){
         rowBindings.entrySet().removeIf(e->!withinContent(e.getKey()));
-        updating=true;try{for(Runnable binding:new ArrayList<>(rowBindings.values()))binding.run();}finally{updating=false;}
+        bindingRefresh.run(()->{for(Runnable binding:new ArrayList<>(rowBindings.values()))binding.run();});
     }
     private void addItem(LinearLayout card,SettingsCatalog.Item item,boolean showCategory){
         if(card.getChildCount()>0)t.divider(card);
@@ -163,7 +173,7 @@ final class SettingsSurface {
             sw.setContentDescription(item.title());
             frame.getControls().addView(sw,new LinearLayout.LayoutParams(-2,-2));
             sw.setOnCheckedChangeListener((v,checked)->{
-                if(updating||busy)return;
+                if(bindingRefresh.getUpdating()||busy)return;
                 if(allowed(item)||(!checked&&owner.prefs()!=null))save(item,checked);
                 else updateRows();
             });
@@ -187,7 +197,7 @@ final class SettingsSurface {
             }
             row.setClickable(active);row.setStateDescription(can?null:"当前不可修改；原设置保留");
         };
-        rowBindings.put(row,bind);boolean prior=updating;updating=true;try{bind.run();}finally{updating=prior;}
+        rowBindings.put(row,bind);bindingRefresh.run(bind);
     }
     private void edit(SettingsCatalog.Item i,Object value){
         if(i.kind()==SettingsCatalog.Kind.CHOICE){

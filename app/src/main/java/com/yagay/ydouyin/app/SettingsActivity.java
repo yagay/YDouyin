@@ -197,7 +197,7 @@ public class SettingsActivity extends Activity {
     private void share(String report){startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,report),"分享 YDouyin 诊断"));}
     private void shareDiagnostics(){DiagnosticExportActivity.open(this); }
     private void resetMappings(){if(!connected())return;theme().dialog().setTitle("重新扫描动态 Hook").setMessage("下次完全退出并重启抖音时重新扫描；保留其他设置。").setNegativeButton("取消",null).setPositiveButton("确认",(d,w)->write(Map.of("mappingResetToken",UUID.randomUUID().toString()),e->notifyUser(e==null?"已请求重新扫描":e))).show();}
-    private void resetDefaults(){if(!connected())return;theme().dialog().setTitle("恢复默认设置").setMessage("重置全部模块功能配置，不删除账号、观看或下载记录。模块外观保留。").setNegativeButton("取消",null).setPositiveButton("恢复",(d,w)->apply(SettingsStore.defaults())).show();}
+    private void resetDefaults(){if(!connected())return;com.yagay.xhongguo.ui.CommonSettingsPage.confirm(theme().shared,"恢复默认设置","重置全部模块功能配置，不删除账号、观看或下载记录。模块外观保留。","恢复",()->{apply(SettingsStore.defaults());return kotlin.Unit.INSTANCE;});}
     private void apply(Map<String,Object> values){write(values,e->{if(!isFinishing()&&!isDestroyed()){notifyUser(e==null?"设置已保存":e);showTab(tab);}});}
     private void pickBackup(boolean export){if(!connected())return;Intent i=com.yagay.common.BackupTransport.intent(!export,"YDouyin-settings.json");try{startActivityForResult(i,export?EXPORT_SETTINGS:IMPORT_SETTINGS);}catch(RuntimeException e){notifyUser("系统文件选择器不可用");}}
     @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if(result!=RESULT_OK||data==null||data.getData()==null||!connected())return;try{

@@ -72,4 +72,11 @@ public final class CommonLayerTest {
         assertEquals(100,PanelGeometry.dragPercent(1000,500,900,true,30,100,50));
         assertEquals(50,PanelGeometry.dragPercent(0,500,100,true,30,100,50));
     }
+    @Test public void bindingRefreshRestoresNestedState(){
+        var guard=new BindingRefresh();assertFalse(guard.getUpdating());
+        guard.run(()->{assertTrue(guard.getUpdating());guard.run(()->assertTrue(guard.getUpdating()));assertTrue(guard.getUpdating());});
+        assertFalse(guard.getUpdating());
+        try{guard.run(()->{throw new IllegalStateException("test");});fail();}catch(IllegalStateException expected){}
+        assertFalse(guard.getUpdating());
+    }
 }
