@@ -1,0 +1,265 @@
+package com.yagay.ydouyin;
+
+import android.app.Activity;
+import android.app.Application;
+import android.content.SharedPreferences;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.Log;
+import android.view.View;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Modifier;
+import java.util.List;
+import java.util.WeakHashMap;
+
+import io.github.libxposed.api.XposedInterface;
+
+final class FeedAppearance implements Application.ActivityLifecycleCallbacks {
+    private static final String MAIN = "com.ss.android.ugc.aweme.main.MainActivity";
+    private static final String PREFIX = "com.ss.android.ugc.aweme.feed.";
+    private static final List<String> WIDGETS = List.of("ui.VideoDiggView",
+            "widget.right.FeedCommentImageView", "widget.right.FeedShareImageView",
+            "ui.FeedShareIconView", "widget.right.FeedCollectAnimationView", "ui.musiccover.MusicCoverView");
+    static final String[] ALPHA_LABELS = {"跟随统一设置", "100%（原样）", "75%", "50%", "25%", "隐藏图标"};
+    static final String TOP = "com.ss.android.ugc.aweme.homepage.tab.top.ui.titlebar.MainTitleBarContainer";
+    static final String BOTTOM = "com.ss.android.ugc.aweme.homepage.tab.bottom.ui.tabbar.container.MainBottomTabContainer";
+    static final String[] BAR_KEYS = {"alphaTopTab", "alphaBottomTab"};
+    static final String[] BAR_LABELS = {"首页顶部栏", "首页底部栏"};
+    static final String[] BAR_ALPHA_LABELS = {"跟随抖音", "100%（原样）", "75%", "50%", "25%", "隐藏"};
+    static final String[] CONTROL_KEYS = {"alphaLike", "alphaComment", "alphaShare", "alphaCollect", "alphaMusic"};
+    static final String[] CONTROL_LABELS = {"点赞图标", "评论图标", "分享图标", "收藏图标", "音乐封面"};
+    private static final int[] ALPHA_VALUES = {-1, 100, 75, 50, 25, 0};
+
+    private static FeedAppearance installed;
+    private final WeakHashMap<Activity,Boolean> cleanSessions=new WeakHashMap<>();
+    private final SharedPreferences prefs;
+    private final RuntimeCallbacks callbacks=new RuntimeCallbacks("FeedAppearance",this::release);
+    private final Handler main=callbacks.handler;
+    private final WeakHashMap<View, ControlState> controls = new WeakHashMap<>();
+    private final WeakHashMap<Activity, Bars> active = new WeakHashMap<>();
+    private Boolean playing;
+    private final Runnable pausePoll = new Runnable(){public void run(){
+        if(!SettingsRegistry.flag(prefs,"restoreControlsWhenPaused")||active.isEmpty()){playing=null;return;}
+        Boolean state=null;
+        for(Activity a:active.keySet())if(a.hasWindowFocus()){state=PlaybackSession.isPlaying(a);break;}
+        if(!java.util.Objects.equals(playing,state)){playing=state;refreshControls();}
+        PlaybackPulse.schedule(callbacks,this,600);
+    }};
+    private void restartPausePoll(){PlaybackPulse.cancel(pausePoll);playing=null;if(callbacks.active()&&SettingsRegistry.flag(prefs,"restoreControlsWhenPaused")&&!active.isEmpty())PlaybackPulse.schedule(callbacks,pausePoll,0);}
+
+    private final SharedPreferences.OnSharedPreferenceChangeListener listener = (ignored, key) -> {
+        if (key == null || key.equals("controlAlpha") || key.equals("hideStatusBar")
+                || key.equals("hideNavigationBar") || key.startsWith("alpha") || key.equals("restoreControlsWhenPaused")) main.post(()->{restartPausePoll();refresh();});
+    };
+
+    FeedAppearance(SharedPreferences prefs) {
+        this.prefs = prefs;
+    }
+
+    void install(Application application, ClassLoader loader, XposedInterface module) {
+        callbacks.register(application,this);
+        installed=this;
+        callbacks.register(prefs,listener);
+        int types = 0;
+        var candidates = new java.util.ArrayList<String>();
+        for(String suffix:WIDGETS)candidates.add(PREFIX+suffix);
+        candidates.add(TOP);candidates.add(BOTTOM);
+        for (String suffix : candidates) {
+            try {
+                Class<? extends View> type = Class.forName(suffix, false, loader).asSubclass(View.class);
+                if (Modifier.isAbstract(type.getModifiers())) continue;
+                for (Constructor<?> constructor : type.getDeclaredConstructors()) {
+                    HookRegistry.install(module,constructor,GuardedHook.wrap("FeedAppearance-1", chain -> {
+                                Object result = chain.proceed();
+                                View view = (View) chain.getThisObject();
+                                if (view != null && callbacks.active()) main.post(() -> track(view));
+                                return result;
+                            }));
+                }
+                types++;
+            } catch (ClassNotFoundException | RuntimeException | LinkageError absent) {
+                HookDiagnostics.log(module, Log.WARN, "YDouyin", "播放控件入口未匹配 " + suffix);
+            }
+        }
+        HookDiagnostics.log(module, Log.INFO, "YDouyin", "已匹配播放控件类型=" + types);
+    }
+
+    private void track(View view) {
+        if (controls.containsKey(view)) return;
+        controls.put(view, new ControlState());
+        var attachment=new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(View attached) {
+                main.post(() -> applyOpacity(attached));
+            }
+            @Override public void onViewDetachedFromWindow(View detached) {
+                callbacks.run(()->restoreOpacity(detached));
+            }
+        };
+        controls.get(view).listener=attachment;
+        view.addOnAttachStateChangeListener(attachment);
+        if (view.isAttachedToWindow()) applyOpacity(view);
+    }
+
+    private static final class ControlState {
+        View.OnAttachStateChangeListener listener;
+        Float originalAlpha, appliedAlpha;
+        boolean invisibleByModule;
+    }
+
+    private int configured(View view) {
+        String key = null;
+        for (Class<?> type = view.getClass(); type != null; type = type.getSuperclass()) {
+            String name = type.getName();
+            if (name.equals(PREFIX + WIDGETS.get(0))) key = CONTROL_KEYS[0];
+            else if (name.equals(PREFIX + WIDGETS.get(1))) key = CONTROL_KEYS[1];
+            else if (name.equals(PREFIX + WIDGETS.get(2)) || name.equals(PREFIX + WIDGETS.get(3))) key = CONTROL_KEYS[2];
+            else if (name.equals(PREFIX + WIDGETS.get(4))) key = CONTROL_KEYS[3];
+            else if (name.equals(PREFIX + WIDGETS.get(5))) key = CONTROL_KEYS[4];
+            else if(name.equals(TOP))key=BAR_KEYS[0];
+            else if(name.equals(BOTTOM))key=BAR_KEYS[1];
+            if (key != null) break;
+        }
+        int selected = key == null ? 0 : SettingsRegistry.choice(prefs,key);
+        return selected > 0 && selected < ALPHA_VALUES.length ? ALPHA_VALUES[selected] : (key!=null&&(key.equals(BAR_KEYS[0])||key.equals(BAR_KEYS[1]))?100:SettingsFields.number(prefs,"controlAlpha"));
+    }
+
+    private static boolean isBar(View view){
+        for(Class<?> type=view.getClass();type!=null;type=type.getSuperclass())if(type.getName().equals(TOP)||type.getName().equals(BOTTOM))return true;
+        return false;
+    }
+    static boolean toggleSessionClean(Activity activity){
+        FeedAppearance instance=installed;
+        if(instance==null||!isFeedHome(activity)||Looper.myLooper()!=Looper.getMainLooper())return false;
+        if(Boolean.TRUE.equals(instance.cleanSessions.get(activity)))instance.cleanSessions.remove(activity);
+        else instance.cleanSessions.put(activity,true);
+        instance.refreshControls();
+        return true;
+    }
+    static boolean isSessionClean(Activity activity){return installed!=null&&Boolean.TRUE.equals(installed.cleanSessions.get(activity));}
+    private boolean sessionClean(View view){
+        android.content.Context context=view.getContext();
+        for(int depth=0;depth<12;depth++){
+            if(context instanceof Activity a)return active.containsKey(a)&&Boolean.TRUE.equals(cleanSessions.get(a));
+            if(!(context instanceof android.content.ContextWrapper wrapper)||wrapper.getBaseContext()==context)break;
+            context=wrapper.getBaseContext();
+        }
+        return false;
+    }
+    private void applyOpacity(View view) {
+        ControlState state = controls.get(view);
+        if (state == null) return;
+        int configured = sessionClean(view) ? 0 : !isBar(view) && SettingsRegistry.flag(prefs,"restoreControlsWhenPaused") && Boolean.FALSE.equals(playing) ? 100 : configured(view);
+        restoreOpacity(view);
+        if (configured < 0 || configured >= 100) return;
+        state.originalAlpha = view.getAlpha();
+        state.appliedAlpha = state.originalAlpha * configured / 100f;
+        view.setAlpha(state.appliedAlpha);
+        if (configured == 0 && view.getVisibility() == View.VISIBLE) {
+            view.setVisibility(View.INVISIBLE);
+            state.invisibleByModule = true;
+        }
+    }
+
+    private void restoreOpacity(View view) {
+        ControlState state = controls.get(view);
+        if (state == null) return;
+        if (state.originalAlpha != null && state.appliedAlpha != null
+                && Float.compare(view.getAlpha(), state.appliedAlpha) == 0) view.setAlpha(state.originalAlpha);
+        if (state.invisibleByModule && view.getVisibility() == View.INVISIBLE) view.setVisibility(View.VISIBLE);
+        state.originalAlpha = null; state.appliedAlpha = null; state.invisibleByModule = false;
+    }
+
+    private void refreshControls() {
+        for (View view : controls.keySet().toArray(new View[0])) {
+            if (view.isAttachedToWindow()) applyOpacity(view);
+        }
+    }
+    private void refresh() {
+        refreshControls();
+        for (var entry : active.entrySet()) applyBars(entry.getKey(), entry.getValue());
+    }
+
+    private void applyBars(Activity activity, Bars previous) {
+        View decor = activity.getWindow().getDecorView();
+        WindowInsetsController controller = decor.getWindowInsetsController();
+        WindowInsets insets = decor.getRootWindowInsets();
+        if (controller == null) return;
+        int requested = (SettingsRegistry.flag(prefs,"hideStatusBar") ? WindowInsets.Type.statusBars() : 0)
+                | (SettingsRegistry.flag(prefs,"hideNavigationBar") ? WindowInsets.Type.navigationBars() : 0);
+        int released = previous.controlled & ~requested;
+        if (released != 0) {
+            if ((released & previous.visible) != 0) controller.show(released & previous.visible);
+            if ((released & ~previous.visible) != 0) controller.hide(released & ~previous.visible);
+        }
+        int added = requested & ~previous.controlled;
+        if (added != 0 && insets == null) return;
+        if (added != 0 && previous.controlled == 0) previous.behavior = controller.getSystemBarsBehavior();
+        for (int bar : new int[]{WindowInsets.Type.statusBars(), WindowInsets.Type.navigationBars()}) {
+            if ((added & bar) != 0) {
+                if (insets.isVisible(bar)) previous.visible |= bar;
+                else previous.visible &= ~bar;
+            }
+        }
+        previous.controlled = requested;
+        if (requested != 0) {
+            controller.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            controller.hide(requested);
+        } else if (released != 0) controller.setSystemBarsBehavior(previous.behavior);
+    }
+
+    private static boolean isFeedHome(Activity activity) {
+        for (Class<?> type = activity.getClass(); type != null; type = type.getSuperclass()) {
+            if (type.getName().equals(MAIN)) return true;
+        }
+        return false;
+    }
+
+    @Override public void onActivityResumed(Activity activity) {
+        if (!isFeedHome(activity)) return;
+        Bars bars = new Bars();
+        active.put(activity, bars);
+        restartPausePoll();
+        refreshControls();
+        main.post(() -> {
+            if (active.get(activity) == bars) applyBars(activity, bars);
+        });
+    }
+
+    @Override public void onActivityPaused(Activity activity) {
+        Bars bars = active.remove(activity);
+        restartPausePoll();
+        refreshControls();
+        if (bars == null || bars.controlled == 0) return;
+        WindowInsetsController controller = activity.getWindow().getDecorView().getWindowInsetsController();
+        if (controller == null) return;
+        int visible = bars.controlled & bars.visible;
+        if (visible != 0) controller.show(visible);
+        if ((bars.controlled & ~visible) != 0) controller.hide(bars.controlled & ~visible);
+        controller.setSystemBarsBehavior(bars.behavior);
+    }
+
+    @Override public void onActivityCreated(Activity activity, Bundle state) {}
+    @Override public void onActivityStarted(Activity activity) {}
+    @Override public void onActivityStopped(Activity activity) {}
+    @Override public void onActivitySaveInstanceState(Activity activity, Bundle state) {}
+    @Override public void onActivityDestroyed(Activity activity) {cleanSessions.remove(activity);active.remove(activity);restartPausePoll();}
+
+    private static final class Bars {
+        int controlled;
+        int visible;
+        int behavior;
+    }
+    private void release(){
+        cleanSessions.clear();
+        for(Activity a:active.keySet().toArray(new Activity[0]))try{onActivityPaused(a);}catch(RuntimeException|LinkageError e){HookDiagnostics.record(Log.WARN,"系统栏恢复失败");}
+        for(View v:controls.keySet().toArray(new View[0])){
+            try{restoreOpacity(v);}catch(RuntimeException|LinkageError e){HookDiagnostics.record(Log.WARN,"控件恢复失败");}
+            try{ControlState s=controls.get(v);if(s!=null&&s.listener!=null)v.removeOnAttachStateChangeListener(s.listener);}catch(RuntimeException|LinkageError e){HookDiagnostics.record(Log.WARN,"控件监听解绑失败");}
+        }
+        controls.clear();active.clear();if(installed==this)installed=null;
+    }
+}
