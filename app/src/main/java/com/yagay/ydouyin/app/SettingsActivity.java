@@ -5,7 +5,8 @@ import android.content.*;
 import android.content.pm.PackageInfo;
 import android.content.res.Configuration;
 import android.net.Uri;
-import android.os.*;
+import android.os.Bundle;
+import android.os.Build;
 import android.view.*;
 import android.widget.*;
 import org.json.*;
@@ -142,7 +143,7 @@ public class SettingsActivity extends Activity {
     private void openDouyin(){Intent intent=getPackageManager().getLaunchIntentForPackage(Options.TARGET);if(intent!=null)startActivity(intent);else notifyUser("未找到国内版抖音");}
     private void restartDouyin(){
         theme().dialog().setTitle("重启抖音").setMessage("通过 Root 强制停止抖音后重新打开；不会清除账号或缓存。需要 Root 授权。").setNegativeButton("取消",null).setPositiveButton("确认",(d,w)->{
-            new Thread(()->{boolean ok=false;Process process=null;try{process=new ProcessBuilder("su","-c","am force-stop "+Options.TARGET).redirectErrorStream(true).start();ok=process.waitFor(12,java.util.concurrent.TimeUnit.SECONDS)&&process.exitValue()==0;}catch(Exception ignored){}finally{if(process!=null&&process.isAlive())process.destroyForcibly();}final boolean success=ok;runOnUiThread(()->{if(!isFinishing()&&!isDestroyed()){if(success)openDouyin();else notifyUser("无法重启，请手动强制停止抖音后重新打开");}});},"YDouyin-Restart").start();
+            new Thread(()->{boolean ok=false;java.lang.Process process=null;try{process=new ProcessBuilder("su","-c","am force-stop "+Options.TARGET).redirectErrorStream(true).start();ok=process.waitFor(12,java.util.concurrent.TimeUnit.SECONDS)&&process.exitValue()==0;}catch(Exception ignored){}finally{if(process!=null&&process.isAlive())process.destroyForcibly();}final boolean success=ok;runOnUiThread(()->{if(!isFinishing()&&!isDestroyed()){if(success)openDouyin();else notifyUser("无法重启，请手动强制停止抖音后重新打开");}});},"YDouyin-Restart").start();
         }).show();
     }
     private void share(String report){startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,report),"分享 YDouyin 诊断"));}
