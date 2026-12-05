@@ -35,6 +35,15 @@ public final class CommonHookSafetyTest {
         check(com.yagay.hook.BoundedTree.depthFirst("r",10,8,children,n->!n.equals("a")).equals(java.util.List.of("r","b","d")));
         check(com.yagay.hook.BoundedTree.depthFirst("r",3,8,children,n->true).equals(java.util.List.of("r","a","c")));
         check(com.yagay.hook.BoundedTree.ancestor("c",2,n->n.equals("c")?"a":"r",n->n.equals("a")).equals("a"));
+        var q=new com.yagay.hook.DeadlineQueue<String,String>();
+        var earliest=com.yagay.hook.DeadlineQueue.Policy.EARLIEST;
+        var latest=com.yagay.hook.DeadlineQueue.Policy.LATEST;
+        q.put("a",10,"old",earliest);q.put("a",20,"new",earliest);
+        check(q.nextAt()==10L);check(q.takeEarliestReady(9)==null);check(q.takeEarliestReady(10).equals("new"));
+        q.put("a",10,"old",latest);var stale=q.ready(10).get(0);q.put("a",20,"new",latest);
+        check(!q.claim(stale));check(q.nextAt()==20L);check(q.ready(10).isEmpty());
+        q.put("b",20,"other",latest);q.cancelIf(v->v.equals("new"));check(q.takeEarliestReady(20).equals("other"));
+        check(q.nextAt()==null);
         System.out.println("Common Hook safety passed");
     }
 }

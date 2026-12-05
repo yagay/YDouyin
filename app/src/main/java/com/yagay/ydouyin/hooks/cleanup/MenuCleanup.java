@@ -19,7 +19,8 @@ final class MenuCleanup implements ViewTreeObserver.OnGlobalLayoutListener, View
     private final View root;
     private final SharedPreferences prefs;
     private final Map<View,Integer> hidden = new IdentityHashMap<>();
-    private boolean busy,closed;
+    private boolean busy,closed,scanPending;
+    private final Runnable scanTask=()->{scanPending=false;scanNow();};
     private final HookFuse fuse=new HookFuse(3);
     private MenuCleanup(View root, SharedPreferences prefs) { this.root = root; this.prefs = prefs; }
     static void install(io.github.libxposed.api.XposedInterface module,ClassLoader loader,SharedPreferences prefs) {
@@ -56,10 +57,15 @@ final class MenuCleanup implements ViewTreeObserver.OnGlobalLayoutListener, View
         ACTIVE.put(root,new java.lang.ref.WeakReference<>(session));
         root.addOnAttachStateChangeListener(session);
         root.getViewTreeObserver().addOnGlobalLayoutListener(session);
-        session.onGlobalLayout();
+        session.scanNow();
     }
     @Override public void onGlobalLayout() {
-        if (busy||closed) return;
+        if(busy||closed||scanPending)return;
+        scanPending=true;
+        root.postOnAnimation(scanTask);
+    }
+    private void scanNow() {
+        if(busy||closed||!HostResources.active())return;
         busy=true;
         try {
             var wanted = new java.util.HashSet<String>();
@@ -106,7 +112,7 @@ final class MenuCleanup implements ViewTreeObserver.OnGlobalLayoutListener, View
     private void restore(View row) { Integer previous=hidden.remove(row); if(previous!=null && row.getVisibility()==View.GONE) row.setVisibility(previous); }
     @Override public void onViewAttachedToWindow(View view) {}
     @Override public void onViewDetachedFromWindow(View view) {
-        if(closed)return;closed=true;
+        if(closed)return;closed=true;scanPending=false;root.removeCallbacks(scanTask);
         try{if(root.getViewTreeObserver().isAlive())root.getViewTreeObserver().removeOnGlobalLayoutListener(this);}catch(RuntimeException|LinkageError ignored){}
         try{root.removeOnAttachStateChangeListener(this);}catch(RuntimeException|LinkageError ignored){}
         ACTIVE.remove(root);
