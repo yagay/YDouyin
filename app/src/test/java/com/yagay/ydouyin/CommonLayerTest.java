@@ -60,4 +60,16 @@ public final class CommonLayerTest {
         try{ReportZip.write(new java.io.ByteArrayOutputStream(),Map.of("a/b","x"));fail();}
         catch(IllegalArgumentException expected){}
     }
+    @Test public void panelGeometryHandlesInsetsAndDrag(){
+        assertEquals(780,PanelGeometry.height(1000,78,1,false));
+        assertEquals(200,PanelGeometry.height(500,30,200,false));
+        assertEquals(120,PanelGeometry.height(120,30,200,false));
+        assertEquals(500,PanelGeometry.height(500,30,200,true));
+        assertEquals(0,PanelGeometry.height(0,90,200,false));
+        assertEquals(60,PanelGeometry.dragPercent(1000,500,100,false,30,100,50));
+        assertEquals(70,PanelGeometry.dragPercent(1000,500,100,true,30,100,50));
+        assertEquals(30,PanelGeometry.dragPercent(1000,500,-900,false,30,100,50));
+        assertEquals(100,PanelGeometry.dragPercent(1000,500,900,true,30,100,50));
+        assertEquals(50,PanelGeometry.dragPercent(0,500,100,true,30,100,50));
+    }
 }

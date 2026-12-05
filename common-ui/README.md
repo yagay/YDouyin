@@ -22,3 +22,6 @@ App-specific schema, composite setting rules, backup format, storage transport, 
 
 ## Diagnostic ZIP transport
 `ReportZip.write` retains the flat layout. `ReportZip.writeTree` supports validated relative directory entries for Xhongguo, rejects traversal and file/directory collisions before writing, and preserves report names and UTF-8 contents. Report collection, redaction and host evidence remain app-owned.
+
+## Shared settings presentation
+`CommonSearchField` provides consistent themed search input, change callbacks and optional IME submit handling. `PanelGeometry` centralizes height and drag math while keeping window lifecycle, inset policy, preference bounds and host behavior app-owned.

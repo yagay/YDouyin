@@ -13,7 +13,7 @@ public final class PanelSettingsActivity extends SettingsActivity {
         try{
             var bounds=getWindowManager().getCurrentWindowMetrics().getBounds();
             getWindow().setGravity(Gravity.BOTTOM);
-            getWindow().setLayout(WindowManager.LayoutParams.MATCH_PARENT,Math.max(1,(int)(bounds.height()*panelHeight()/100f)));
+            getWindow().setLayout(WindowManager.LayoutParams.MATCH_PARENT,Math.max(1,com.yagay.common.PanelGeometry.height(bounds.height(),panelHeight(),1,false)));
             getWindow().setDimAmount(.22f);
         }catch(RuntimeException|LinkageError failure){
             android.util.Log.w("YDouyinUi","Compact panel geometry unavailable; use platform dialog size",failure);

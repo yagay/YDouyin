@@ -84,9 +84,10 @@ final class SettingsSurface {
         kotlin.jvm.functions.Function0<kotlin.Unit> backAction=isRoot()?null:()->{back();return kotlin.Unit.INSTANCE;};
         view.addView(t.components.toolbar(searching?"搜索功能":page==null?"功能设置":page.title,backAction,action),new LinearLayout.LayoutParams(-1,-2));
         if(searching){
-            var search=new EditText(owner);search.setSingleLine(true);search.setHint("搜索名称、分类、关键词");search.setTextColor(t.text);search.setHintTextColor(t.secondary);search.setBackground(t.rounded(t.surface,12));search.setPadding(t.dp(14),t.dp(8),t.dp(14),t.dp(8));search.setText(query);search.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);search.setOnEditorActionListener((v,actionId,event)->{if(actionId!=android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH)return false;rememberQuery();((android.view.inputmethod.InputMethodManager)owner.getSystemService(android.content.Context.INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(search.getWindowToken(),0);return true;});
+            var search=com.yagay.xhongguo.ui.CommonSearchField.create(t.shared,"搜索名称、分类、关键词",query);
+            com.yagay.xhongguo.ui.CommonSearchField.onSubmit(search,()->{rememberQuery();return kotlin.Unit.INSTANCE;});
             var lp=new LinearLayout.LayoutParams(-1,t.dp(48));lp.setMargins(t.dp(12),0,t.dp(12),t.dp(8));view.addView(search,lp);
-            search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}public void onTextChanged(CharSequence s,int st,int before,int count){query=s.toString();fill();}public void afterTextChanged(Editable e){}});
+            com.yagay.xhongguo.ui.CommonSearchField.observe(search,value->{query=value;fill();return kotlin.Unit.INSTANCE;});
         }
         scroll=new ScrollView(owner);scroll.setFillViewport(true);scroll.setClipToPadding(false);content=t.column();
         int pad=t.dp(t.padding());content.setPadding(pad,t.dp(6),pad,t.dp(24));scroll.addView(content,new ScrollView.LayoutParams(-1,-2));view.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));fill();
