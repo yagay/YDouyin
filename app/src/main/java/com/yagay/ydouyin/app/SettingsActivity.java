@@ -156,15 +156,16 @@ public class SettingsActivity extends Activity {
     }
     int panelHeight(){return Math.max(35,Math.min(95,local.getInt("ui_panel_height",78)));}
     private void panelHeightDialog(){
-        var t=theme();var box=t.column();box.setPadding(t.dp(20),t.dp(12),t.dp(20),t.dp(12));
-        var label=t.label(panelHeight()+"%",18,t.text,true);box.addView(label);
-        var seek=new SeekBar(t.dialogContext());seek.setMax(60);seek.setProgress(panelHeight()-35);box.addView(seek);
-        seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onStartTrackingTouch(SeekBar b){}public void onStopTrackingTouch(SeekBar b){}public void onProgressChanged(SeekBar b,int n,boolean user){label.setText((35+n)+"%");}});
-        t.dialog().setTitle("模块长按设置面板高度").setView(box).setNegativeButton("取消",null).setPositiveButton("保存",(d,w)->{local.edit().putInt("ui_panel_height",35+seek.getProgress()).apply();showTab(tab);}).show();
+        com.yagay.xhongguo.ui.CommonSettingsEditors.percent(theme().shared,"模块长按设置面板高度",35,95,panelHeight(),null,n->{
+            local.edit().putInt("ui_panel_height",n).apply();showTab(tab);return kotlin.Unit.INSTANCE;
+        });
     }
     private void appearanceChoice(String title,String key,String[] values){
         int selected=Math.max(0,Math.min(values.length-1,local.getInt(key,0)));
-        theme().dialog().setTitle(title).setSingleChoiceItems(values,selected,(d,n)->{d.dismiss();if(key.equals("ui_color")&&n==7){customColor();return;}local.edit().putInt(key,n).apply();showTab(tab);}).setNegativeButton("取消",null).show();
+        com.yagay.xhongguo.ui.CommonSettingsEditors.choices(theme().shared,title,values,selected,n->{
+            if(key.equals("ui_color")&&n==7){customColor();return kotlin.Unit.INSTANCE;}
+            local.edit().putInt(key,n).apply();showTab(tab);return kotlin.Unit.INSTANCE;
+        });
     }
     private void customColor(){
         var edit=new EditText(theme().dialogContext());edit.setSingleLine(true);edit.setText(String.format(Locale.ROOT,"#%06X",local.getInt("ui_custom_rgb",0xff287c68)&0xffffff));

@@ -191,18 +191,12 @@ final class SettingsSurface {
     }
     private void edit(SettingsCatalog.Item i,Object value){
         if(i.kind()==SettingsCatalog.Kind.CHOICE){
-            t.dialog().setTitle(i.title()).setSingleChoiceItems(SettingsRegistry.labels(i.key()),(Integer)value,(d,n)->{d.dismiss();save(i,n);}).setNegativeButton("取消",null).show();
+            com.yagay.xhongguo.ui.CommonSettingsEditors.choices(t.shared,i.title(),SettingsRegistry.labels(i.key()),(Integer)value,n->{save(i,n);return kotlin.Unit.INSTANCE;});
             return;
         }
-        var spec=SettingsCatalog.field(i.key());var edit=new EditText(t.dialogContext());edit.setText(String.valueOf(value));edit.setHint(i.hint());edit.setTextColor(t.text);
-        boolean numeric=spec.fallback() instanceof Integer;
-        edit.setInputType(numeric?InputType.TYPE_CLASS_NUMBER:InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_MULTI_LINE);
-        if(!numeric)edit.setMinLines(2);
-        var box=t.column();box.setPadding(t.dp(20),t.dp(8),t.dp(20),0);box.addView(edit);
-        var dialog=t.dialog().setTitle(i.title()).setView(box).setNegativeButton("取消",null).setPositiveButton("保存",null).create();
-        dialog.setOnShowListener(d->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
-            try{Object parsed=spec.parse(edit.getText().toString());dialog.dismiss();save(i,parsed);}catch(IllegalArgumentException ex){edit.setError(ex.getMessage());}
-        }));dialog.show();t.style(dialog);
+        var spec=SettingsCatalog.field(i.key());
+        com.yagay.xhongguo.ui.CommonSettingsEditors.edit(t.shared,i.title(),String.valueOf(value),i.hint(),spec.fallback() instanceof Integer,
+            spec::parse,parsed->{save(i,parsed);return kotlin.Unit.INSTANCE;});
     }
     private void save(SettingsCatalog.Item item,Object value){
         if(busy)return;rememberQuery();remember();busy=true;updateRows();

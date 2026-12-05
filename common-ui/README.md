@@ -25,3 +25,6 @@ App-specific schema, composite setting rules, backup format, storage transport, 
 
 ## Shared settings presentation
 `CommonSearchField` provides consistent themed search input, change callbacks and optional IME submit handling. `PanelGeometry` centralizes height and drag math while keeping window lifecycle, inset policy, preference bounds and host behavior app-owned.
+
+## Shared settings editors
+CommonSettingsEditors supplies themed single-choice dialogs, percentage sliders with optional default action, and validated text/integer editors. Callers retain settings parsing, saving, dependencies and transactions. Invalid input stays open; cancel does not write.
