@@ -11,7 +11,7 @@ public final class StartupComponentFactory extends AppComponentFactory {
         try {
             return super.instantiateActivity(cl, className, intent);
         } catch (LinkageError | ClassNotFoundException | InstantiationException | IllegalAccessException failure) {
-            if (!"com.yagay.ydouyin.SettingsActivity".equals(className)) throw failure;
+            if (!"com.yagay.ydouyin.SettingsActivity".equals(className) && !"com.yagay.ydouyin.PanelSettingsActivity".equals(className)) throw failure;
             StartupRecoveryActivity recovery = new StartupRecoveryActivity();
             recovery.setReport(StartupDiagnostics.describe("SettingsActivity instantiation", failure));
             return recovery;

@@ -4,9 +4,12 @@
     </queries>
     <application android:name=".YDouyinApp"
         android:appComponentFactory=".StartupComponentFactory"
+        android:enableOnBackInvokedCallback="false"
         android:label="@string/app_name" android:description="@string/module_description"
         android:theme="@android:style/Theme.Material.NoActionBar"
         android:extractNativeLibs="false" android:allowBackup="false" android:supportsRtl="true">
+        <activity android:name=".PanelSettingsActivity" android:exported="true"
+            android:excludeFromRecents="true" android:theme="@android:style/Theme.Material.Dialog.NoActionBar"/>
         <activity android:name=".AnalyzerExportActivity" android:exported="true" android:excludeFromRecents="true" />
         <activity android:name=".SettingsActivity" android:exported="true">
             <intent-filter>

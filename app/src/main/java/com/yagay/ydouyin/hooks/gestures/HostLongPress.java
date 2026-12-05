@@ -113,9 +113,10 @@ final class HostLongPress {
 
     private static void openSettings(Activity activity) {
         try {
-            activity.startActivity(new Intent().setClassName("com.yagay.ydouyin", SettingsActivity.class.getName()));
+            activity.startActivity(new Intent().setClassName("com.yagay.ydouyin","com.yagay.ydouyin.PanelSettingsActivity"));
         } catch (android.content.ActivityNotFoundException unavailable) {
-            android.widget.Toast.makeText(activity, "找不到 YDouyin 设置", android.widget.Toast.LENGTH_SHORT).show();
+            try { activity.startActivity(new Intent().setClassName("com.yagay.ydouyin","com.yagay.ydouyin.SettingsActivity")); }
+            catch (RuntimeException fallback) { android.widget.Toast.makeText(activity,"找不到 YDouyin 设置",android.widget.Toast.LENGTH_SHORT).show(); }
         }
     }
 

@@ -13,6 +13,7 @@ final class SettingsRegistry {
     private static final Map<String,Boolean> FLAGS=flags();
     private static final Map<String,String[]> CHOICES=choices();
     private static Map<String,Boolean> flags(){var m=new LinkedHashMap<String,Boolean>();
+        m.put("moduleEnabled",true);
         for(String key:List.of(
         "enabled", "live", "ads", "shopping", "images", "noCaption",
         "filterDuplicates", "filterAcrossPages", "filterWatched", "allowEmpty", "metadataAll", "fullScreenGestures", "watchHistory",

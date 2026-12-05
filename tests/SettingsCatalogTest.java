@@ -1,0 +1,35 @@
+package com.yagay.ydouyin;
+import java.util.*;
+
+/** Executes the production catalog and registry in a desktop JVM with minimal API test doubles. */
+public final class SettingsCatalogTest {
+    private static int checks;
+    private static void check(boolean value,String label){if(!value)throw new AssertionError(label);checks++;}
+    public static void main(String[] args){
+        Set<String> flags=new HashSet<>(),choices=new HashSet<>(),fields=new HashSet<>(),all=new HashSet<>();
+        for(var item:SettingsCatalog.all()){
+            check(all.add(item.key()),"unique "+item.key());
+            check(!item.title().isBlank()&&!item.group().isBlank(),"label/group "+item.key());
+            check(SettingsCatalog.page(item.page()).contains(item),"page membership "+item.key());
+            if(item.parent()!=null){var parent=SettingsCatalog.item(item.parent());check(parent!=null&&parent.kind()==SettingsCatalog.Kind.FLAG&&!parent.key().equals(item.key()),"parent "+item.key());}
+            switch(item.kind()){
+                case FLAG->{flags.add(item.key());SettingsRegistry.flagDefault(item.key());}
+                case CHOICE->{choices.add(item.key());check(SettingsRegistry.validChoice(item.key(),0)&&!SettingsRegistry.validChoice(item.key(),-1),"choice default "+item.key());}
+                case FIELD->{fields.add(item.key());var spec=SettingsCatalog.field(item.key());check(spec.parse(spec.fallback().toString()).equals(spec.fallback()),"field default "+item.key());}
+            }
+        }
+        check(flags.equals(SettingsRegistry.flagKeys()),"flag coverage");
+        check(choices.equals(SettingsRegistry.choiceKeys()),"choice coverage");
+        check(fields.equals(new HashSet<>(SettingsFields.ALL.stream().map(SettingsFields.Spec::key).toList())),"field coverage");
+        check(flags.size()==86&&choices.size()==23&&fields.size()==12,"preserve all 120 original settings and add one master");
+        check(SettingsRegistry.flagDefault("moduleEnabled"),"master preserves previous behavior");
+        check(SettingsRegistry.flagDefault("nativePanelSettings"),"native panel default preserved");
+        check(!SettingsRegistry.flagDefault("enabled"),"filter default preserved");
+        for(var page:SettingsCatalog.Page.values())check(!SettingsCatalog.page(page).isEmpty(),"nonempty "+page);
+        check(SettingsCatalog.search("画质").stream().anyMatch(i->i.key().equals("playbackQuality")),"search localized");
+        check(SettingsCatalog.search("playbackquality").stream().anyMatch(i->i.key().equals("playbackQuality")),"search case insensitive");
+        check(SettingsCatalog.search("不存在的项目zzzz").isEmpty(),"empty result");
+        check(SettingsCatalog.item("unknown")==null,"unknown key");
+        System.out.println(checks+" production catalog / schema checks passed");
+    }
+}

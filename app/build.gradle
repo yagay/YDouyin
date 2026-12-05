@@ -14,9 +14,9 @@ android {
         applicationId 'com.yagay.ydouyin'
         minSdk 31
         targetSdk 37
-        versionCode 26
+        versionCode 27
         ndk { abiFilters 'arm64-v8a' }
-        versionName '1.0.0-analyzer-fix3'
+        versionName '1.1.0-ui'
     }
 
     if (lameDir != null) {

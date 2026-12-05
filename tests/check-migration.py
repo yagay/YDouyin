@@ -2,7 +2,11 @@
 """Desktop SQL and static registry contract checks; not Android instrumentation."""
 import pathlib,re,sqlite3
 p=pathlib.Path(__file__).resolve().parents[1]/'app/src/main/java/com/yagay/ydouyin'
-source=(p/'LocalDataStore.java').read_text()
+def source_file(name):
+ matches=list(p.rglob(name))
+ assert len(matches)==1, (name,matches)
+ return matches[0]
+source=source_file('LocalDataStore.java').read_text()
 count=0
 def check(value,message):
  global count
@@ -55,31 +59,49 @@ for upgrade in (False,True):
  db.execute('BEGIN');db.execute('INSERT INTO migration VALUES (?)',('progress-v2',));db.execute('DELETE FROM progress');db.rollback()
  check(db.execute('SELECT count(*) FROM progress').fetchone()==(500,) and db.execute('SELECT 1 FROM migration WHERE name=?',('progress-v2',)).fetchone() is None,'rollback marker and rows together')
  db.close()
-# Check production UI and registry explicit keys and loop families. Actual Android binding is also checked at runtime.
-ui=(p/'SettingsActivity.java').read_text();schema=(p/'SettingsRegistry.java').read_text()
-flags=set(re.findall(r'toggle\(panel,\s*"([A-Za-z0-9]+)"',ui))
+# Verify the catalog covers all existing keys and the launcher remains isolated.
+ui=source_file('SettingsActivity.java').read_text()
+schema=source_file('SettingsRegistry.java').read_text()
+catalog=source_file('SettingsCatalog.java').read_text()
+surface=source_file('SettingsSurface.java').read_text()
+flags=set(re.findall(r'add\(items,"([A-Za-z0-9]+)"[^\n]+Kind\.FLAG',catalog))
 registered=set(re.findall(r'"([A-Za-z0-9]+)"',schema.split('for(String key:List.of(')[1].split('))m.put')[0]))
-check(flags==registered,'all explicit toggle keys match')
+registered.add('moduleEnabled')
+check(flags==registered,'all explicit flag keys match')
 for family in ('FeedRules.EXTRA_KEYS','SettingsMetadata.MENU_KEYS','SettingsMetadata.PROMOTION_KEYS','HomeTabRules.TOP','HomeTabRules.BOTTOM'):
- check(family in ui and family in schema,'shared flag family '+family)
-choices=set(re.findall(r'choice\(panel,\s*"([A-Za-z0-9]+)"\)',ui));base=set(re.findall(r'm.put\("([A-Za-z0-9]+)",',schema))
-zones=['TopLeft','TopRight','BottomLeft','BottomRight'];base.discard('double');base.discard('long')
-check(choices==base|{'double'+z for z in zones},'explicit choice keys match')
-for family in ('SettingsMetadata.ZONES','SettingsMetadata.CONTROL_KEYS','SettingsMetadata.BAR_KEYS'):
- check(family in ui and family in schema,'shared choice family '+family)
-check('SettingsRegistry.assertBindings(toggles.keySet(),choices.keySet())' in ui,'runtime binding guard')
-check('ydouyin_progress_bookmarks' not in (p/'PlaybackTools.java').read_text(),'no legacy progress writer')
-check('ydouyin_download_history' not in (p/'DownloadHistory.java').read_text(),'no legacy download writer')
-# Standalone launcher and settings metadata must not load host-only classes.
-for file in ('SettingsActivity.java','SettingsRegistry.java','SettingsFields.java','SettingsMetadata.java','YDouyinApp.java','StartupDiagnostics.java'):
- code=(p/file).read_text()
+ check(family in catalog and family in schema,'shared flag family '+family)
+choices=set(re.findall(r'add\(items,"([A-Za-z0-9]+)"[^\n]+Kind\.CHOICE',catalog))
+base=set(re.findall(r'm.put\("([A-Za-z0-9]+)",',schema)) - {'moduleEnabled','double','long'}
+zones=['TopLeft','TopRight','BottomLeft','BottomRight']
+choice_meta=source_file('SettingsMetadata.java').read_text()
+for name in ('CONTROL_KEYS','BAR_KEYS'):
+ base.update(re.findall(r'"([A-Za-z0-9]+)"',re.search(r'\b'+name+r'\s*=\s*\{([^}]+)\}',choice_meta)[1]))
+base.update(k+z for k in ('double','long') for z in zones)
+check(choices==base,'all explicit choices match')
+field_keys=set(re.findall(r'add\(items,"([A-Za-z0-9]+)"[^\n]+Kind\.FIELD',catalog))
+check(field_keys==set(re.findall(r'(?:number|words|new Spec)\("([A-Za-z0-9]+)"',source_file('SettingsFields.java').read_text())),'all input keys match')
+check('SettingsRegistry.assertBindings(flags,choices)' in catalog,'runtime binding guard')
+check('ydouyin_progress_bookmarks' not in source_file('PlaybackTools.java').read_text(),'no legacy progress writer')
+check('ydouyin_download_history' not in source_file('DownloadHistory.java').read_text(),'no legacy download writer')
+for file in ('SettingsActivity.java','SettingsRegistry.java','SettingsFields.java','SettingsMetadata.java','SettingsCatalog.java','SettingsStore.java','SettingsSurface.java','UiTheme.java','YDouyinApp.java','StartupDiagnostics.java'):
+ code=source_file(file).read_text()
  check(not re.search(r'\b(?:HostLongPress|FeedAppearance|MenuCleanup|PromotionHooks|WatchTimer|MediaSaver|YDouyinHook|HookRegistry)\.',code),'no host-only dependency '+file)
  check('io.github.libxposed.api' not in code,'no compile-only API '+file)
 check('startupFailure(failure)' in ui and 'safeConnect()' in ui,'launcher failure reporting')
-for file in ('SettingsActivity.java','YDouyinApp.java','SettingsConnection.java','StartupComponentFactory.java','StartupRecoveryActivity.java'):
- code=(p/file).read_text()
+for file in ('SettingsActivity.java','YDouyinApp.java','SettingsConnection.java','StartupComponentFactory.java','StartupRecoveryActivity.java','PanelSettingsActivity.java'):
+ code=source_file(file).read_text()
  check('import io.github.libxposed.' not in code,'launcher has no framework service/API dependency '+file)
  check(not re.search(r'\bXposedService(?:Helper)?\b',code),'launcher has no typed service dependency '+file)
-check('instantiateActivity' in (p/'StartupComponentFactory.java').read_text(),'pre-onCreate recovery')
-check('Missing/failed type:' in (p/'StartupDiagnostics.java').read_text(),'class linkage diagnostic')
+check('instantiateActivity' in source_file('StartupComponentFactory.java').read_text(),'pre-onCreate recovery')
+check('Missing/failed type:' in source_file('StartupDiagnostics.java').read_text(),'class linkage diagnostic')
+check('extends SettingsActivity' in source_file('PanelSettingsActivity.java').read_text(),'shared panel renderer')
+check('PanelSettingsActivity' in source_file('HostLongPress.java').read_text(),'host panel entry')
+check('moduleEnabled' in source_file('YDouyinHook.java').read_text(),'startup master switch')
+check('newSingleThreadExecutor' in source_file('SettingsStore.java').read_text(),'serialized writes')
+check('SettingsCatalog.search(query)' in surface,'search catalog')
+check('expanded.put(page,group)' in surface and 'expansion.show' in surface,'single group expansion')
+check('settings_scroll_' in surface and 'search_history' in surface,'saved scroll and search history')
+check('UiComponents' in ui and 'UiComponents' in surface,'shared UI components')
+files=list(p.rglob('*.java'))
+check(len(files)==len({f.name for f in files}),'unique physical sources')
 print(f'{count} desktop SQL / static settings contract checks passed')

@@ -1,5 +1,5 @@
 import sqlite3,re,pathlib
-p=pathlib.Path(__file__).resolve().parents[1]/'app/src/main/java/com/yagay/ydouyin/LocalDataStore.java'
+p=pathlib.Path(__file__).resolve().parents[1]/'app/src/main/java/com/yagay/ydouyin/data/LocalDataStore.java'
 s=p.read_text();ddl=re.search(r'String MEDIA_JOURNAL="([^"]+)"',s)[1];trim=re.search(r'd\.execSQL\("(DELETE FROM media_journal[^"]+)"\)',s)[1];checks=0
 def check(value):
  global checks

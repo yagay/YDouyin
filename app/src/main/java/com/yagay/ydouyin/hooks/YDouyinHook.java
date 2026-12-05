@@ -68,6 +68,8 @@ public final class YDouyinHook extends XposedModule {
         }
         try {
             preferences = getRemotePreferences(Options.GROUP);
+            // Master switch applies at target process startup; do not half-unhook a running player.
+            if(!SettingsRegistry.flag(preferences,"moduleEnabled")){HookDiagnostics.log(this,Log.INFO,TAG,"模块总开关已关闭，本进程不安装功能 Hook");return;}
             DownloadHistory.bind(preferences);
             HostEvents.add(preferences,listener);
             HostResources.own("feed/preferences",()->{HostEvents.remove(preferences,listener);pageLedger.clear();});
