@@ -1,0 +1,5 @@
+Binary AndroidManifest.xml statically decoded from official 410401 APK:
+com.ss.android.ugc.aweme.listen.service.ListenAwemeAudioService: no explicit process, enabled=1, exported=0
+com.ss.android.ugc.aweme.impl.ListenMainProcessService: process=:push
+com.ss.android.ugc.aweme.feed.cache.offlinemode.download_center.foreground_service.OfflineDownloadForegroundService: no explicit process, enabled=1, exported=0
+Application has no explicit process. Current analyzer is main-process only.

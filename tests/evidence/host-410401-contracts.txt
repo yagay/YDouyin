@@ -1,0 +1,14 @@
+classes17.dex Lcom/ss/android/ugc/aweme/main/MainActivity;
+ M dispatchTouchEvent(Landroid/view/MotionEvent;)Z
+classes34.dex Lcom/ss/android/ugc/aweme/feed/panel/BaseListFragmentPanel;
+ M feedViewPagerContext()Lcom/ss/android/ugc/aweme/feed/plato/core/FeedViewPagerContext;
+ M getActivityP()Landroid/app/Activity;
+ M getCurrentAweme()Lcom/ss/android/ugc/aweme/feed/model/Aweme;
+ M getCurrentViewHolderP()Lcom/ss/android/ugc/aweme/feed/adapter/IFeedViewHolder;
+ M onVideoPlayerEvent(Lcom/ss/android/ugc/aweme/shortvideo/event/VideoPlayerStatus;)V
+classes38.dex Lcom/ss/android/ugc/aweme/feed/adapter/IFeedViewHolder;
+ M getAweme()Lcom/ss/android/ugc/aweme/feed/model/Aweme;
+ M getAwemeType()I
+classes38.dex Lcom/ss/android/ugc/aweme/shortvideo/event/VideoPlayerStatus;
+ M getAwemeId()Ljava/lang/String;
+ M getStatus()I

@@ -1,0 +1,38 @@
+name: YDouyin Android debug
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Install API 37.0
+        shell: bash
+        run: |
+          set +o pipefail
+          yes | sdkmanager --licenses >/dev/null
+          set -o pipefail
+          sdkmanager 'platforms;android-37.0' 'build-tools;36.0.0'
+      - name: Regression checks
+        run: |
+          sh tests/run-jvm-tests.sh
+          python3 tests/check-migration.py
+          python3 tests/check-media-journal.py
+          python3 tests/check-analyzer-contracts.py
+      - name: Assemble debug APK
+        run: bash gradlew --no-daemon --stacktrace :app:assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: YDouyin-analyzer-debug
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error

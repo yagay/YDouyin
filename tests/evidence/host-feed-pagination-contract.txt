@@ -1,0 +1,315 @@
+classes35.dex Lcom/ss/android/ugc/aweme/feed/model/FeedItemList;
+ F ADAPTER LX/1IER;
+ F Companion LX/1IET;
+ F appendCache Z
+ F awemeACLShareInfo Lcom/ss/android/ugc/aweme/feed/model/AwemeACLShare;
+ F blockCode I
+ F cacheInfo Ljava/lang/String;
+ F cacheItemIds Ljava/lang/String;
+ F challengeCardStructList Ljava/util/List;
+ F chimeVideoList Ljava/util/List;
+ F chunkType J
+ F cityCode Ljava/lang/String;
+ F clientCacheStrategy Lcom/ss/ugc/aweme/ClientCacheStrategy;
+ F contentSdkFilterItems Ljava/lang/String;
+ F currentCity Lcom/ss/android/ugc/aweme/feed/model/NearbyCityBean;
+ F cursor J
+ F debuginfo Ljava/lang/String;
+ F disableAdjustForCache Z
+ F disableItemIds Ljava/util/List;
+ F enableClientAdsStrategy Z
+ F enableReRank Z
+ F enableSplashShow Z
+ F error_code I
+ F extra LX/0fen;
+ F extraInfo Ljava/lang/String;
+ F fetchType I
+ F filterInfos Ljava/util/List;
+ F firstItemIds Ljava/lang/String;
+ F forwardHasMore I
+ F hasLocateItem Z
+ F hasMore I
+ F hidingInvalidItem I
+ F hitSearchRecoSecurity Z
+ F hitSearchRecoSecurityLevel J
+ F homeModel I
+ F hotSearchGuideWord LX/0ff9;
+ F hotSoonText Ljava/lang/String;
+ F hotsoonFilteredCount I
+ F hotsoonHasMore I
+ F hotsoonInfoFeed Lcom/ss/ugc/aweme/HotsoonInfoFeed;
+ F invalidItemCount I
+ F invalidItemIdList Ljava/util/List;
+ F invalidItemText Ljava/lang/String;
+ F isClearInvalidItem I
+ F isFromUnusedFeed Z
+ F items Ljava/util/List;
+ F localExtra Ljava/util/Map;
+ F locateFrom I
+ F locateItemAvailable Z
+ F locateItemCursor J
+ F locateOffset I
+ F logPb Lcom/ss/android/ugc/aweme/feed/model/LogPbBean;
+ F maxCursor J
+ F minCursor J
+ F networkInfoKey Ljava/lang/Long;
+ F offset I
+ F pageId Ljava/lang/String;
+ F pitayaFeatures Ljava/lang/String;
+ F pitayaType I
+ F poiClassInfoStructList Ljava/util/List;
+ F poiOpCardStructs Ljava/util/List;
+ F poiOpTabStructs Ljava/util/List;
+ F postRecommendData LX/0sjP;
+ F postSerial I
+ F postSerialShowStyle I
+ F preloadAds Ljava/util/List;
+ F preloadAwemes Ljava/util/List;
+ F provider Ljava/lang/String;
+ F pullToast Ljava/lang/String;
+ F recFollowUnreadCnt I
+ F refreshClear I
+ F relatedFeedExtra Lcom/ss/ugc/aweme/RelatedFeedExtraStruct;
+ F relatedItemDiversionStyle I
+ F relatedItemDiversionType I
+ F relatedXiguaGuideInfo Lcom/ss/ugc/aweme/RelatedXiguaGuideStruct;
+ F remainItemIds Ljava/lang/String;
+ F replaceFake Z
+ F replaceSeriesCover I
+ F requestId Ljava/lang/String;
+ F requestItemCursor J
+ F satiParamForCard Ljava/lang/String;
+ F satiParamForPitaya Ljava/lang/String;
+ F secUid Ljava/lang/String;
+ F serverClientExtra Ljava/lang/String;
+ F sharedStory Z
+ F shoppingInnerSlogan Ljava/lang/String;
+ F status_code I
+ F status_msg Ljava/lang/String;
+ F timelineAnchorAid Ljava/lang/String;
+ F timelineData Ljava/util/List;
+ F uid Ljava/lang/String;
+ F unLoginGuide LX/13EE;
+ F videoCoverImageList Ljava/util/List;
+ F videoCoverUrlList Ljava/util/List;
+ F watchHistory LX/06Q6;
+ F webcastFeedExtra Ljava/lang/String;
+ M <clinit>()V
+ M <init>()V
+ M getAwemeACLShareInfo$annotations()V
+ M getBlockCode$annotations()V
+ M getCacheInfo$annotations()V
+ M getCacheItemIds$annotations()V
+ M getChallengeCardStructList$annotations()V
+ M getChimeVideoList$annotations()V
+ M getChunkType$annotations()V
+ M getClientCacheStrategy$annotations()V
+ M getContentSdkFilterItems$annotations()V
+ M getCurrentCity$annotations()V
+ M getCursorP$annotations()V
+ M getDebuginfo$annotations()V
+ M getDisableAdjustForCache$annotations()V
+ M getDisableItemIds$annotations()V
+ M getEnableClientAdsStrategy$annotations()V
+ M getEnableReRank$annotations()V
+ M getEnableSplashShow$annotations()V
+ M getErrorCodeP$annotations()V
+ M getExtraInfo$annotations()V
+ M getExtraP$annotations()V
+ M getFilterInfos$annotations()V
+ M getFirstItemIds$annotations()V
+ M getForwardHasMore$annotations()V
+ M getHasLocateItem$annotations()V
+ M getHasMore$annotations()V
+ M getHidingInvalidItem$annotations()V
+ M getHitSearchRecoSecurity$annotations()V
+ M getHitSearchRecoSecurityLevel$annotations()V
+ M getHomeModel$annotations()V
+ M getHotSearchGuideWord$annotations()V
+ M getHotSoonText$annotations()V
+ M getHotsoonFilteredCount$annotations()V
+ M getHotsoonHasMore$annotations()V
+ M getHotsoonInfoFeed$annotations()V
+ M getInvalidItemCount$annotations()V
+ M getInvalidItemIdList$annotations()V
+ M getInvalidItemText$annotations()V
+ M getItemsP$annotations()V
+ M getLocateFrom$annotations()V
+ M getLocateItemAvailable$annotations()V
+ M getLocateItemCursor$annotations()V
+ M getLocateOffset$annotations()V
+ M getLogPbP$annotations()V
+ M getMaxCursor$annotations()V
+ M getMinCursor$annotations()V
+ M getOffset$annotations()V
+ M getPageId$annotations()V
+ M getPitayaFeatures$annotations()V
+ M getPitayaType$annotations()V
+ M getPoiClassInfoStructList$annotations()V
+ M getPoiOpCardStructs$annotations()V
+ M getPoiOpTabStructs$annotations()V
+ M getPostRecommendData$annotations()V
+ M getPostSerial$annotations()V
+ M getPostSerialShowStyle$annotations()V
+ M getPreloadAds$annotations()V
+ M getPreloadAwemes$annotations()V
+ M getProvider$annotations()V
+ M getPullToast$annotations()V
+ M getRecFollowUnreadCnt$annotations()V
+ M getRefreshClearP$annotations()V
+ M getRelatedFeedExtra$annotations()V
+ M getRelatedItemDiversionStyle$annotations()V
+ M getRelatedItemDiversionType$annotations()V
+ M getRelatedXiguaGuideInfo$annotations()V
+ M getRemainItemIds$annotations()V
+ M getReplaceSeriesCover$annotations()V
+ M getRequestIdP$annotations()V
+ M getRequestItemCursor$annotations()V
+ M getSatiParamForCard$annotations()V
+ M getSatiParamForPitaya$annotations()V
+ M getSecUid$annotations()V
+ M getServerClientExtra$annotations()V
+ M getSharedStory$annotations()V
+ M getShoppingInnerSlogan$annotations()V
+ M getStatusCodeP$annotations()V
+ M getStatus_msg$annotations()V
+ M getTimelineAnchorAid$annotations()V
+ M getTimelineData$annotations()V
+ M getUid$annotations()V
+ M getUnLoginGuide$annotations()V
+ M getVideoCoverImageList$annotations()V
+ M getVideoCoverUrlList$annotations()V
+ M getWatchHistory$annotations()V
+ M getWebcastFeedExtra$annotations()V
+ M isClearInvalidItem$annotations()V
+ M clone()Lcom/ss/android/ugc/aweme/feed/model/FeedItemList;
+ M clone()Ljava/lang/Object;
+ M getAppendCache()Z
+ M getAwemeACLShareInfo()Lcom/ss/android/ugc/aweme/feed/model/AwemeACLShare;
+ M getBlockCode()I
+ M getCityCode()Ljava/lang/String;
+ M getCurrentCity()Lcom/ss/android/ugc/aweme/feed/model/NearbyCityBean;
+ M getCursor()J
+ M getCursorP()J
+ M getDisableItemIds()Ljava/util/List;
+ M getErrorCode()I
+ M getErrorCodeP()I
+ M getExtra()LX/0fen;
+ M getExtraP()LX/0fen;
+ M getFetchType()I
+ M getForwardHasMore()I
+ M getHasLocateItem()Z
+ M getHasMore()I
+ M getHidingInvalidItem()I
+ M getHotSearchGuideWord()LX/0ff9;
+ M getHotSoonText()Ljava/lang/String;
+ M getHotsoonFilteredCount()I
+ M getHotsoonHasMore()I
+ M getIdlIdentifier()Ljava/lang/String;
+ M getInvalidItemCount()I
+ M getInvalidItemIdList()Ljava/util/List;
+ M getInvalidItemText()Ljava/lang/String;
+ M getItems()Ljava/util/List;
+ M getItemsNotNull()Ljava/util/List;
+ M getItemsP()Ljava/util/List;
+ M getLocalExtra()Ljava/util/Map;
+ M getLocateFrom()I
+ M getLocateItemAvailable()Z
+ M getLocateItemCursor()J
+ M getLocateOffset()I
+ M getLogPb()Lcom/ss/android/ugc/aweme/feed/model/LogPbBean;
+ M getLogPbP()Lcom/ss/android/ugc/aweme/feed/model/LogPbBean;
+ M getMaxCursor()J
+ M getMinCursor()J
+ M getNetworkInfoKey()Ljava/lang/Long;
+ M getNetworkInfoKeyP()Ljava/lang/Long;
+ M getPoiClassInfoStructList()Ljava/util/List;
+ M getPostRecommendData()LX/0sjP;
+ M getPostSerial()I
+ M getPostSerialShowStyle()I
+ M getPreloadAds()Ljava/util/List;
+ M getProvider()Ljava/lang/String;
+ M getPullToast()Ljava/lang/String;
+ M getReplaceFake()Z
+ M getReplaceSeriesCover()I
+ M getRequestId()Ljava/lang/String;
+ M getRequestIdP()Ljava/lang/String;
+ M getRequestItemCursor()J
+ M getSecUid()Ljava/lang/String;
+ M getSharedStory()Z
+ M getShoppingInnerSlogan()Ljava/lang/String;
+ M getStatusCode()I
+ M getStatusCodeP()I
+ M getStatusMsg()Ljava/lang/String;
+ M getTimelineAnchorAid()Ljava/lang/String;
+ M getTimelineData()Ljava/util/List;
+ M getUid()Ljava/lang/String;
+ M getUnLoginGuide()LX/13EE;
+ M isClearInvalidItem()I
+ M isCurrentCity(Ljava/lang/String;)Z
+ M isEnableReRank()Z
+ M isForceAppend()Z
+ M isForwardHasMore()Z
+ M isFromUnusedFeed()Z
+ M isHasLocateItem()Z
+ M isHasMore()Z
+ M isLocateItemAvailable()Z
+ M isRefreshClear()Z
+ M resetForceAppend()V
+ M setAppendCache(Z)V
+ M setAwemeACLShareInfo(Lcom/ss/android/ugc/aweme/feed/model/AwemeACLShare;)V
+ M setBlockCode(I)V
+ M setCityCode(Ljava/lang/String;)V
+ M setClearInvalidItem(I)V
+ M setCurrentCity(Lcom/ss/android/ugc/aweme/feed/model/NearbyCityBean;)V
+ M setCursor(J)V
+ M setCursorP(J)V
+ M setDisableItemIds(Ljava/util/List;)V
+ M setError_code(I)V
+ M setExtraP(LX/0fen;)V
+ M setFetchType(I)V
+ M setForwardHasMore(I)V
+ M setFromUnusedFeed(Z)V
+ M setHasLocateItem(Z)V
+ M setHasMore(I)V
+ M setHidingInvalidItem(I)V
+ M setHotSearchGuideWord(LX/0ff9;)V
+ M setHotSoonText(Ljava/lang/String;)V
+ M setHotsoonFilteredCount(I)V
+ M setHotsoonHasMore(I)V
+ M setIdlIdentifier(Ljava/lang/String;)V
+ M setInvalidItemCount(I)V
+ M setInvalidItemIdList(Ljava/util/List;)V
+ M setInvalidItemText(Ljava/lang/String;)V
+ M setItems(Ljava/util/List;)V
+ M setItemsP(Ljava/util/List;)V
+ M setLocalExtra(Ljava/lang/String;,Ljava/lang/String;)V
+ M setLocalExtraP(Ljava/util/Map;)V
+ M setLocateFrom(I)V
+ M setLocateItemAvailable(Z)V
+ M setLocateItemCursor(J)V
+ M setLocateOffset(I)V
+ M setLogPb(Lcom/ss/android/ugc/aweme/feed/model/LogPbBean;)V
+ M setMaxCursor(J)V
+ M setMinCursor(J)V
+ M setNetworkInfoKey(Ljava/lang/Long;)V
+ M setNetworkInfoKeyP(Ljava/lang/Long;)V
+ M setPoiClassInfoStructList(Ljava/util/List;)V
+ M setPostRecommendData(LX/0sjP;)V
+ M setPostSerial(I)V
+ M setPreloadAds(Ljava/util/List;)V
+ M setProvider(Ljava/lang/String;)V
+ M setPullToast(Ljava/lang/String;)V
+ M setReplaceFake()V
+ M setReplaceFakeP(Z)V
+ M setReplaceSeriesCover(I)V
+ M setRequestId(Ljava/lang/String;)V
+ M setRequestIdP(Ljava/lang/String;)V
+ M setRequestItemCursor(J)V
+ M setSharedStory(Z)V
+ M setShoppingInnerSlogan(Ljava/lang/String;)V
+ M setStatus_code(I)V
+ M setTimelineAnchorAid(Ljava/lang/String;)V
+ M setTimelineData(Ljava/util/List;)V
+ M setUnLoginGuide(LX/13EE;)V
+ M size()I

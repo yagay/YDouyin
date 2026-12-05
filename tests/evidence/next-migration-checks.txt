@@ -1,0 +1,1 @@
+40 desktop SQL / static settings contract checks passed

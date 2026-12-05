@@ -1,0 +1,21 @@
+10 checks passed
+10 WebDAV target checks passed
+24 aspect, fuse and WebDAV directory checks passed
+8 WebDAV history checks passed
+36 seek scale checks passed
+27 resume / rainbow / motion photo assertions passed
+47 guarded hook checks passed (test API surface)
+15 voice media URL checks passed
+20 runtime guard checks passed
+13 cache advisory checks passed
+32 repair slot checks passed
+15 quality consistency / audit checks passed
+38 local download and watch budget checks passed
+34 playback policy / naming checks passed
+37 menu, custom filenames and Samsung layout checks passed
+7 content fingerprint checks passed
+32 unified registry checks passed
+12 shared quality candidate checks passed
+38 physical hook dispatch checks passed
+41 shared policy and model adapter checks passed
+136 migration gesture/feed/task checks passed
