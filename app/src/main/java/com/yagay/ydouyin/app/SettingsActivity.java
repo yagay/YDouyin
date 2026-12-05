@@ -18,13 +18,13 @@ import java.util.function.Consumer;
 /** Standalone dashboard; the compact entry uses the very same SettingsSurface. */
 public class SettingsActivity extends Activity {
     private static final int EXPORT_SETTINGS=102,IMPORT_SETTINGS=103,MAX_BACKUP_BYTES=65_536;
-    private static final String[] TABS={"首页","功能","状态","工具"};
-    private static final String[] ICONS={"home","features","status","tools"};
     private final Runnable serviceObserver=this::safeConnect;
     private SharedPreferences preferences,local;
     private SettingsConnection connected;
     private String targetSummary="",connectionSummary="";
-    private LinearLayout shell,navigation;
+    private LinearLayout shell;
+    private DashboardNavigation navigation;
+    private android.graphics.Insets safeInsets=android.graphics.Insets.NONE;
     private FrameLayout body;
     private SettingsSurface surface;
     private int tab;
@@ -54,11 +54,14 @@ public class SettingsActivity extends Activity {
     private void buildShell(Bundle state){
         var t=theme();shell=t.column();shell.setBackgroundColor(t.page);
         body=new FrameLayout(this);shell.addView(body,new LinearLayout.LayoutParams(-1,0,1));
-        navigation=t.row();navigation.setBackgroundColor(t.surface);if(!panelMode())shell.addView(navigation,new LinearLayout.LayoutParams(-1,t.dp(68)));
+        if(!panelMode()){
+            navigation=new DashboardNavigation(this,t,this::showTab);
+            shell.addView(navigation,new LinearLayout.LayoutParams(-1,-2));
+        }
         if(!panelMode()){
             shell.setOnApplyWindowInsetsListener((v,insets)->{
-                var safe=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());
-                v.setPadding(safe.left,safe.top,safe.right,safe.bottom);
+                safeInsets=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());
+                applySafeInsets();
                 return insets;
             });
             shell.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
@@ -85,7 +88,18 @@ public class SettingsActivity extends Activity {
         super.onWindowFocusChanged(hasFocus);
         if(hasFocus)applyWindowAppearance();
     }
-    void surfaceNavigation(boolean root){if(navigation!=null&&!panelMode())navigation.setVisibility(tab!=1||root?View.VISIBLE:View.GONE);}
+    /** Only one bottom-inset owner. The navigation background extends through the system gesture area. */
+    private void applySafeInsets(){
+        if(shell==null||panelMode())return;
+        boolean visible=navigation!=null&&navigation.getVisibility()==View.VISIBLE;
+        shell.setPadding(safeInsets.left,safeInsets.top,safeInsets.right,visible?0:safeInsets.bottom);
+        if(navigation!=null)navigation.setPadding(0,0,0,visible?safeInsets.bottom:0);
+    }
+    void surfaceNavigation(boolean root){
+        if(navigation==null||panelMode())return;
+        navigation.setVisibility(tab!=1||root?View.VISIBLE:View.GONE);
+        applySafeInsets();
+    }
     private void showTab(int next){
         if(dashboardScroll!=null)offsets[tab]=dashboardScroll.getScrollY();dashboardScroll=null;tab=next;
         var t=theme();shell.setBackgroundColor(t.page);applyWindowAppearance();body.removeAllViews();renderNavigation(t);
@@ -96,14 +110,9 @@ public class SettingsActivity extends Activity {
         int pos=offsets[tab];scroll.post(()->scroll.scrollTo(0,pos));
     }
     private void renderNavigation(UiTheme t){
-        if(panelMode())return;navigation.removeAllViews();navigation.setBackgroundColor(t.surface);
-        for(int n=0;n<TABS.length;n++){
-            final int index=n;var item=t.column();item.setGravity(Gravity.CENTER);item.setPadding(0,t.dp(5),0,t.dp(5));
-            var indicator=new FrameLayout(this);indicator.setBackground(t.rounded(n==tab?t.muted:t.surface,20));
-            indicator.addView(new UiComponents(t).icon(ICONS[n],n==tab?t.accent:t.secondary,24),new FrameLayout.LayoutParams(t.dp(24),t.dp(24),Gravity.CENTER));
-            item.addView(indicator,new LinearLayout.LayoutParams(t.dp(58),t.dp(30)));
-            item.addView(t.label(TABS[n],12,n==tab?t.accent:t.secondary,n==tab));item.setContentDescription(TABS[n]+(n==tab?"，已选中":""));item.setOnClickListener(v->showTab(index));item.setFocusable(true);navigation.addView(item,new LinearLayout.LayoutParams(0,-1,1));
-        }
+        if(navigation==null||panelMode())return;
+        navigation.render(t,tab);
+        surfaceNavigation(tab!=1||surface==null||surface.isRoot());
     }
     private void note(LinearLayout p,UiTheme t,String s){var v=t.label(s,13,t.secondary,false);v.setPadding(t.dp(3),t.dp(8),t.dp(3),t.dp(8));p.addView(v);}
     private void info(LinearLayout p,UiTheme t,String title,String value){
