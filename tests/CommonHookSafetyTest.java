@@ -24,6 +24,10 @@ public final class CommonHookSafetyTest {
         check(permit.claim());check(!permit.claim());check(permit.attempted());check(!permit.reserve());
         var cancelled=new com.yagay.hook.RepairPermit();
         check(cancelled.reserve());cancelled.cancel();check(!cancelled.claim());check(!cancelled.reserve());
+        check(com.yagay.hook.ReversibleValue.baseline(0,100,0)==100);
+        check(com.yagay.hook.ReversibleValue.baseline(50,100,0)==50);
+        check(com.yagay.hook.ReversibleValue.owns(0f,0f));
+        check(!com.yagay.hook.ReversibleValue.owns(0.5f,0f));
         System.out.println("Common Hook safety passed");
     }
 }

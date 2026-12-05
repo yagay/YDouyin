@@ -5,3 +5,5 @@ Pure JVM source, independent of Android, LSPosed and host feature contracts. Met
 RegistrationGate reserves a physical registration before publication and releases only after confirmed unhook. FailureFuse is an independent latched consecutive-failure counter. No shared code invokes host methods, schedules repair, or assumes an uncertain handle has been removed.
 
 CallbackEpoch invalidates old delayed callbacks without retaining Activity or native handles. RepairPermit admits one queued repair per logical registration and does not reset after cancellation. The owner must still validate the current generation and confirm physical unhook before reinstallation.
+
+WeakIdentityStore retains weak identity keys, drains a reference queue, and preserves exact-revision updates. Values must never retain their keys. ReversibleValue compares current and applied scalar values before restoration; equal-valued host writes cannot be distinguished by this primitive. Android view discovery, lifecycle and setters remain host-specific.

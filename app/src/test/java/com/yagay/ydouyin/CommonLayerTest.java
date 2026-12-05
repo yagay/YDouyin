@@ -97,4 +97,13 @@ public final class CommonLayerTest {
         assertEquals(Set.of("independent"),com.yagay.hook.RoleDependencies.reusable(
             Set.of("a","b","independent"),Set.of("a"),Map.of("a",Set.of(),"b",Set.of("a"),"independent",Set.of())));
     }
+    @Test public void weakIdentitySeparatesEqualObjects(){
+        var store=new com.yagay.hook.WeakIdentityStore<String,Object>();
+        String first=new String("same"),second=new String("same");
+        Object original=new Object(),replacement=new Object();
+        store.put(first,original);store.put(second,replacement);
+        assertEquals(2,store.size());assertSame(original,store.get(first));assertSame(replacement,store.get(second));
+        assertFalse(store.removeIfSame(first,replacement));assertTrue(store.removeIfSame(first,original));
+        assertSame(replacement,store.get(second));store.clear();assertTrue(store.isEmpty());
+    }
 }

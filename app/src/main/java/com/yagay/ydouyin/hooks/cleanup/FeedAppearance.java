@@ -39,7 +39,7 @@ final class FeedAppearance implements Application.ActivityLifecycleCallbacks {
     private final SharedPreferences prefs;
     private final RuntimeCallbacks callbacks=new RuntimeCallbacks("FeedAppearance",this::release);
     private final Handler main=callbacks.handler;
-    private final WeakHashMap<View, ControlState> controls = new WeakHashMap<>();
+    private final com.yagay.hook.WeakIdentityStore<View, ControlState> controls = new com.yagay.hook.WeakIdentityStore<>();
     private final WeakHashMap<Activity, Bars> active = new WeakHashMap<>();
     private Boolean playing;
     private final Runnable pausePoll = new Runnable(){public void run(){
@@ -168,13 +168,13 @@ final class FeedAppearance implements Application.ActivityLifecycleCallbacks {
         ControlState state = controls.get(view);
         if (state == null) return;
         if (state.originalAlpha != null && state.appliedAlpha != null
-                && Float.compare(view.getAlpha(), state.appliedAlpha) == 0) view.setAlpha(state.originalAlpha);
-        if (state.invisibleByModule && view.getVisibility() == View.INVISIBLE) view.setVisibility(View.VISIBLE);
+                && com.yagay.hook.ReversibleValue.owns(view.getAlpha(),state.appliedAlpha)) view.setAlpha(state.originalAlpha);
+        if (state.invisibleByModule && com.yagay.hook.ReversibleValue.owns(view.getVisibility(),View.INVISIBLE)) view.setVisibility(View.VISIBLE);
         state.originalAlpha = null; state.appliedAlpha = null; state.invisibleByModule = false;
     }
 
     private void refreshControls() {
-        for (View view : controls.keySet().toArray(new View[0])) {
+        for (View view : controls.keys().toArray(new View[0])) {
             if (view.isAttachedToWindow()) applyOpacity(view);
         }
     }
@@ -256,7 +256,7 @@ final class FeedAppearance implements Application.ActivityLifecycleCallbacks {
     private void release(){
         cleanSessions.clear();
         for(Activity a:active.keySet().toArray(new Activity[0]))try{onActivityPaused(a);}catch(RuntimeException|LinkageError e){HookDiagnostics.record(Log.WARN,"系统栏恢复失败");}
-        for(View v:controls.keySet().toArray(new View[0])){
+        for(View v:controls.keys().toArray(new View[0])){
             try{restoreOpacity(v);}catch(RuntimeException|LinkageError e){HookDiagnostics.record(Log.WARN,"控件恢复失败");}
             try{ControlState s=controls.get(v);if(s!=null&&s.listener!=null)v.removeOnAttachStateChangeListener(s.listener);}catch(RuntimeException|LinkageError e){HookDiagnostics.record(Log.WARN,"控件监听解绑失败");}
         }
