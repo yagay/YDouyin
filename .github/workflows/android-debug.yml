@@ -15,14 +15,18 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
       - name: Install API 37.0
         shell: bash
         run: |
+          SDKMANAGER="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER=$(find "${ANDROID_HOME}/cmdline-tools" -type f -path '*/bin/sdkmanager' | sort -V | tail -1)
+          fi
+          test -x "$SDKMANAGER"
           set +o pipefail
-          yes | sdkmanager --licenses >/dev/null
+          yes | "$SDKMANAGER" --licenses >/dev/null
           set -o pipefail
-          sdkmanager 'platforms;android-37.0' 'build-tools;36.0.0'
+          "$SDKMANAGER" 'platforms;android-37.0' 'build-tools;36.0.0'
       - name: Regression checks
         run: |
           sh tests/run-jvm-tests.sh
