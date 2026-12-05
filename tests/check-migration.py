@@ -76,4 +76,10 @@ for file in ('SettingsActivity.java','SettingsRegistry.java','SettingsFields.jav
  check(not re.search(r'\b(?:HostLongPress|FeedAppearance|MenuCleanup|PromotionHooks|WatchTimer|MediaSaver|YDouyinHook|HookRegistry)\.',code),'no host-only dependency '+file)
  check('io.github.libxposed.api' not in code,'no compile-only API '+file)
 check('startupFailure(failure)' in ui and 'safeConnect()' in ui,'launcher failure reporting')
+for file in ('SettingsActivity.java','YDouyinApp.java','SettingsConnection.java','StartupComponentFactory.java','StartupRecoveryActivity.java'):
+ code=(p/file).read_text()
+ check('import io.github.libxposed.' not in code,'launcher has no framework service/API dependency '+file)
+ check(not re.search(r'\bXposedService(?:Helper)?\b',code),'launcher has no typed service dependency '+file)
+check('instantiateActivity' in (p/'StartupComponentFactory.java').read_text(),'pre-onCreate recovery')
+check('Missing/failed type:' in (p/'StartupDiagnostics.java').read_text(),'class linkage diagnostic')
 print(f'{count} desktop SQL / static settings contract checks passed')

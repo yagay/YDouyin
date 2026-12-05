@@ -28,7 +28,6 @@ import android.widget.Toast;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-import io.github.libxposed.service.XposedService;
 
 public final class SettingsActivity extends Activity {
     private static final int EXPORT_SETTINGS = 102;
@@ -51,7 +50,7 @@ public final class SettingsActivity extends Activity {
     private ScrollView settingsScroll;
     private LinearLayout settingsPanel;
     private SharedPreferences preferences;
-    private XposedService connected;
+    private SettingsConnection connected;
     private String targetSummary;
 
     @Override
@@ -278,14 +277,14 @@ public final class SettingsActivity extends Activity {
     }
 
     private void connect() {
-        XposedService service = ((YDouyinApp) getApplication()).service();
+        SettingsConnection service = ((YDouyinApp) getApplication()).service();
         if (service != connected || preferences == null) {
             preferences = null;
             connected = service;
             if (service != null) {
                 try {
-                    if (service.getApiVersion() >= 102) {
-                        preferences = service.getRemotePreferences(Options.GROUP);
+                    if (service.apiVersion() >= 102) {
+                        preferences = service.preferences(Options.GROUP);
                         readSettings(preferences);
                     }
                 } catch (RuntimeException failed) {
@@ -299,8 +298,8 @@ public final class SettingsActivity extends Activity {
         if (preferences != null) {
             connection = "已连接 LSPosed API 102";
             try {
-                connection = service.getFrameworkName() + " · API " + service.getApiVersion()
-                        + (service.getScope().contains(Options.TARGET) ? " · 抖音作用域已启用" : " · 请勾选抖音作用域");
+                connection = service.frameworkName() + " · API " + service.getApiVersion()
+                        + (service.hasScope(Options.TARGET) ? " · 抖音作用域已启用" : " · 请勾选抖音作用域");
             } catch (RuntimeException ignored) {
                 // Still allow settings changes while the remote preferences bridge is accessible.
             }
