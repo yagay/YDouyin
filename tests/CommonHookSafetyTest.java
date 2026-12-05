@@ -28,6 +28,13 @@ public final class CommonHookSafetyTest {
         check(com.yagay.hook.ReversibleValue.baseline(50,100,0)==50);
         check(com.yagay.hook.ReversibleValue.owns(0f,0f));
         check(!com.yagay.hook.ReversibleValue.owns(0.5f,0f));
+        var graph=java.util.Map.of("r",java.util.List.of("a","b"),"a",java.util.List.of("c"),"b",java.util.List.of("d"),"c",java.util.List.of("r"));
+        java.util.function.Function<String,java.util.List<String>> children=n->graph.getOrDefault(n,java.util.List.of());
+        check(com.yagay.hook.BoundedTree.breadthFirst("r",4,children,n->true).equals(java.util.List.of("r","a","b","c")));
+        check(com.yagay.hook.BoundedTree.depthFirst("r",10,1,children,n->true).equals(java.util.List.of("r","a","b")));
+        check(com.yagay.hook.BoundedTree.depthFirst("r",10,8,children,n->!n.equals("a")).equals(java.util.List.of("r","b","d")));
+        check(com.yagay.hook.BoundedTree.depthFirst("r",3,8,children,n->true).equals(java.util.List.of("r","a","c")));
+        check(com.yagay.hook.BoundedTree.ancestor("c",2,n->n.equals("c")?"a":"r",n->n.equals("a")).equals("a"));
         System.out.println("Common Hook safety passed");
     }
 }

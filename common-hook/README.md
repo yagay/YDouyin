@@ -7,3 +7,5 @@ RegistrationGate reserves a physical registration before publication and release
 CallbackEpoch invalidates old delayed callbacks without retaining Activity or native handles. RepairPermit admits one queued repair per logical registration and does not reset after cancellation. The owner must still validate the current generation and confirm physical unhook before reinstallation.
 
 WeakIdentityStore retains weak identity keys, drains a reference queue, and preserves exact-revision updates. Values must never retain their keys. ReversibleValue compares current and applied scalar values before restoration; equal-valued host writes cannot be distinguished by this primitive. Android view discovery, lifecycle and setters remain host-specific.
+
+BoundedTree provides scan-local breadth-first and depth-first traversal and bounded ancestor lookup. Rejected nodes prune subtrees, identity dedup prevents cycles, and the caller owns native child access, thread policy and matching rules. YDouyin menu keeps its 600-node/18-depth and clickable single-label constraints.

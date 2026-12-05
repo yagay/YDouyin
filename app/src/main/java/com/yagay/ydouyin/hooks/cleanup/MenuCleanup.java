@@ -21,7 +21,6 @@ final class MenuCleanup implements ViewTreeObserver.OnGlobalLayoutListener, View
     private final Map<View,Integer> hidden = new IdentityHashMap<>();
     private boolean busy,closed;
     private final HookFuse fuse=new HookFuse(3);
-    private int budget;
     private MenuCleanup(View root, SharedPreferences prefs) { this.root = root; this.prefs = prefs; }
     static void install(io.github.libxposed.api.XposedInterface module,ClassLoader loader,SharedPreferences prefs) {
         for (String name: new String[]{"com.ss.android.ugc.aweme.feed.long_press_panel.impl.LongPressPanelFragmentImpl","com.ss.android.ugc.aweme.refactor.douyin.share.improve.CommonShareDialog"}) {
@@ -65,8 +64,8 @@ final class MenuCleanup implements ViewTreeObserver.OnGlobalLayoutListener, View
         try {
             var wanted = new java.util.HashSet<String>();
             for (int i=0;i<KEYS.length;i++) if (SettingsRegistry.flag(prefs,KEYS[i])) java.util.Collections.addAll(wanted,MATCH[i]);
-            var candidates = new java.util.HashSet<View>(); budget=600;
-            collect(root,wanted,candidates,0);
+            var candidates = java.util.Collections.newSetFromMap(new IdentityHashMap<View,Boolean>());
+            collect(wanted,candidates);
             // Restore previously modified rows whose recycled content no longer matches.
             for (View row : new ArrayList<>(hidden.keySet())) if (!candidates.contains(row)) restore(row);
             for (View row:candidates) if (row.getVisibility()==View.VISIBLE) {
@@ -79,18 +78,24 @@ final class MenuCleanup implements ViewTreeObserver.OnGlobalLayoutListener, View
             if(fuse.failure())onViewDetachedFromWindow(root);
         } finally { busy=false; }
     }
-    private void collect(View v, Set<String> wanted, Set<View> out, int depth) {
-        if (--budget<0 || depth>18 || v.getVisibility()==View.GONE && !hidden.containsKey(v)) return;
-        if (v instanceof TextView text && wanted.contains(text.getText().toString().trim())) {
-            View candidate=v;
-            // Hide only the nearest clickable action with exactly one nonempty text label.
-            for(int i=0;i<4 && candidate!=root;i++) {
-                if(candidate.isClickable() && labels(candidate,0)==1) {out.add(candidate); break;}
-                if (!(candidate.getParent() instanceof View parent)) break;
-                candidate=parent;
-            }
+    private void collect(Set<String> wanted, Set<View> out) {
+        if(wanted.isEmpty())return;
+        var nodes=com.yagay.hook.BoundedTree.depthFirst(root,600,18,MenuCleanup::children,
+            v->v.getVisibility()!=View.GONE||hidden.containsKey(v));
+        for(View v:nodes)if(v instanceof TextView text && wanted.contains(text.getText().toString().trim())) {
+            // Keep the original nearest-clickable and single-label safety checks.
+            View candidate=com.yagay.hook.BoundedTree.ancestor(v,4,
+                node->node==root?null:node.getParent() instanceof View parent?parent:null,
+                node->node!=root&&node.isClickable()&&labels(node,0)==1);
+            if(candidate!=null)out.add(candidate);
         }
-        if (v instanceof ViewGroup g) for(int i=0;i<g.getChildCount() && budget>0;i++) collect(g.getChildAt(i),wanted,out,depth+1);
+    }
+    private static Iterable<View> children(View view){
+        if(!(view instanceof ViewGroup group))return java.util.List.of();
+        return new java.util.AbstractList<View>(){
+            public View get(int i){return group.getChildAt(i);}
+            public int size(){return group.getChildCount();}
+        };
     }
     private int labels(View v,int depth) {
         if(depth>6) return 2;
