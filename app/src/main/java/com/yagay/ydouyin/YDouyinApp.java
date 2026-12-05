@@ -11,17 +11,23 @@ public final class YDouyinApp extends Application implements XposedServiceHelper
     private final Handler main = new Handler(Looper.getMainLooper());
     private XposedService service;
     private Runnable observer;
+    private String bridgeFailure;
 
     @Override
     public void onCreate() {
         super.onCreate();
-        XposedServiceHelper.registerListener(this);
+        try {
+            XposedServiceHelper.registerListener(this);
+        } catch (RuntimeException | LinkageError failure) {
+            bridgeFailure = StartupDiagnostics.describe("LSPosed bridge registration", failure);
+        }
     }
 
     @Override
     public void onServiceBind(XposedService connection) {
         main.post(() -> {
             service = connection;
+            bridgeFailure = null;
             if (observer != null) observer.run();
         });
     }
@@ -34,6 +40,8 @@ public final class YDouyinApp extends Application implements XposedServiceHelper
             if (observer != null) observer.run();
         });
     }
+
+    String bridgeFailure() { return bridgeFailure; }
 
     XposedService service() {
         return service;

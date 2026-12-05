@@ -15,9 +15,9 @@ import io.github.libxposed.api.XposedInterface;
 /** Foreground home-feed time plus opt-in idle timeout. Idle only if touch hook matched. */
 final class WatchTimer implements Application.ActivityLifecycleCallbacks {
     static final int[] MINUTES={0,15,30,45,60,90,120};
-    static final String[] LABELS={"关闭","15 分钟","30 分钟","45 分钟","60 分钟","90 分钟","120 分钟"};
+    static final String[] LABELS = SettingsMetadata.WATCH_LABELS;
     static final int[] IDLE_MINUTES={0,5,10,15,30,60};
-    static final String[] IDLE_LABELS={"关闭","5 分钟","10 分钟","15 分钟","30 分钟","60 分钟"};
+    static final String[] IDLE_LABELS = SettingsMetadata.IDLE_LABELS;
     private final SharedPreferences prefs;
     private final RuntimeCallbacks callbacks=new RuntimeCallbacks("WatchTimer",this::release);
     private final Handler handler=callbacks.handler;

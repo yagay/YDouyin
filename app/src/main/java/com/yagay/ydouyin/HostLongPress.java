@@ -19,7 +19,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 
 final class HostLongPress {
-    static final String[] ZONES = {"TopLeft", "TopRight", "BottomLeft", "BottomRight"};
+    static final String[] ZONES = SettingsMetadata.ZONES;
     private static final String PREFIX = "com.ss.android.ugc.aweme.feed.";
     private static final String PANEL = PREFIX + "long_press_panel.impl.LongPressPanelFragmentImpl";
     private long pressedAt;

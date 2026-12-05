@@ -24,14 +24,14 @@ final class FeedAppearance implements Application.ActivityLifecycleCallbacks {
     private static final List<String> WIDGETS = List.of("ui.VideoDiggView",
             "widget.right.FeedCommentImageView", "widget.right.FeedShareImageView",
             "ui.FeedShareIconView", "widget.right.FeedCollectAnimationView", "ui.musiccover.MusicCoverView");
-    static final String[] ALPHA_LABELS = {"跟随统一设置", "100%（原样）", "75%", "50%", "25%", "隐藏图标"};
+    static final String[] ALPHA_LABELS = SettingsMetadata.CONTROL_ALPHA_LABELS;
     static final String TOP = "com.ss.android.ugc.aweme.homepage.tab.top.ui.titlebar.MainTitleBarContainer";
     static final String BOTTOM = "com.ss.android.ugc.aweme.homepage.tab.bottom.ui.tabbar.container.MainBottomTabContainer";
-    static final String[] BAR_KEYS = {"alphaTopTab", "alphaBottomTab"};
-    static final String[] BAR_LABELS = {"首页顶部栏", "首页底部栏"};
-    static final String[] BAR_ALPHA_LABELS = {"跟随抖音", "100%（原样）", "75%", "50%", "25%", "隐藏"};
-    static final String[] CONTROL_KEYS = {"alphaLike", "alphaComment", "alphaShare", "alphaCollect", "alphaMusic"};
-    static final String[] CONTROL_LABELS = {"点赞图标", "评论图标", "分享图标", "收藏图标", "音乐封面"};
+    static final String[] BAR_KEYS = SettingsMetadata.BAR_KEYS;
+    static final String[] BAR_LABELS = SettingsMetadata.BAR_LABELS;
+    static final String[] BAR_ALPHA_LABELS = SettingsMetadata.BAR_ALPHA_LABELS;
+    static final String[] CONTROL_KEYS = SettingsMetadata.CONTROL_KEYS;
+    static final String[] CONTROL_LABELS = SettingsMetadata.CONTROL_LABELS;
     private static final int[] ALPHA_VALUES = {-1, 100, 75, 50, 25, 0};
 
     private static FeedAppearance installed;

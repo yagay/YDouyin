@@ -60,14 +60,20 @@ ui=(p/'SettingsActivity.java').read_text();schema=(p/'SettingsRegistry.java').re
 flags=set(re.findall(r'toggle\(panel,\s*"([A-Za-z0-9]+)"',ui))
 registered=set(re.findall(r'"([A-Za-z0-9]+)"',schema.split('for(String key:List.of(')[1].split('))m.put')[0]))
 check(flags==registered,'all explicit toggle keys match')
-for family in ('FeedRules.EXTRA_KEYS','MenuCleanup.KEYS','PromotionHooks.KEYS','HomeTabRules.TOP','HomeTabRules.BOTTOM'):
+for family in ('FeedRules.EXTRA_KEYS','SettingsMetadata.MENU_KEYS','SettingsMetadata.PROMOTION_KEYS','HomeTabRules.TOP','HomeTabRules.BOTTOM'):
  check(family in ui and family in schema,'shared flag family '+family)
 choices=set(re.findall(r'choice\(panel,\s*"([A-Za-z0-9]+)"\)',ui));base=set(re.findall(r'm.put\("([A-Za-z0-9]+)",',schema))
 zones=['TopLeft','TopRight','BottomLeft','BottomRight'];base.discard('double');base.discard('long')
 check(choices==base|{'double'+z for z in zones},'explicit choice keys match')
-for family in ('HostLongPress.ZONES','FeedAppearance.CONTROL_KEYS','FeedAppearance.BAR_KEYS'):
+for family in ('SettingsMetadata.ZONES','SettingsMetadata.CONTROL_KEYS','SettingsMetadata.BAR_KEYS'):
  check(family in ui and family in schema,'shared choice family '+family)
 check('SettingsRegistry.assertBindings(toggles.keySet(),choices.keySet())' in ui,'runtime binding guard')
 check('ydouyin_progress_bookmarks' not in (p/'PlaybackTools.java').read_text(),'no legacy progress writer')
 check('ydouyin_download_history' not in (p/'DownloadHistory.java').read_text(),'no legacy download writer')
+# Standalone launcher and settings metadata must not load host-only classes.
+for file in ('SettingsActivity.java','SettingsRegistry.java','SettingsFields.java','SettingsMetadata.java','YDouyinApp.java','StartupDiagnostics.java'):
+ code=(p/file).read_text()
+ check(not re.search(r'\b(?:HostLongPress|FeedAppearance|MenuCleanup|PromotionHooks|WatchTimer|MediaSaver|YDouyinHook|HookRegistry)\.',code),'no host-only dependency '+file)
+ check('io.github.libxposed.api' not in code,'no compile-only API '+file)
+check('startupFailure(failure)' in ui and 'safeConnect()' in ui,'launcher failure reporting')
 print(f'{count} desktop SQL / static settings contract checks passed')

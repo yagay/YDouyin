@@ -20,8 +20,8 @@ final class PromotionHooks {
             "com.ss.android.ugc.aweme.goldbooster.popup.BigRedPacketCompensateRegistry",
             "com.ss.android.ugc.aweme.goldbooster.popup.LostUserBigRedPacketCompensateRegistry"
     };
-    static final String[] KEYS = {"hideRedPacketPromotion", "hideReturningRedPacketPromotion", "hideShareCouponPromotion", "hidePoiCouponPromotion", "hideRedPacketCompensation", "hideReturningRedPacketCompensation"};
-    static final String[] LABELS = {"红包推广", "回流红包推广", "分享优惠券推广", "地点优惠券推广", "红包补偿推广", "回流红包补偿推广"};
+    static final String[] KEYS = SettingsMetadata.PROMOTION_KEYS;
+    static final String[] LABELS = SettingsMetadata.PROMOTION_LABELS;
     static void install(XposedInterface module,HostDexSearch bridge,ClassLoader loader,SharedPreferences prefs,MappingCache cache,android.content.Context host){
         for(int i=0;i<REGISTRIES.length;i++){
             final int index=i;String pref=KEYS[i],key="promotion-"+pref;

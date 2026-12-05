@@ -35,7 +35,8 @@ public final class SettingsActivity extends Activity {
     private static final int IMPORT_SETTINGS = 103;
     private static final int MAX_BACKUP_BYTES = 65_536;
     private final Map<String, Switch> toggles = new LinkedHashMap<>();
-    private final Runnable serviceObserver = this::connect;
+    private final Runnable serviceObserver = this::safeConnect;
+    private boolean uiReady;
     private TextView status;
     private EditText minimumLikes;
     private EditText keywords;
@@ -56,6 +57,17 @@ public final class SettingsActivity extends Activity {
     @Override
     public void onCreate(Bundle state) {
         super.onCreate(state);
+        try {
+            buildSettings();
+            uiReady = true;
+            ((YDouyinApp) getApplication()).observe(serviceObserver);
+            safeConnect();
+        } catch (RuntimeException | LinkageError failure) {
+            startupFailure(failure);
+        }
+    }
+
+    private void buildSettings() {
         ScrollView scroll = new ScrollView(this);
         LinearLayout panel = new LinearLayout(this);
         settingsScroll=scroll;settingsPanel=panel;
@@ -143,9 +155,9 @@ public final class SettingsActivity extends Activity {
         nativePanelHeight = input(panel, "0 跟随抖音，或输入 30–95", InputType.TYPE_CLASS_NUMBER);
         toggle(panel, "zonedLongPress", "按屏幕四个区域设置长按");
         String[] zoneLabels = {"左上角长按", "右上角长按", "左下角长按", "右下角长按"};
-        for (int index = 0; index < HostLongPress.ZONES.length; index++) {
+        for (int index = 0; index < SettingsMetadata.ZONES.length; index++) {
             label(panel, zoneLabels[index], 15);
-            choice(panel, "long" + HostLongPress.ZONES[index]);
+            choice(panel, "long" + SettingsMetadata.ZONES[index]);
         }
         label(panel, "播放界面", 22).setPadding(0, dp(18), 0, dp(8));
         toggle(panel, "cleanModeDanmaku", "清屏时保留已开启的弹幕");
@@ -161,12 +173,12 @@ public final class SettingsActivity extends Activity {
         toggle(panel, "hideNavigationBar", "在抖音首页隐藏系统导航栏");
         label(panel, "右侧播放图标可见度", 16);
         controlAlpha = input(panel, "0–100，100 为抖音默认", InputType.TYPE_CLASS_NUMBER);
-        for (int i = 0; i < FeedAppearance.CONTROL_KEYS.length; i++) {
-            label(panel, FeedAppearance.CONTROL_LABELS[i], 15);
-            choice(panel, FeedAppearance.CONTROL_KEYS[i]);
+        for (int i = 0; i < SettingsMetadata.CONTROL_KEYS.length; i++) {
+            label(panel, SettingsMetadata.CONTROL_LABELS[i], 15);
+            choice(panel, SettingsMetadata.CONTROL_KEYS[i]);
         }
 
-        for(int i=0;i<FeedAppearance.BAR_KEYS.length;i++){label(panel,FeedAppearance.BAR_LABELS[i],15);choice(panel, FeedAppearance.BAR_KEYS[i]);}
+        for(int i=0;i<SettingsMetadata.BAR_KEYS.length;i++){label(panel,SettingsMetadata.BAR_LABELS[i],15);choice(panel, SettingsMetadata.BAR_KEYS[i]);}
         label(panel, "媒体保存", 22).setPadding(0, dp(18), 0, dp(8));
         toggle(panel, "saveCommentMedia", "评论长按菜单显示媒体保存按钮");
         toggle(panel, "copyVoiceId", "语音评论长按菜单显示复制语音 ID");
@@ -189,9 +201,9 @@ public final class SettingsActivity extends Activity {
         offlineCount = input(panel, "0 跟随抖音，最大 10000", InputType.TYPE_CLASS_NUMBER);
         toggle(panel,"forceOfflineEnabled","同时覆盖原生缓存开关（需设置非零缓存条数）");
         label(panel, "长按与分享菜单净化（候选）", 22).setPadding(0, dp(18), 0, dp(8));
-        for(int i=0;i<MenuCleanup.KEYS.length;i++) toggle(panel, MenuCleanup.KEYS[i], "隐藏"+MenuCleanup.LABELS[i]);
+        for(int i=0;i<SettingsMetadata.MENU_KEYS.length;i++) toggle(panel, SettingsMetadata.MENU_KEYS[i], "隐藏"+SettingsMetadata.MENU_LABELS[i]);
         toggle(panel, "hideSplashAds", "跳过开屏及返回前台广告任务（候选）");
-        for(int i=0;i<PromotionHooks.KEYS.length;i++) toggle(panel, PromotionHooks.KEYS[i], "隐藏"+PromotionHooks.LABELS[i]+"弹窗（候选）");
+        for(int i=0;i<SettingsMetadata.PROMOTION_KEYS.length;i++) toggle(panel, SettingsMetadata.PROMOTION_KEYS[i], "隐藏"+SettingsMetadata.PROMOTION_LABELS[i]+"弹窗（候选）");
         toggle(panel,"hideDuxBadges","隐藏 Dux 通用数字及圆点角标（候选，影响多个页面）");
         toggle(panel,"nativePanelPrivacy","长按菜单显示原生消息与隐私设置");
         toggle(panel, "nativePanelOfflineStatus", "长按菜单显示离线缓存状态");
@@ -209,15 +221,12 @@ public final class SettingsActivity extends Activity {
         button(panel, "分享环境诊断", view -> shareDiagnostics());
         button(panel, "重新扫描动态 Hook（下次启动）", view -> resetMappings());
         updateTargetSummary();
-        ((YDouyinApp) getApplication()).observe(serviceObserver);
-        connect();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        updateTargetSummary();
-        connect();
+        if (uiReady) safeConnect();
     }
 
     @Override
@@ -237,6 +246,37 @@ public final class SettingsActivity extends Activity {
         }
     }
 
+    private void safeConnect() {
+        if (!uiReady) return;
+        try {
+            updateTargetSummary();
+            connect();
+        } catch (RuntimeException | LinkageError failure) {
+            startupFailure(failure);
+        }
+    }
+
+    private void startupFailure(Throwable failure) {
+        uiReady = false;
+        preferences = null;
+        ((YDouyinApp) getApplication()).removeObserver(serviceObserver);
+        String report = StartupDiagnostics.describe("SettingsActivity", failure);
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(20), dp(24), dp(20), dp(24));
+        scroll.addView(panel);
+        label(panel, "YDouyin 设置启动失败", 24);
+        label(panel, "没有修改你的配置。请分享下方错误诊断，或重试启动设置。", 16);
+        TextView details = label(panel, report, 13);
+        details.setTextIsSelectable(true);
+        button(panel, "分享启动诊断", v -> startActivity(Intent.createChooser(
+                new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, report),
+                "YDouyin 启动诊断")));
+        button(panel, "重试", v -> recreate());
+        setContentView(scroll);
+    }
+
     private void connect() {
         XposedService service = ((YDouyinApp) getApplication()).service();
         if (service != connected || preferences == null) {
@@ -254,6 +294,8 @@ public final class SettingsActivity extends Activity {
             }
         }
         String connection = "等待 LSPosed API 102。请启用模块并勾选抖音作用域。";
+        String bridgeFailure = ((YDouyinApp) getApplication()).bridgeFailure();
+        if (bridgeFailure != null) connection += "\n" + bridgeFailure;
         if (preferences != null) {
             connection = "已连接 LSPosed API 102";
             try {
@@ -321,7 +363,7 @@ public final class SettingsActivity extends Activity {
     }
 
     private void shareDiagnostics() {
-        StringBuilder report = new StringBuilder("YDouyin 1.0.0-migration2\n").append(status.getText())
+        StringBuilder report = new StringBuilder("YDouyin 1.0.0-analyzer\n").append(status.getText())
                 .append("\nAndroid API ").append(android.os.Build.VERSION.SDK_INT);
         SharedPreferences prefs = preferences;
         if (prefs != null) {

@@ -19,7 +19,7 @@ final class SettingsFields {
     static int number(SharedPreferences p,String key){for(var spec:ALL)if(spec.key().equals(key)&&spec.fallback() instanceof Integer fallback){try{return (Integer)spec.parse(spec.read(p));}catch(IllegalArgumentException e){return fallback;}}throw new IllegalArgumentException("Unknown numeric field: "+key);}
     static final List<Spec> ALL=List.of(
         number("minLikes",0,Integer.MAX_VALUE,false),number("offlineCount",0,10000,false),number("controlAlpha",100,100,false),number("nativePanelHeight",0,95,true),
-        new Spec("downloadFolder",MediaSaver.DEFAULT_FOLDER,s->{String value=MediaSaver.folder(s);if(value==null)throw new IllegalArgumentException("请输入一个 40 字符以内的文件夹名称");return value;}),
+        new Spec("downloadFolder",SettingsMetadata.DEFAULT_FOLDER,s->{String value=SettingsMetadata.folder(s);if(value==null)throw new IllegalArgumentException("请输入一个 40 字符以内的文件夹名称");return value;}),
         new Spec("downloadPrefix",DownloadNames.DEFAULT,s->{String value=DownloadNames.validate(s);if(value==null)throw new IllegalArgumentException("请输入 1–32 个字母、数字、下划线或连字符");return value;}),
         words("keywords"),new Spec("captionRegex","",s->{Options.regex(s);return s;}),words("authorRules"),words("topicRules"),
         number("durationMin",0,604800,false),number("durationMax",0,604800,false));

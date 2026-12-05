@@ -12,8 +12,8 @@ import java.util.Set;
 
 /** Scoped to known native menu dialogs. Exact text only; no global view or click interception. */
 final class MenuCleanup implements ViewTreeObserver.OnGlobalLayoutListener, View.OnAttachStateChangeListener {
-    static final String[] KEYS = {"hideMenuReport", "hideMenuDislike", "hideMenuDuet", "hideMenuTemplate", "hideMenuWallpaper", "hideMenuQRCode", "hideMenuShareTargets", "hideMenuPromote"};
-    static final String[] LABELS = {"举报", "不感兴趣", "合拍", "拍同款", "设为壁纸", "二维码", "外部分享渠道", "作品推广"};
+    static final String[] KEYS = SettingsMetadata.MENU_KEYS;
+    static final String[] LABELS = SettingsMetadata.MENU_LABELS;
     private static final String[][] MATCH = {{"举报"},{"不感兴趣"},{"合拍"},{"拍同款","使用同款"},{"设为壁纸","动态壁纸"},{"二维码","分享二维码"},{"微信好友","朋友圈","QQ好友","QQ空间","微博","分享到微信","分享到QQ"},{"上热门","DOU+","作品推广"}};
     private static final Map<View, java.lang.ref.WeakReference<MenuCleanup>> ACTIVE = new java.util.WeakHashMap<>();
     private final View root;

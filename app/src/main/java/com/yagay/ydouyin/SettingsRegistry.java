@@ -24,18 +24,18 @@ final class SettingsRegistry {
         "nativePanelMusic", "sharePanelSave", "cleanShareLink", "forceOfflineEnabled", "hideSplashAds", "hideDuxBadges",
         "nativePanelPrivacy", "nativePanelOfflineStatus", "nativePanelDiagnostics", "diagnostics"))m.put(key,"nativePanelSettings".equals(key));
         for(String key:FeedRules.EXTRA_KEYS)m.put(key,false);
-        for(String key:MenuCleanup.KEYS)m.put(key,false);
-        for(String key:PromotionHooks.KEYS)m.put(key,false);
+        for(String key:SettingsMetadata.MENU_KEYS)m.put(key,false);
+        for(String key:SettingsMetadata.PROMOTION_KEYS)m.put(key,false);
         for(var option:HomeTabRules.TOP)m.put(option.key(),false);
         for(var option:HomeTabRules.BOTTOM)m.put(option.key(),false);
         return Collections.unmodifiableMap(m);
     }
     private static Map<String,String[]> choices(){var m=new LinkedHashMap<String,String[]>();
         m.put("defaultSpeed",PlaybackPolicy.SPEED_LABELS);m.put("skipIntro",PlaybackPolicy.INTRO_LABELS);
-        m.put("playbackQuality",QualitySelection.LABELS);m.put("watchTimer",WatchTimer.LABELS);m.put("idleTimer",WatchTimer.IDLE_LABELS);
-        m.put("doubleTap",GESTURES);for(String zone:HostLongPress.ZONES){m.put("double"+zone,ZONE_GESTURES);m.put("long"+zone,LONG_ACTIONS);}
-        for(String key:FeedAppearance.CONTROL_KEYS)m.put(key,FeedAppearance.ALPHA_LABELS);
-        for(String key:FeedAppearance.BAR_KEYS)m.put(key,FeedAppearance.BAR_ALPHA_LABELS);
+        m.put("playbackQuality",QualitySelection.LABELS);m.put("watchTimer",SettingsMetadata.WATCH_LABELS);m.put("idleTimer",SettingsMetadata.IDLE_LABELS);
+        m.put("doubleTap",GESTURES);for(String zone:SettingsMetadata.ZONES){m.put("double"+zone,ZONE_GESTURES);m.put("long"+zone,LONG_ACTIONS);}
+        for(String key:SettingsMetadata.CONTROL_KEYS)m.put(key,SettingsMetadata.CONTROL_ALPHA_LABELS);
+        for(String key:SettingsMetadata.BAR_KEYS)m.put(key,SettingsMetadata.BAR_ALPHA_LABELS);
         m.put("downloadNaming",NAMING);m.put("downloadQuality",DOWNLOAD_QUALITY);
         return Collections.unmodifiableMap(m);
     }

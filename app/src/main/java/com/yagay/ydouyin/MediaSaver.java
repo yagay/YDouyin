@@ -18,7 +18,7 @@ import java.util.List;
 
 final class MediaSaver {
     private static final String MODEL = "com.ss.android.ugc.aweme.feed.model.";
-    static final String DEFAULT_FOLDER = "YDouyin";
+    static final String DEFAULT_FOLDER = SettingsMetadata.DEFAULT_FOLDER;
     private final Context context;
     private final SharedPreferences prefs;
     private final Method firstPlay, getVideo, urlList;
@@ -199,14 +199,7 @@ final class MediaSaver {
         return choices.get(index).uri;
     }
 
-    static String folder(String value) {
-        String trimmed = value.trim();
-        if (trimmed.isEmpty()) return DEFAULT_FOLDER;
-        if (trimmed.length() > 40 || trimmed.equals(".") || trimmed.equals("..")
-                || trimmed.indexOf('/') >= 0 || trimmed.indexOf('\\') >= 0
-                || trimmed.chars().anyMatch(Character::isISOControl)) return null;
-        return trimmed;
-    }
+    static String folder(String value) { return SettingsMetadata.folder(value); }
 
     private static Asset image(Uri cover) {
         String path = cover.getPath().toLowerCase(java.util.Locale.ROOT);
