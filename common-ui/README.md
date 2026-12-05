@@ -12,3 +12,10 @@ Both apps can use the same theme, palette, metrics, icon, switch, dialog,
 card, row, toolbar and Material navigation implementation. This is a
 source library, not a published AAR. Business-specific screens and policies
 remain in the apps. Build and visual compatibility are separate requirements.
+
+## Common core (1.2.1)
+- CommonSettingsRow and CommonDashboardCards own standard row and dashboard geometry.
+- SettingsTools and CommonExpansion own search/history, grouping, expansion and generic batch validation.
+- SettingsWriter serializes application-owned durable writes and posts acknowledgements to the main thread.
+- EvidenceLedger, EventJournal and ReportZip aggregate bounded events and serialize named report sections.
+App-specific schema, composite setting rules, backup format, storage transport, host hooks and actual effect evidence remain separate. Xhongguo retains the legacy source path; opt-in overlay delegates generic logic to the same pinned source. No claim of a complete shared settings-screen engine yet.

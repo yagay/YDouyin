@@ -1,0 +1,40 @@
+package com.yagay.ydouyin;
+import com.yagay.common.*;
+import org.junit.Test;
+import static org.junit.Assert.*;
+import java.util.*;
+
+public final class CommonLayerTest {
+    @Test public void searchAndHistory(){
+        assertTrue(SettingsTools.matches("画质 HIGH","最高画质 high"));
+        assertFalse(SettingsTools.matches("画质 倍速","最高画质"));
+        assertEquals(List.of("b","a"),SettingsTools.recent("b",List.of("a","b",""),8));
+    }
+    @Test public void atomicValidation(){
+        var values=new LinkedHashMap<String,Integer>();values.put("a",1);values.put("b",-1);
+        try{SettingsTools.validateBatch(values,(key,value)->{if(value<0)throw new IllegalArgumentException();return value;});fail();}
+        catch(IllegalArgumentException expected){assertEquals(Integer.valueOf(-1),values.get("b"));}
+    }
+    @Test public void expansion(){
+        var c=new CommonExpansion();var events=new ArrayList<String>();
+        c.register("a",false,open->events.add("a:"+open));c.register("b",false,open->events.add("b:"+open));
+        c.show("a");c.show("a");c.show("b");c.show(null);
+        assertEquals(List.of("a:true","a:false","b:true","b:false"),events);
+    }
+    @Test public void evidence(){
+        var ledger=new EvidenceLedger<EvidenceStage>(1);
+        ledger.record("r","f",EvidenceStage.TRIGGERED,"x\ny",2);
+        ledger.record("r","f",EvidenceStage.TRIGGERED,"x y",3);
+        ledger.record("r2","f",EvidenceStage.ERROR,"error",4);
+        assertEquals(1,ledger.snapshot().size());assertEquals(5,ledger.snapshot().get(0).getCount());assertEquals(4,ledger.droppedCount());
+        var journal=new EventJournal(1);journal.append("a");journal.append("b");assertFalse(journal.snapshot().endsWith("a"));assertTrue(journal.snapshot().endsWith("b"));
+    }
+    @Test public void zipRejectsTraversal()throws Exception{
+        var stream=new java.io.ByteArrayOutputStream();
+        ReportZip.write(stream,Map.of("REPORT.txt","hello"));
+        try(var input=new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(stream.toByteArray()))){
+            assertEquals("REPORT.txt",input.getNextEntry().getName());assertEquals("hello",new String(input.readAllBytes(),java.nio.charset.StandardCharsets.UTF_8));
+        }
+        try{ReportZip.write(new java.io.ByteArrayOutputStream(),Map.of("../bad","x"));fail();}catch(IllegalArgumentException expected){}
+    }
+}

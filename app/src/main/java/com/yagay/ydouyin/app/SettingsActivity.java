@@ -122,11 +122,12 @@ public class SettingsActivity extends Activity {
     }
     private void note(LinearLayout p,UiTheme t,String s){var v=t.label(s,13,t.secondary,false);v.setPadding(t.dp(3),t.dp(8),t.dp(3),t.dp(8));p.addView(v);}
     private void info(LinearLayout p,UiTheme t,String title,String value){
-        new UiComponents(t).info(p,title,value);
+        new com.yagay.xhongguo.ui.CommonDashboardCards(t.shared,p).line(p,title,value,"info",false,null);
     }
     private String moduleVersion(){try{PackageInfo i=getPackageManager().getPackageInfo(getPackageName(),0);return i.versionName+" ("+i.getLongVersionCode()+")";}catch(Exception e){return "未知";}}
     private void home(LinearLayout p,UiTheme t){
-        note(p,t,"抖音综合增强模块 · LSPosed API 102");var card=t.card(p);info(card,t,"模块版本",moduleVersion());t.divider(card);info(card,t,"框架与作用域",connectionSummary);t.divider(card);info(card,t,"目标客户端",targetSummary);
+        var dashboard=new com.yagay.xhongguo.ui.CommonDashboardCards(t.shared,p);
+        dashboard.note("抖音综合增强模块 · LSPosed API 102");var card=dashboard.card();info(card,t,"模块版本",moduleVersion());t.divider(card);info(card,t,"框架与作用域",connectionSummary);t.divider(card);info(card,t,"目标客户端",targetSummary);
         t.action(p,"打开抖音",this::openDouyin);t.action(p,"重启抖音（需 Root）",this::restartDouyin);t.action(p,"功能管理",()->showTab(1));t.action(p,"导出完整诊断日志 ZIP",this::shareDiagnostics);
         note(p,t,"功能实际效果需以宿主运行证据为准。");
     }

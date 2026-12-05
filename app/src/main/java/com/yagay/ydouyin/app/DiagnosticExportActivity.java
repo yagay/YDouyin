@@ -129,9 +129,7 @@ public final class DiagnosticExportActivity extends Activity {
             boolean ok=false;
             try(OutputStream stream=getContentResolver().openOutputStream(uri,"wt")){
                 if(stream==null)throw new IOException();
-                try(ZipOutputStream zip=new ZipOutputStream(stream)){
-                    for(var e:copy.entrySet()){zip.putNextEntry(new ZipEntry(e.getKey()));zip.write(e.getValue().getBytes(StandardCharsets.UTF_8));zip.closeEntry();}
-                }ok=true;
+                com.yagay.common.ReportZip.write(stream,copy);ok=true;
             }catch(IOException|RuntimeException ignored){}
             final boolean success=ok;
             runOnUiThread(()->{if(!isFinishing()&&!isDestroyed()){save.setEnabled(true);Toast.makeText(this,success?"诊断 ZIP 已保存":"保存失败，请重新选择文件",Toast.LENGTH_LONG).show();}});

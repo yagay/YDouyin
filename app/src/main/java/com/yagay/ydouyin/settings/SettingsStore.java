@@ -10,8 +10,6 @@ import org.json.*;
 
 /** One validated serial writer for all settings surfaces, imports and reset operations. */
 final class SettingsStore {
-    private static final ExecutorService WRITER=Executors.newSingleThreadExecutor(r->{Thread t=new Thread(r,"YDouyin-Settings");t.setDaemon(true);return t;});
-    private static final Handler MAIN=new Handler(Looper.getMainLooper());
     static Object read(SharedPreferences prefs,SettingsCatalog.Item item){
         if(prefs==null)return defaultValue(item);
         return switch(item.kind()){
@@ -23,15 +21,14 @@ final class SettingsStore {
     static Object defaultValue(SettingsCatalog.Item item){return switch(item.kind()){
         case FLAG->SettingsRegistry.flagDefault(item.key());case CHOICE->0;case FIELD->SettingsCatalog.field(item.key()).fallback();
     };}
-    static Map<String,Object> defaults(){var result=new LinkedHashMap<String,Object>();for(var item:SettingsCatalog.all())result.put(item.key(),defaultValue(item));return result;}
+    static Map<String,Object> defaults(){return com.yagay.common.SettingsTools.snapshot(SettingsCatalog.all().stream().map(SettingsCatalog.Item::key).toList(),key->defaultValue(SettingsCatalog.item(key)));}
     static void write(SharedPreferences prefs,Map<String,Object> changes,Consumer<String> callback){
         if(prefs==null){DiagnosticEvents.record("APP settings write rejected: no service");callback.accept("请先连接 LSPosed");return;}
         var transaction=new LinkedHashMap<>(changes);
-        WRITER.execute(()->{
+        com.yagay.common.SettingsWriter.submit(()->{
             String error=null;
             try{
-                var validated=new LinkedHashMap<String,Object>();
-                for(var e:transaction.entrySet())validated.put(e.getKey(),validate(e.getKey(),e.getValue()));
+                var validated=com.yagay.common.SettingsTools.validateBatch(transaction,SettingsStore::validate);
                 int min=(Integer)validated.getOrDefault("durationMin",read(prefs,SettingsCatalog.item("durationMin")));
                 int max=(Integer)validated.getOrDefault("durationMax",read(prefs,SettingsCatalog.item("durationMax")));
                 MetadataFilter.validateDuration(min,max);
@@ -46,8 +43,8 @@ final class SettingsStore {
              catch(RuntimeException|LinkageError e){error="设置保存失败："+e.getClass().getSimpleName();}
             var keys=new java.util.ArrayList<String>();for(String key:transaction.keySet())if(SettingsCatalog.item(key)!=null||"mappingResetToken".equals(key))keys.add(key);
             DiagnosticEvents.record("APP settings write "+(error==null?"success":"failed")+" keys="+String.join(",",keys));
-            final String result=error;MAIN.post(()->callback.accept(result));
-        });
+            return error;
+        },"设置保存失败，请检查框架连接",callback);
     }
     private static Object validate(String key,Object value){
         if("mappingResetToken".equals(key)&&value instanceof String s&&s.length()<=64)return s;
