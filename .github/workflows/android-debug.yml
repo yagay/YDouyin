@@ -34,7 +34,7 @@ jobs:
           python3 tests/check-media-journal.py
           python3 tests/check-analyzer-contracts.py
       - name: Assemble debug APK
-        run: bash gradlew --no-daemon --stacktrace :app:assembleDebug
+        run: bash gradlew --no-daemon --stacktrace :app:clean :app:assembleDebug
       - name: Verify packaged startup classes
         run: python3 tests/check-apk-startup.py app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v4
