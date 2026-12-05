@@ -12,6 +12,7 @@ final class PhysicalHooks {
     private final Installer installer;
     private final LinkedHashMap<Executable,Slot> slots=new LinkedHashMap<>();
     private long sequence;
+    private final com.yagay.hook.RegistrationGate<Executable> registrations=new com.yagay.hook.RegistrationGate<>();
     private record Entry(int priority,long order,XposedInterface.Hooker hook) {}
     private static final class Slot {
         volatile List<Entry> entries=List.of();
@@ -30,9 +31,14 @@ final class PhysicalHooks {
         Slot slot=slots.get(target);
         Entry entry=new Entry(priority,++sequence,hook);
         if(slot==null){
+            if(registrations.begin(target)!=com.yagay.hook.RegistrationGate.Result.RESERVED)
+                throw new IllegalStateException("physical registration pending or already installed");
             slot=new Slot();slot.entries=List.of(entry);
-            // Publish only after framework installation succeeds.
-            slot.physical=java.util.Objects.requireNonNull(installer.install(target,slot::dispatch));slots.put(target,slot);
+            try {
+                // Publish only after framework installation succeeds.
+                slot.physical=java.util.Objects.requireNonNull(installer.install(target,slot::dispatch));
+                registrations.commit(target);slots.put(target,slot);
+            } finally { registrations.abort(target); }
         }else{
             if(slot.releaseUncertain)throw new IllegalStateException("physical release status unknown");
             var copy=new ArrayList<>(slot.entries);copy.add(entry);copy.sort(java.util.Comparator.comparingInt(Entry::priority).thenComparingLong(Entry::order));slot.entries=List.copyOf(copy);
@@ -45,7 +51,7 @@ final class PhysicalHooks {
         if(slot.entries.size()==1){
             // A failed unhook must retain the lease and block a duplicate physical install.
             try{slot.physical.unhook();}catch(RuntimeException|LinkageError failure){slot.releaseUncertain=true;throw failure;}
-            slot.entries=List.of();slots.remove(target,slot);
+            slot.entries=List.of();slots.remove(target,slot);registrations.released(target);
         }else{var copy=new ArrayList<>(slot.entries);copy.remove(entry);slot.entries=List.copyOf(copy);}
     }
     synchronized String summary(){

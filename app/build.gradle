@@ -30,6 +30,7 @@ android {
         main {
             kotlin.directories.add(rootProject.file('common-ui/src/main/kotlin').absolutePath)
             kotlin.directories.add(rootProject.file('common-hook/src/main/kotlin').absolutePath)
+            java.srcDir rootProject.file('common-hook/src/main/java')
             res.srcDir rootProject.file('common-ui/src/main/res')
         }
     }

@@ -9,7 +9,7 @@ mkdir "$P"
 find "$PWD/app/src/main/java/com/yagay/ydouyin" -name '*.java' -type f | while IFS= read -r file; do
   ln -s "$file" "$P/$(basename "$file")"
 done
-javac --release 17 -d "$OUT" "$P/QualitySelection.java" "$P/ShareLinkCleaner.java" "$P/WebDavTarget.java" "$P/AspectFit.java" "$P/HookFuse.java" "$P/WebDavHistory.java" tests/FeatureSmokeTest.java tests/WebDavTargetTest.java tests/ExtendedRegressionTest.java tests/WebDavHistoryTest.java "$P/SeekScale.java" tests/SeekScaleTest.java "$P/ResumeGuard.java" "$P/RainbowRanges.java" "$P/MotionPhotoFormat.java" "$P/DownloadNames.java" tests/ResumeMotionTest.java
+javac --release 17 -d "$OUT" "$PWD/common-hook/src/main/java/com/yagay/hook/FailureFuse.java" "$PWD/common-hook/src/main/java/com/yagay/hook/RegistrationGate.java" tests/CommonHookSafetyTest.java "$P/QualitySelection.java" "$P/ShareLinkCleaner.java" "$P/WebDavTarget.java" "$P/AspectFit.java" "$P/HookFuse.java" "$P/WebDavHistory.java" tests/FeatureSmokeTest.java tests/WebDavTargetTest.java tests/ExtendedRegressionTest.java tests/WebDavHistoryTest.java "$P/SeekScale.java" tests/SeekScaleTest.java "$P/ResumeGuard.java" "$P/RainbowRanges.java" "$P/MotionPhotoFormat.java" "$P/DownloadNames.java" tests/ResumeMotionTest.java
 java -cp "$OUT" com.yagay.ydouyin.FeatureSmokeTest
 java -cp "$OUT" com.yagay.ydouyin.WebDavTargetTest
 java -cp "$OUT" com.yagay.ydouyin.ExtendedRegressionTest
@@ -56,3 +56,5 @@ java -cp "$OUT" com.yagay.ydouyin.AnalyzerTraceTest
 # Verify the complete production settings schema independently of the Activity.
 javac --release 17 -cp "$OUT" -d "$OUT" tests/stubs/android/content/SharedPreferences.java tests/stubs/com/google/re2j/Pattern.java tests/stubs/com/google/re2j/PatternSyntaxException.java "$P/SettingsCatalog.java" "$P/SettingsRegistry.java" "$P/SettingsFields.java" "$P/SettingsMetadata.java" "$P/FeedRules.java" "$P/HomeTabRules.java" "$P/Options.java" "$P/MetadataFilter.java" tests/SettingsCatalogTest.java
 java -cp "$OUT" com.yagay.ydouyin.SettingsCatalogTest
+
+java -cp "$OUT" com.yagay.ydouyin.CommonHookSafetyTest
