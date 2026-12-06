@@ -56,6 +56,31 @@ public final class CommonLayerTest {
         second.getCallbacks().forEach(Runnable::run);assertEquals(2,called.get());
         assertNull(queue.begin());
     }
+    @Test public void commonRenderAndQualityTransactions(){
+        var core=new com.yagay.xhongguo.hooks.NativeHostBindRevision();
+        Object host=new Object();
+        var first=core.begin(host);var next=core.begin(host);
+        assertFalse(core.commit(host,first));assertTrue(core.commit(host,next));assertTrue(core.settled(host,next));
+        var quality=new com.yagay.xhongguo.hooks.QualityPolicyCore(0);
+        var previous=quality.current();
+        assertTrue(quality.update(1,epoch->kotlin.Unit.INSTANCE));assertFalse(quality.valid(previous));
+        var gate=new com.yagay.xhongguo.hooks.QualityHookGate<String>();
+        assertTrue(gate.claim("a"));assertFalse(gate.publish("a",false));assertFalse(gate.ready("a"));
+        assertTrue(gate.publish("a",true));assertTrue(gate.ready("a"));
+        var media=new com.yagay.xhongguo.hooks.MediaPresentationCore();
+        var old=media.begin();media.invalidate();assertFalse(media.complete(old));
+        var fresh=media.begin();assertTrue(media.complete(fresh));assertFalse(media.complete(fresh));
+    }
+    @Test public void commonConfigAndReleaseValidation(){
+        var plan=CommonConfigPlan.mirror(Map.of("a",true,"b",false),Map.of("a",false,"meta",1),
+            key->!key.equals("meta"),(key,value)->value instanceof Boolean);
+        assertNotNull(plan);assertEquals(Map.of("a",false),plan.getWrites());assertEquals(Set.of("b"),plan.getRemovals());
+        assertNull(CommonConfigPlan.mirror(Map.of(),Map.of("a",1),key->true,(key,value)->value instanceof Boolean));
+        assertEquals(11L,CommonConfigPlan.nextRevision(10,5,1));
+        assertTrue(CommonReleaseValidation.validAsset(100,100,"a".repeat(64),"b".repeat(64)));
+        assertFalse(CommonReleaseValidation.validAsset(101,100,"a".repeat(64),"b".repeat(64)));
+        assertFalse(CommonReleaseValidation.githubHost("github.com.example.org"));
+    }
     @Test public void evidence(){
         var ledger=new EvidenceLedger<EvidenceStage>(1);
         ledger.record("r","f",EvidenceStage.TRIGGERED,"x\ny",2);

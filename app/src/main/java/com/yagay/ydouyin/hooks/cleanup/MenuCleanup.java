@@ -18,7 +18,10 @@ final class MenuCleanup implements ViewTreeObserver.OnGlobalLayoutListener, View
     private static final Map<View, java.lang.ref.WeakReference<MenuCleanup>> ACTIVE = new java.util.WeakHashMap<>();
     private final View root;
     private final SharedPreferences prefs;
-    private final Map<View,Integer> hidden = new IdentityHashMap<>();
+    private static final String MENU_OWNER="native-menu";
+    private final com.yagay.xhongguo.hooks.VisibilityLedger<View> hidden=
+        new com.yagay.xhongguo.hooks.VisibilityLedger<>(View.VISIBLE,(desired,claims)->
+            claims.contains(View.GONE)?View.GONE:desired);
     private boolean busy,closed,scanPending;
     private final Runnable scanTask=()->{scanPending=false;scanNow();};
     private final HookFuse fuse=new HookFuse(3);
@@ -73,21 +76,21 @@ final class MenuCleanup implements ViewTreeObserver.OnGlobalLayoutListener, View
             var candidates = java.util.Collections.newSetFromMap(new IdentityHashMap<View,Boolean>());
             collect(wanted,candidates);
             // Restore previously modified rows whose recycled content no longer matches.
-            for (View row : new ArrayList<>(hidden.keySet())) if (!candidates.contains(row)) restore(row);
+            for (View row : hidden.snapshot(MENU_OWNER)) if (!candidates.contains(row)) restore(row);
             for (View row:candidates) if (row.getVisibility()==View.VISIBLE) {
-                hidden.putIfAbsent(row,View.VISIBLE); row.setVisibility(View.GONE);
+                row.setVisibility(hidden.claim(row,MENU_OWNER,View.GONE,View.VISIBLE));
             }
             fuse.success();
         } catch(RuntimeException | LinkageError e) {
             HookDiagnostics.record(android.util.Log.WARN,"菜单净化失败："+e.getClass().getSimpleName());
-            for(View row:new ArrayList<>(hidden.keySet()))try{restore(row);}catch(RuntimeException|LinkageError ignored){}
+            for(View row:hidden.snapshot(MENU_OWNER))try{restore(row);}catch(RuntimeException|LinkageError ignored){}
             if(fuse.failure())onViewDetachedFromWindow(root);
         } finally { busy=false; }
     }
     private void collect(Set<String> wanted, Set<View> out) {
         if(wanted.isEmpty())return;
         var nodes=com.yagay.hook.BoundedTree.depthFirst(root,600,18,MenuCleanup::children,
-            v->v.getVisibility()!=View.GONE||hidden.containsKey(v));
+            v->v.getVisibility()!=View.GONE||hidden.owns(v,MENU_OWNER));
         for(View v:nodes)if(v instanceof TextView text && wanted.contains(text.getText().toString().trim())) {
             // Keep the original nearest-clickable and single-label safety checks.
             View candidate=com.yagay.hook.BoundedTree.ancestor(v,4,
@@ -109,13 +112,19 @@ final class MenuCleanup implements ViewTreeObserver.OnGlobalLayoutListener, View
         if(v instanceof ViewGroup g) { if(g.getChildCount()>20) return 2; for(int i=0;i<g.getChildCount() && n<2;i++) n+=labels(g.getChildAt(i),depth+1); }
         return n;
     }
-    private void restore(View row) { Integer previous=hidden.remove(row); if(previous!=null && row.getVisibility()==View.GONE) row.setVisibility(previous); }
+    private void restore(View row) {
+        // Do not overwrite a native visibility change made after our claim.
+        hidden.release(row,MENU_OWNER,row.getVisibility(),value->{
+            if(row.getVisibility()==View.GONE)row.setVisibility(value);
+            return true;
+        });
+    }
     @Override public void onViewAttachedToWindow(View view) {}
     @Override public void onViewDetachedFromWindow(View view) {
         if(closed)return;closed=true;scanPending=false;root.removeCallbacks(scanTask);
         try{if(root.getViewTreeObserver().isAlive())root.getViewTreeObserver().removeOnGlobalLayoutListener(this);}catch(RuntimeException|LinkageError ignored){}
         try{root.removeOnAttachStateChangeListener(this);}catch(RuntimeException|LinkageError ignored){}
         ACTIVE.remove(root);
-        for(View row:new ArrayList<>(hidden.keySet()))try{restore(row);}catch(RuntimeException|LinkageError ignored){}
+        for(View row:hidden.snapshot(MENU_OWNER))try{restore(row);}catch(RuntimeException|LinkageError ignored){}
     }
 }
