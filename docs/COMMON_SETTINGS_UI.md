@@ -1,0 +1,3 @@
+# Unified settings presentation
+
+YCommon 0.1.12 provides page scaffolding, group headers and bodies, scroll anchors, bulk UI/policy, navigation decisions, row geometry and presentation binding. YDouyin defines its 18 group descriptions and feature policies, while rendering through the shared components. Cleanup selection excludes parent switches, global settings, numeric modes and critical settings/diagnostic entries. Existing keys/defaults and host hooks are unchanged. Category reset excludes moduleEnabled. Saved scroll and expanded groups use local UI preferences. The host retains its Activity/panel, catalog, dependencies, settings writer and special editor callbacks. Runtime effects and layout require device acceptance.

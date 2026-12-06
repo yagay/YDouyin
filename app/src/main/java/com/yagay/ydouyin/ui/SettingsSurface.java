@@ -140,14 +140,14 @@ final class SettingsSurface {
             action=actions;
         }
         kotlin.jvm.functions.Function0<kotlin.Unit> backAction=isRoot()?null:()->{back();return kotlin.Unit.INSTANCE;};
-        view.addView(t.components.toolbar(searching?"搜索功能":page==null?"功能设置":page.title,backAction,action),new LinearLayout.LayoutParams(-1,-2));
+        com.yagay.xhongguo.ui.CommonSettingsSurface.addToolbar(view,t.components.toolbar(searching?"搜索功能":page==null?"功能设置":page.title,backAction,action));
         if(searching){
             var search=com.yagay.xhongguo.ui.CommonSearchField.create(t.shared,"搜索名称、分类、关键词",query);
             com.yagay.xhongguo.ui.CommonSearchField.onSubmit(search,()->{rememberQuery();return kotlin.Unit.INSTANCE;});
             var lp=new LinearLayout.LayoutParams(-1,t.dp(48));lp.setMargins(t.dp(12),0,t.dp(12),t.dp(8));view.addView(search,lp);
             com.yagay.xhongguo.ui.CommonSearchField.observe(search,value->{query=value;fill();return kotlin.Unit.INSTANCE;});
         }
-        var frame=com.yagay.xhongguo.ui.CommonSettingsPage.list(t.shared,6,24,true,false);scroll=frame.getScroll();content=frame.getContent();view.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));fill();
+        var frame=com.yagay.xhongguo.ui.CommonSettingsSurface.attachList(view,t.shared,6,24,true,false);scroll=frame.getScroll();content=frame.getContent();fill();
         int offset=position.offset(route());ScrollView target=scroll;
         target.post(()->{if(revision==renderRevision&&target==scroll){target.scrollTo(0,offset);restoring=false;}});
         owner.surfaceNavigation(isRoot());
@@ -175,14 +175,14 @@ final class SettingsSurface {
             categories("模块管理",SettingsCatalog.Page.MEDIA,SettingsCatalog.Page.MODULE);
             return;
         }
-        note(content,page.summary+" · 长按设置可收藏");
+        note(content,page.summary+" · 长按查看说明、收藏或定位"+(SettingsCatalog.page(page).stream().anyMatch(SettingsCatalog::bulk)?" · 数字为已选择/可选项":""));
         if(page==SettingsCatalog.Page.MODULE&&!owner.panelMode())owner.appearance(content,t);
         var groups=com.yagay.common.SettingsTools.groups(SettingsCatalog.page(page),SettingsCatalog.Item::group);
         var card=t.card(content);
         for(var entry:groups.entrySet()){
             String group=entry.getKey();var items=entry.getValue();
-            t.divider(card);var slot=t.column();card.addView(slot,new LinearLayout.LayoutParams(-1,-2));
-            var body=t.components.expandedBody(slot,t.shared.getMetrics().getExpandedInset(),4,0);
+            var groupSlot=com.yagay.xhongguo.ui.CommonSettingsSurface.groupSlot(card,t.shared);
+            var slot=groupSlot.getContainer();var body=groupSlot.getBody();
             var info=SettingsCatalog.groupInfo(group);
             var descriptor=new com.yagay.xhongguo.ui.CommonGroupDescriptor(group,group,info.summary(),info.icon());
             var counted=items.stream().filter(SettingsCatalog::bulk).toList();
@@ -270,10 +270,8 @@ final class SettingsSurface {
         var frame=new com.yagay.xhongguo.ui.CommonSettingsRow(t.shared,item.title()+(favorites().contains(item.key())?"  ★":""),SettingsCatalog.master(item),!SettingsCatalog.master(item),page!=null&&!searching&&item.parent()!=null);
         var row=frame.getRow();row.setTag(item.key());
         boolean flag=item.kind()==SettingsCatalog.Kind.FLAG;
-        CompoundButton sw=flag?(SettingsCatalog.bulk(item)?t.shared.checkBox():t.toggle()):null;
+        CompoundButton sw=flag?frame.booleanControl(SettingsCatalog.bulk(item),item.title()):null;
         if(sw!=null){
-            sw.setContentDescription(item.title());
-            frame.getControls().addView(sw,new LinearLayout.LayoutParams(-2,-2));
             sw.setOnCheckedChangeListener((v,checked)->{
                 if(bindingRefresh.getUpdating()||busy)return;
                 if(allowed(item)||(!checked&&owner.prefs()!=null))save(item,checked);
@@ -281,7 +279,7 @@ final class SettingsSurface {
             });
             row.setOnClickListener(v->{if(sw.isEnabled())sw.setChecked(!sw.isChecked());});
         }else row.setOnClickListener(v->{if(allowed(item))edit(item,SettingsStore.read(owner.prefs(),item));});
-        if(!item.hint().isBlank()||item.title().contains("实验")||item.title().contains("候选"))frame.getControls().addView(t.components.iconButton("info","功能说明",()->{explain(item);return kotlin.Unit.INSTANCE;}),new LinearLayout.LayoutParams(t.dp(48),t.dp(48)));
+        if(!item.hint().isBlank()||item.title().contains("实验")||item.title().contains("候选"))frame.infoButton(item.title()+"的说明",()->{explain(item);return kotlin.Unit.INSTANCE;});
         row.setOnLongClickListener(v->{itemActions(item);return true;});
         card.addView(row);
         Runnable bind=()->{
@@ -290,15 +288,14 @@ final class SettingsSurface {
             if(item.parent()!=null&&!Boolean.TRUE.equals(SettingsStore.read(owner.prefs(),SettingsCatalog.item(item.parent()))))hint+=(hint.isEmpty()?"":"\n")+"先开启："+SettingsCatalog.item(item.parent()).title();
             Object value=SettingsStore.read(owner.prefs(),item);
             boolean can=allowed(item),active=can||(!busy&&owner.prefs()!=null&&flag&&Boolean.TRUE.equals(value));
-            frame.detail(hint);frame.getLabels().setAlpha(can?1f:.85f);
-            if(sw!=null){frame.value("");sw.setEnabled(active);sw.setChecked(Boolean.TRUE.equals(value));}
-            else{
-                String display=item.kind()==SettingsCatalog.Kind.CHOICE?SettingsRegistry.labels(item.key())[(Integer)value]:String.valueOf(value);
+            String display="";
+            if(!flag){
+                display=item.kind()==SettingsCatalog.Kind.CHOICE?SettingsRegistry.labels(item.key())[(Integer)value]:String.valueOf(value);
                 if(display.isEmpty())display="未设置";
                 if(display.length()>100)display=display.substring(0,100)+"…";
-                frame.value(display+"  ›");frame.getStatus().setTextColor(can?t.accent:t.secondary);
+                display+="  ›";
             }
-            row.setClickable(active);row.setStateDescription(can?null:"当前不可修改；原设置保留");
+            frame.bindState(hint,display,can,active,true,can?null:"当前不可修改；原设置保留",sw,Boolean.TRUE.equals(value));
         };
         rowBindings.put(row,bind);bindingRefresh.run(bind);
     }

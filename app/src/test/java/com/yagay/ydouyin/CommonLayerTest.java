@@ -21,6 +21,19 @@ public final class CommonLayerTest {
         c.show("a");c.show("a");c.show("b");c.show(null);
         assertEquals(List.of("a:true","a:false","b:true","b:false"),events);
     }
+    @Test public void commonBulkAndBack(){
+        var modes=new LinkedHashMap<String,Integer>();modes.put("a",0);modes.put("b",2);
+        assertEquals(Map.of("a",2),CommonBulkSelection.plan(CommonBulkSelection.Action.ALL,modes,false));
+        assertEquals(Map.of("b",0),CommonBulkSelection.plan(CommonBulkSelection.Action.NONE,modes,false));
+        assertEquals(Map.of("a",2,"b",0),CommonBulkSelection.plan(CommonBulkSelection.Action.INVERT,modes,false));
+        assertTrue(CommonBulkSelection.plan(CommonBulkSelection.Action.ALL,modes,true).isEmpty());
+        assertFalse(CommonBulkSelection.enabled(CommonBulkSelection.Action.ALL,Map.of("a",2),false));
+        assertEquals("1/2",CommonBulkSelection.count(1,2));
+        assertEquals(CommonSettingsNavigation.Back.SEARCH,CommonSettingsNavigation.back(true,true,false));
+        assertEquals(CommonSettingsNavigation.Back.GROUP,CommonSettingsNavigation.back(false,true,false));
+        assertEquals(CommonSettingsNavigation.Back.PAGE,CommonSettingsNavigation.back(false,false,false));
+        assertEquals(CommonSettingsNavigation.Back.EXIT,CommonSettingsNavigation.back(false,false,true));
+    }
     @Test public void evidence(){
         var ledger=new EvidenceLedger<EvidenceStage>(1);
         ledger.record("r","f",EvidenceStage.TRIGGERED,"x\ny",2);

@@ -41,7 +41,7 @@ final class SettingsCatalog {
     static boolean master(Item item){return item.key().equals("moduleEnabled")||all().stream().anyMatch(i->item.key().equals(i.parent()));}
     /** Only independent cleanup flags are eligible. No controls with numeric modes or global masters. */
     static boolean bulk(Item i){
-        if(i.kind()!=Kind.FLAG||master(i)||i.key().equals("filterWatched")||i.key().equals("allowEmpty")||i.key().equals("cleanShareLink"))return false;
+        if(i.kind()!=Kind.FLAG||master(i)||i.key().equals("filterWatched")||i.key().equals("allowEmpty")||i.key().equals("cleanShareLink")||i.key().equals("nativePanelSettings")||i.key().equals("nativePanelDiagnostics"))return false;
         return switch(i.group()){
             case "首页导航","开屏与推广","长按菜单入口"->true;
             case "推荐流"->"enabled".equals(i.parent());
