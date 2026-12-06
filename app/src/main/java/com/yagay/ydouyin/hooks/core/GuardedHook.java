@@ -43,11 +43,11 @@ final class GuardedHook {
             TrackingChain tracked = new TrackingChain(chain);
             try {
                 Object result = delegate.intercept(tracked);
-                if (tracked.failure != null) throw tracked.failure;
+                if (tracked.tracker.failure() != null) throw tracked.tracker.failure();
                 state.fuse.success();
                 return result;
             } catch (Throwable error) {
-                if (tracked.failure != null) throw tracked.failure;
+                if (tracked.tracker.failure() != null) throw tracked.tracker.failure();
                 if (!com.yagay.hook.CallbackBoundary.recoverable(error)) throw error;
                 state.errors.increment();
                 if(state.firstError.compareAndSet(false,true))HookDiagnostics.record(5,"HOOK error "+name+" "+error.getClass().getSimpleName());
@@ -56,7 +56,7 @@ final class GuardedHook {
                     HookDiagnostics.record(5, "拦截器熔断: " + name + " [" + error.getClass().getSimpleName() + "]");
                     try { onOpen.run(); } catch (RuntimeException | LinkageError ignored) { }
                 }
-                return tracked.called ? tracked.result : chain.proceed();
+                return tracked.tracker.called() ? tracked.tracker.result() : chain.proceed();
             }
         }
     }
@@ -80,7 +80,7 @@ final class GuardedHook {
     }
     private static final class TrackingChain implements XposedInterface.Chain {
         final XposedInterface.Chain original;
-        boolean called; Object result; Throwable failure;
+        final com.yagay.hook.NativeInvocationBoundary.Tracker tracker=new com.yagay.hook.NativeInvocationBoundary.Tracker();
         TrackingChain(XposedInterface.Chain original) { this.original = original; }
         @Override public Executable getExecutable() { return original.getExecutable(); }
         @Override public Object getThisObject() { return original.getThisObject(); }
@@ -88,10 +88,7 @@ final class GuardedHook {
         @Override public Object getArg(int index) { return original.getArg(index); }
         private interface Call { Object run() throws Throwable; }
         private Object once(Call call) throws Throwable {
-            if (called) throw new IllegalStateException("Repeated chain.proceed");
-            called = true;
-            try { return result = call.run(); }
-            catch (Throwable error) { failure = error; throw error; }
+            return tracker.proceed(call::run);
         }
         @Override public Object proceed() throws Throwable { return once(original::proceed); }
         @Override public Object proceed(Object[] args) throws Throwable { return once(() -> original.proceed(args)); }

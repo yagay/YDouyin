@@ -15,6 +15,8 @@ final class PlaybackSession {
     private static Method activity, current, aid, manager;
     private static WeakReference<Object> panel = new WeakReference<>(null);
     private static String eventId;
+    private static final com.yagay.xhongguo.hooks.PlaybackStateCore<Activity,String> playback=new com.yagay.xhongguo.hooks.PlaybackStateCore<>("page");
+    private static final com.yagay.xhongguo.hooks.RecoveryCommandReservation<ResumeTicket> resumeCommands=new com.yagay.xhongguo.hooks.RecoveryCommandReservation<>();
     private static WeakReference<Object> sessionPlayer=new WeakReference<>(null);
     private static final RuntimeCallbacks callbacks=new RuntimeCallbacks("PlaybackSession",PlaybackSession::release);
     private static final android.os.Handler main = callbacks.handler;
@@ -35,6 +37,8 @@ final class PlaybackSession {
     private static long lastPolicyTick;
     private static boolean policyQueued;
     private static void release(){
+        var committed=playback.getCurrent();if(committed!=null&&committed.getEngine().get()!=null)playback.end(committed.getEngine().get(),true);
+        playback.cancel(playback.getPending());resumeCommands.cancel();
         seekGeneration++;scale.reset();panel.clear();sessionPlayer.clear();eventId=null;policyPlayer.clear();policyId=null;
         loopId=null;loopA=loopB=loopDuration=-1;policyQueued=false;settings=null;seekMethod=null;backgroundPause=null;
     }
@@ -92,7 +96,15 @@ final class PlaybackSession {
                 Object p=chain.getThisObject(), payload=chain.getArg(0), item=current.invoke(p);
                 if(payload!=null&&item!=null&&aid.invoke(item) instanceof String id&&id.equals(eventAid.invoke(payload))&&activity.invoke(p) instanceof Activity a&&!a.isFinishing()&&!a.isDestroyed()&&HostEvents.captureEligible(a)) {
                     Object player=manager.invoke(p);
-                    if(player!=null){panel=new WeakReference<>(p);sessionPlayer=new WeakReference<>(player);eventId=id;queuePolicy();}
+                    if(player!=null){
+                        var previous=playback.getCurrent();
+                        if(previous!=null&&(previous.getEngine().get()!=player||previous.getOwner().get()!=a||!id.equals(previous.getVideoId()))) {
+                            Object old=previous.getEngine().get();if(old!=null)playback.end(old,true);
+                            resumeCommands.cancel();
+                        }
+                        panel=new WeakReference<>(p);sessionPlayer=new WeakReference<>(player);eventId=id;
+                        observePlayback(a,player,id);queuePolicy();
+                    }
                 }
                 return original;
             }), ()->HostMethods.playerEvent(type));
@@ -184,7 +196,7 @@ final class PlaybackSession {
     private static volatile Method backgroundPause;
     private static final HookFuse backgroundFuse=new HookFuse(3);
     static void setBackgroundPause(Method method){if(HostResources.active())backgroundPause=method;}
-    record ResumeTicket(WeakReference<Activity> owner,WeakReference<Object> panel,WeakReference<Object> player,String id,long position,long duration,long created) {}
+    record ResumeTicket(WeakReference<Activity> owner,WeakReference<Object> panel,WeakReference<Object> player,String id,long position,long duration,long created,long sessionGeneration) {}
     static ResumeTicket pauseInBackground(Activity owner){
         if(backgroundPause==null||backgroundFuse.open()||!Boolean.TRUE.equals(isPlaying(owner)))return null;
         try{
@@ -195,7 +207,9 @@ final class PlaybackSession {
             if(player==null||before==null||!Boolean.FALSE.equals(isPlaying(owner)))return null;
             Position after=position(owner,eventId);
             if(after==null)return null;
-            return new ResumeTicket(new WeakReference<>(owner),new WeakReference<>(p),new WeakReference<>(player),eventId,after.currentMs(),after.durationMs(),SystemClock.elapsedRealtime());
+            var committed=playback.getCurrent();
+            if(committed==null||committed.getPlaying()||committed.getEngine().get()!=player||committed.getOwner().get()!=owner||!eventId.equals(committed.getVideoId()))return null;
+            return new ResumeTicket(new WeakReference<>(owner),new WeakReference<>(p),new WeakReference<>(player),eventId,after.currentMs(),after.durationMs(),SystemClock.elapsedRealtime(),committed.getGeneration());
         }catch(ReflectiveOperationException|RuntimeException|LinkageError e){if(backgroundFuse.failure())HookDiagnostics.log(hookModule,Log.WARN,"YDouyin","后台暂停连续失败，进程内停用",e);}
         return null;
     }
@@ -211,7 +225,12 @@ final class PlaybackSession {
             if(!ResumeGuard.matches(ticket.id(),a.id(),ticket.position(),a.position().currentMs(),ticket.duration(),a.position().durationMs(),SystemClock.elapsedRealtime()-ticket.created()))return;
             if(!Boolean.TRUE.equals(a.player().getClass().getMethod("isPrepared").invoke(a.player())))return;
             Method resume=a.player().getClass().getMethod("resumePlay");if(resume.getReturnType()!=void.class)return;
-            resume.invoke(a.player());backgroundFuse.success();HookDiagnostics.record(Log.INFO,"同一作品前台恢复请求已发送");
+            var committed=playback.getCurrent();
+            if(committed==null||committed.getPlaying()||committed.getGeneration()!=ticket.sessionGeneration()||committed.getEngine().get()!=a.player()||committed.getOwner().get()!=owner)return;
+            var attempt=resumeCommands.reserve(ticket);if(attempt==null)return;
+            try{
+                resume.invoke(a.player());backgroundFuse.success();HookDiagnostics.record(Log.INFO,"同一作品前台恢复请求已发送");
+            }finally{resumeCommands.completeAttempt(attempt);}
         }catch(ReflectiveOperationException|RuntimeException|LinkageError e){if(backgroundFuse.failure())HookDiagnostics.log(hookModule,Log.WARN,"YDouyin","前台续播连续失败，进程内停用",e);}
     }
     record RenderTarget(android.widget.FrameLayout container,int width,int height,String id) {}
@@ -226,12 +245,28 @@ final class PlaybackSession {
         if(w<16||h<16||w>16384||h>16384)return null;
         return new RenderTarget(frame,w,h,i.id());
     }
+    /** The shared state machine commits only after a positive native state observation.
+     * A panel event alone is never confirmation of playing. */
+    private static void observePlayback(Activity owner,Object player,String id)throws ReflectiveOperationException {
+        Object state=player.getClass().getMethod("isPlaying").invoke(player);
+        if(!(state instanceof Boolean playing))return;
+        var old=playback.getCurrent();
+        if(playing) {
+            if(old==null||old.getEngine().get()!=player||old.getOwner().get()!=owner||!id.equals(old.getVideoId())||!old.getPlaying()) {
+                var request=playback.request(player,owner,id);playback.confirm(request,id);
+            }
+        }else if(old!=null&&old.getEngine().get()==player&&old.getOwner().get()==owner&&id.equals(old.getVideoId()))playback.end(player,false);
+    }
     /** Null means that ownership/state cannot be established, not paused. */
     static Boolean isPlaying(Activity owner) {
         try {
             Identity i=identity(owner,null);if(i==null)return null;
             Object playing=i.player().getClass().getMethod("isPlaying").invoke(i.player());
-            return playing instanceof Boolean b?b:null;
+            if(playing instanceof Boolean b){
+                observePlayback(i.owner(),i.player(),i.id());
+                return b;
+            }
+            return null;
         }catch(ReflectiveOperationException|RuntimeException|LinkageError e){return null;}
     }
     static String actualQuality(Activity owner,String expected){
