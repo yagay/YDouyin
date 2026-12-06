@@ -290,6 +290,106 @@
       "uses(",
       "active(",
       "releaseFailures("
+    ],
+    "com.yagay.xhongguo.hooks.NativeObserverPipeline": [
+      "invokeResult("
+    ],
+    "com.yagay.xhongguo.hooks.ClassMemberIndex": [
+      "declaredMethods(",
+      "fields("
+    ],
+    "com.yagay.xhongguo.hooks.TypedFieldPath": [
+      "unique(",
+      "parent("
+    ],
+    "com.yagay.xhongguo.hooks.WeakNativeRegistry": [
+      "touch(",
+      "snapshot("
+    ],
+    "com.yagay.xhongguo.hooks.OwnedPropertyLedger": [
+      "claim(",
+      "release(",
+      "baseline("
+    ],
+    "com.yagay.xhongguo.hooks.VisibilityLedger": [
+      "claim(",
+      "release(",
+      "hostRequested("
+    ],
+    "com.yagay.xhongguo.hooks.VisibilityRestoreQueue": [
+      "begin(",
+      "cancel("
+    ],
+    "com.yagay.xhongguo.hooks.WeakOwnerIndex": [
+      "add(",
+      "remove("
+    ],
+    "com.yagay.xhongguo.hooks.ActivityLifecycleCore": [
+      "resume(",
+      "valid(",
+      "destroy("
+    ],
+    "com.yagay.xhongguo.hooks.LifecyclePortRouter": [
+      "dispatch("
+    ],
+    "com.yagay.xhongguo.hooks.PlaybackEventRouter": [
+      "dispatch("
+    ],
+    "com.yagay.xhongguo.hooks.PlaybackStateCore": [
+      "request(",
+      "confirm(",
+      "transfer(",
+      "end("
+    ],
+    "com.yagay.xhongguo.hooks.NativeHolderStateCore": [
+      "begin(",
+      "finish("
+    ],
+    "com.yagay.xhongguo.hooks.NativeFocusOwnershipCore": [
+      "granted(",
+      "abandon(",
+      "valid("
+    ],
+    "com.yagay.xhongguo.hooks.RecoveryCommandReservation": [
+      "reserve(",
+      "completeAttempt("
+    ],
+    "com.yagay.xhongguo.hooks.OrderedPortExecution": [
+      "dispatch("
+    ],
+    "com.yagay.xhongguo.hooks.ConfirmedVideoIdentity": [
+      "generation(",
+      "matches("
+    ],
+    "com.yagay.xhongguo.hooks.PublicationRevision": [
+      "offer(",
+      "complete(",
+      "invalidate("
+    ],
+    "com.yagay.xhongguo.hooks.ObservedMetadataCache": [
+      "recordVideo(",
+      "recordDetail("
+    ],
+    "com.yagay.xhongguo.hooks.QualityCorrectionBudget": [
+      "next(",
+      "waitMs("
+    ],
+    "com.yagay.xhongguo.hooks.SettingsExecutionCore": [
+      "apply(",
+      "hasPending("
+    ],
+    "com.yagay.xhongguo.hooks.OptionalWorkLoop": [
+      "submit(",
+      "drain("
+    ],
+    "com.yagay.xhongguo.hooks.PresentationEpoch": [
+      "next(",
+      "valid("
+    ],
+    "com.yagay.xhongguo.hooks.EpochTaskGroup": [
+      "cancel(",
+      "replace(",
+      "postDelayed("
     ]
   }
 }
