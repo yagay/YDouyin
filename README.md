@@ -76,7 +76,7 @@
 
 ## 构建
 
-安装 JDK 17 或更新版本及 Android SDK 37，然后运行 `./gradlew :app:assembleDebug`。依赖来自 Maven Central。源码 Gradle 工程声明 compileSdk 37。随附测试 APK 用当前可用的 Android 36 工具链和 libxposed 102.0.0 AAR 编译打包，APK manifest 的 targetSdk 为 37。
+安装 JDK 17 及 Android SDK 37，先运行 `python3 tools/checkout_independent_common.py` 获取锁定的公开 YCommon，再运行 `bash gradlew :app:assembleDebug`。CI 自动获取依赖；需要回退内置公共源码时加 `-PuseIndependentCommon=false`。依赖来自 Maven Central。源码 Gradle 工程声明 compileSdk 37。随附测试 APK 用当前可用的 Android 36 工具链和 libxposed 102.0.0 AAR 编译打包，APK manifest 的 targetSdk 为 37。
 
 ## 参考
 

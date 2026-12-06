@@ -4,7 +4,7 @@ plugins {
 
 def lameDir = providers.gradleProperty("ydLameDir").orNull
 def useCommonAar = providers.gradleProperty('useCommonAar').map { it.toBoolean() }.getOrElse(false)
-def useIndependentCommon = providers.gradleProperty('useIndependentCommon').map { it.toBoolean() }.getOrElse(false)
+def useIndependentCommon = providers.gradleProperty('useIndependentCommon').map { it.toBoolean() }.getOrElse(true)
 def commonRoot = useIndependentCommon ? rootProject.file('common-independent') : rootProject.projectDir
 if (useIndependentCommon || useCommonAar) {
     def verify = providers.exec {

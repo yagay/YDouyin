@@ -27,3 +27,6 @@ YCommon is now public. No cross-repository PAT or `YCOMMON_READ_TOKEN` is requir
 
 ## Consumer resource namespace compatibility
 App-owned `yd_nav_*` drawable aliases reference the shared icons in both source and AAR builds. The app no longer assumes that non-transitive R exposes AAR-owned drawable identifiers. Both consumer workflows validate changes to app sources as well as library integration.
+
+## Default source dependency (current)
+The independently pinned public YCommon is now the default app source dependency. Run `python3 tools/checkout_independent_common.py` once in a fresh checkout, then `bash gradlew :app:assembleDebug`. CI fetches the exact locked revision automatically. The setup script never overwrites an existing checkout. For a dependency update, explicitly fetch and check out the new locked revision in a clean common-independent directory. `-PuseIndependentCommon=false` selects the preserved embedded source, including the old AAR consumer check. `-PuseCommonAar=true` selects independent AARs after their build/manifest verification. No automatic fallback on mismatch. Earlier private-token and opt-in descriptions above are historical.

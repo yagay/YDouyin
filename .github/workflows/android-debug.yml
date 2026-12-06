@@ -11,6 +11,15 @@ jobs:
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
+      - name: Read pinned YCommon revision
+        id: pin
+        run: python3 -c 'import json; print("commit="+json.load(open("common-independent.lock.json"))["commit"])' >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: yagay/YCommon
+          ref: ${{ steps.pin.outputs.commit }}
+          path: common-independent
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -30,6 +39,8 @@ jobs:
           "$SDKMANAGER" 'platforms;android-37.0' 'build-tools;36.0.0'
       - name: Regression checks
         run: |
+          python3 tools/verify_independent_common.py
+          sh common-independent/tests/run-common-tests.sh
           sh tests/run-jvm-tests.sh
           python3 tests/check-migration.py
           python3 tests/check-media-journal.py

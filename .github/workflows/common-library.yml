@@ -39,7 +39,7 @@ jobs:
       - name: Record exact local AAR provenance
         run: python3 common-build/aar_manifest.py write
       - name: Build consumer using AARs only
-        run: bash gradlew -PuseCommonAar=true :app:testDebugUnitTest :app:assembleDebug --stacktrace
+        run: bash gradlew -PuseIndependentCommon=false -PuseCommonAar=true :app:testDebugUnitTest :app:assembleDebug --stacktrace
       - name: Verify packaged startup classes
         run: python3 tests/check-apk-startup.py app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v4
