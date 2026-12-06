@@ -47,7 +47,7 @@ final class HookRegistry {
         // The template is never used as an installed guard; each generation owns a fresh fuse.
         spec.disable();
         return CORE.install(key,(failed,retrying)->{
-            Executable selected=retrying?resolver.resolve():target;
+            Executable selected=retrying?com.yagay.hook.VerifiedRepairTarget.replacement(target,resolver.resolve()):target;
             if(selected==null){HookDiagnostics.record(5,"HOOK error "+spec.name+" NoSuchMethodException");throw new NoSuchMethodException("no verified replacement");}
             if(retrying)HookDiagnostics.record(4,"repair strategy="+mode+" feature="+spec.name);
             var guard=spec.fresh(failed);
@@ -58,9 +58,7 @@ final class HookRegistry {
         },repair);
     }
     private static Executable verify(Executable target)throws ReflectiveOperationException{
-        Executable found=target instanceof java.lang.reflect.Method m?m.getDeclaringClass().getDeclaredMethod(m.getName(),m.getParameterTypes()):target.getDeclaringClass().getDeclaredConstructor(target.getParameterTypes());
-        if(!found.equals(target))throw new NoSuchMethodException("signature changed");
-        return found;
+        return com.yagay.hook.VerifiedRepairTarget.exact(target);
     }
     static void scan(Runnable task){if(HostResources.active())try{WORKER.execute(()->{if(HostResources.active())task.run();});}catch(java.util.concurrent.RejectedExecutionException e){if(HostResources.active())HookDiagnostics.record(5,"扫描任务拒绝");}}
     static boolean close(){boolean result=CORE.close();WORKER.shutdownNow();return result;}
