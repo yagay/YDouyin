@@ -106,6 +106,19 @@ public final class CommonLayerTest {
         projection.commit(engine,null,1L);assertTrue(projection.playing());
         projection.commit(engine,"b",2L);assertFalse(projection.playing());
     }
+    @Test public void commonPlaybackSampleAndAudioAuthority(){
+        assertTrue(com.yagay.hook.PlaybackSample.exact(0,1));
+        assertFalse(com.yagay.hook.PlaybackSample.exact(101,100));
+        assertEquals(1000L,com.yagay.hook.PlaybackSample.displayPosition(1100,1000));
+        assertEquals(-1L,com.yagay.hook.PlaybackSample.displayPosition(7000,1000));
+        assertFalse(com.yagay.hook.PlaybackSample.speedValid(Float.NaN));
+        var authority=new com.yagay.xhongguo.hooks.AudioResumeAuthority<String>((a,b)->a.equals(b));
+        authority.rememberExternal("same");
+        var first=authority.grant();assertNotNull(first);assertTrue(authority.owns(first));
+        authority.clearAll();assertNull(authority.grant());assertFalse(authority.owns(first));
+        authority.rememberExternal("next");var external=authority.grant();assertNotNull(external);
+        authority.finish(external,true);assertNull(authority.grant());
+    }
     @Test public void evidence(){
         var ledger=new EvidenceLedger<EvidenceStage>(1);
         ledger.record("r","f",EvidenceStage.TRIGGERED,"x\ny",2);

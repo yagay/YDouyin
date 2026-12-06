@@ -285,7 +285,7 @@ final class PlaybackSession {
         Object pos=getPosition.invoke(player),dur=getDuration.invoke(player);
         if(!(pos instanceof Number n)||!(dur instanceof Number d))return null;
         long ms=n.longValue(), total=d.longValue();
-        if(ms<0||total<=0||ms>total||total>86_400_000)return null;
+        if(!com.yagay.hook.PlaybackSample.exact(ms,total))return null;
         return new Position(ms,total);
     }
 }
