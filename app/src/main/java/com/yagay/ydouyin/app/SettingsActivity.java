@@ -146,7 +146,7 @@ public class SettingsActivity extends Activity {
     void appearance(LinearLayout p,UiTheme t){
         note(p,t,"模块外观（仅模块界面）");t.action(p,"主题 · "+new String[]{"跟随系统","浅色","深色","纯黑"}[Math.max(0,Math.min(3,local.getInt("ui_theme",0)))],()->appearanceChoice("主题","ui_theme",new String[]{"跟随系统","浅色","深色","纯黑"}));
         t.action(p,"密度 · "+(t.compact?"紧凑":"标准"),()->appearanceChoice("界面密度","ui_density",new String[]{"标准","紧凑"}));
-        t.action(p,"主题颜色",()->appearanceChoice("主题颜色","ui_color",new String[]{"琥珀金","系统动态取色","青松绿","雾霾蓝","莫兰迪紫","珊瑚红","石墨灰","自定义颜色"}));
+        t.action(p,"主题颜色 · "+com.yagay.xhongguo.ui.UiPalette.INSTANCE.choice(t.shared.getPaletteId()).getName(),this::choosePalette);
         t.action(p,"长按设置面板高度 · "+panelHeight()+"%",this::panelHeightDialog);
     }
     private void migratePalette(){
@@ -167,10 +167,20 @@ public class SettingsActivity extends Activity {
             local.edit().putInt(key,n).apply();showTab(tab);return kotlin.Unit.INSTANCE;
         });
     }
+    private void choosePalette(){
+        var current=theme().shared;
+        com.yagay.xhongguo.ui.CommonPaletteEditor.choose(current,"主题颜色",current.getPaletteId(),id->{
+            if(id==com.yagay.xhongguo.ui.UiPalette.CUSTOM)customColor();
+            else{local.edit().putInt("ui_color",id).apply();showTab(tab);}
+            return kotlin.Unit.INSTANCE;
+        });
+    }
     private void customColor(){
-        var edit=new EditText(theme().dialogContext());edit.setSingleLine(true);edit.setText(String.format(Locale.ROOT,"#%06X",local.getInt("ui_custom_rgb",0xff287c68)&0xffffff));
-        var d=theme().dialog().setTitle("自定义 HEX 颜色").setView(edit).setNegativeButton("取消",null).setPositiveButton("应用",null).create();
-        d.setOnShowListener(v->d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(w->{String s=edit.getText().toString().trim();if(!s.matches("#[0-9a-fA-F]{6}")){edit.setError("请输入 #RRGGBB");return;}local.edit().putInt("ui_color",7).putInt("ui_custom_rgb",android.graphics.Color.parseColor(s)).apply();d.dismiss();showTab(tab);}));d.show();
+        var current=theme().shared;
+        com.yagay.xhongguo.ui.CommonPaletteEditor.custom(current,current.getCustomRgb(),(rgb,done)->{
+            local.edit().putInt("ui_color",com.yagay.xhongguo.ui.UiPalette.CUSTOM).putInt("ui_custom_rgb",rgb).apply();
+            done.run();showTab(tab);return kotlin.Unit.INSTANCE;
+        });
     }
     private void safeConnect(){
         if(!ready)return;

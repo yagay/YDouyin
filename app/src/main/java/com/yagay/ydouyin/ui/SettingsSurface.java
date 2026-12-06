@@ -114,7 +114,7 @@ final class SettingsSurface {
     }
     private void explain(SettingsCatalog.Item item){
         String detail=item.hint().isBlank()?SettingsCatalog.groupInfo(item.group()).summary():item.hint();
-        t.dialog().setTitle(item.title()).setMessage(detail+"\n\n配置状态不代表宿主实际生效。").setPositiveButton("关闭",null).show();
+        com.yagay.xhongguo.ui.CommonSettingsExplanation.show(t.shared,item.title(),detail+"\n\n配置状态不代表宿主实际生效。");
     }
     private void motion(com.yagay.xhongguo.ui.UiMotion.Route route){if(content!=null)com.yagay.xhongguo.ui.UiMotion.INSTANCE.enter(content,route);}
     void render(){
@@ -263,7 +263,8 @@ final class SettingsSurface {
     private boolean allowed(SettingsCatalog.Item i){return owner.prefs()!=null&&!busy&&dependencyReady(i);}
     private void updateRows(){rowBindings.refresh(content);}
     private void addItem(LinearLayout card,SettingsCatalog.Item item,boolean showCategory){
-        if(card.getChildCount()>0)t.divider(card);
+        boolean master=SettingsCatalog.master(item);
+        var wrapper=new com.yagay.xhongguo.ui.CommonRowContainer(t.shared,card,master,master);
         var frame=new com.yagay.xhongguo.ui.CommonSettingsRow(t.shared,item.title()+(favorites().contains(item.key())?"  ★":""),SettingsCatalog.master(item),!SettingsCatalog.master(item),page!=null&&!searching&&item.parent()!=null);
         var row=frame.getRow();row.setTag(item.key());
         boolean flag=item.kind()==SettingsCatalog.Kind.FLAG;
@@ -278,8 +279,9 @@ final class SettingsSurface {
         }else row.setOnClickListener(v->{if(allowed(item))edit(item,SettingsStore.read(owner.prefs(),item));});
         if(!item.hint().isBlank()||item.title().contains("实验")||item.title().contains("候选"))frame.infoButton(item.title()+"的说明",()->{explain(item);return kotlin.Unit.INSTANCE;});
         row.setOnLongClickListener(v->{itemActions(item);return true;});
-        card.addView(row);
+        wrapper.attach(row);
         Runnable bind=()->{
+            wrapper.visibility(true,previous->Boolean.TRUE.equals(previous.getTag()));
             var details=new ArrayList<String>();
             if(showCategory)details.add(item.page().title+" · "+item.group());
             details.add(item.hint());
