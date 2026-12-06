@@ -8,6 +8,7 @@ on:
       - 'tools/verify_independent_common.py'
       - '.github/workflows/independent-common.yml'
       - 'app/build.gradle'
+      - 'app/src/**'
 permissions:
   contents: read
 jobs:

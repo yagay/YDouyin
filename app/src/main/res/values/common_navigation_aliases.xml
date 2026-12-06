@@ -1,0 +1,6 @@
+<resources>
+    <item type="drawable" name="yd_nav_home">@drawable/ic_nav_home</item>
+    <item type="drawable" name="yd_nav_features">@drawable/ic_nav_features</item>
+    <item type="drawable" name="yd_nav_status">@drawable/ic_nav_status</item>
+    <item type="drawable" name="yd_nav_tools">@drawable/ic_nav_tools</item>
+</resources>

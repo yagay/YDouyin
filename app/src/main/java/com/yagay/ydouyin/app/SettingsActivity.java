@@ -58,7 +58,7 @@ public class SettingsActivity extends Activity {
         body=new FrameLayout(this);shell.addView(body,new LinearLayout.LayoutParams(-1,0,1));
         if(!panelMode()){
             navigation=com.yagay.xhongguo.ui.SharedNavigation.create(this,t.shared,NAV_IDS,
-                new int[]{R.drawable.ic_nav_home,R.drawable.ic_nav_features,R.drawable.ic_nav_status,R.drawable.ic_nav_tools},
+                new int[]{R.drawable.yd_nav_home,R.drawable.yd_nav_features,R.drawable.yd_nav_status,R.drawable.yd_nav_tools},
                 index->{if(tab!=index)showTab(index);return kotlin.Unit.INSTANCE;});
             shell.addView(navigation,new LinearLayout.LayoutParams(-1,-2));
         }

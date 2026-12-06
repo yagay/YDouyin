@@ -24,3 +24,6 @@ Use `git clone https://github.com/yagay/YCommon.git common-independent` and chec
 
 ## Public YCommon repository
 YCommon is now public. No cross-repository PAT or `YCOMMON_READ_TOKEN` is required. Independent consumer CI uses the default read-only GitHub Actions token, checks out the exact locked commit, and automatically runs on dependency/integration changes. Existing build defaults and rollback modes remain unchanged.
+
+## Consumer resource namespace compatibility
+App-owned `yd_nav_*` drawable aliases reference the shared icons in both source and AAR builds. The app no longer assumes that non-transitive R exposes AAR-owned drawable identifiers. Both consumer workflows validate changes to app sources as well as library integration.

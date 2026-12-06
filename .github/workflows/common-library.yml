@@ -8,6 +8,8 @@ on:
       - 'common-hook/**'
       - 'common-build/**'
       - 'common-version.json'
+      - 'app/build.gradle'
+      - 'app/src/**'
       - '.github/workflows/common-library.yml'
 permissions:
   contents: read
