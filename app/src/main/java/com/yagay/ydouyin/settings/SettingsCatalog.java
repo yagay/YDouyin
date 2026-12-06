@@ -16,6 +16,49 @@ final class SettingsCatalog {
     }
     enum Kind { FLAG, CHOICE, FIELD }
     record Item(String key,String title,String hint,Page page,String group,Kind kind,String parent){}
+    record GroupInfo(String summary,String icon){}
+    static GroupInfo groupInfo(String group){return switch(group){
+        case "画质与倍速"->new GroupInfo("播放画质候选、默认倍速与继承","play");
+        case "播放控制"->new GroupInfo("跳过片头、自动暂停与切换","play");
+        case "手势操作"->new GroupInfo("双击、长按与分区手势","tune");
+        case "观看时间"->new GroupInfo("定时退出、累计观看时间","status");
+        case "前后台切换"->new GroupInfo("后台暂停与前台恢复","audio");
+        case "视频与进度"->new GroupInfo("视频比例、刷新率、播放时间与系统栏","display");
+        case "弹幕与清屏"->new GroupInfo("清屏保留弹幕、彩虹弹幕","grid");
+        case "播放器控件"->new GroupInfo("右侧图标与可见度","panel-right");
+        case "首页导航"->new GroupInfo("顶部及底部导航清理","panel-bottom");
+        case "菜单与消息角标"->new GroupInfo("原生菜单、通知角标、分享链接","grid");
+        case "推荐流"->new GroupInfo("广告、直播、图文与重复内容","scan");
+        case "作者与内容条件"->new GroupInfo("作者、关键词、点赞数与时长","scan");
+        case "开屏与推广"->new GroupInfo("开屏广告及推广弹窗","eye-off");
+        case "保存与下载"->new GroupInfo("下载画质、命名与媒体保存","file");
+        case "观看历史与缓存"->new GroupInfo("本地观看记录及离线缓存","layers");
+        case "模块状态"->new GroupInfo("模块总开关与启动状态","status");
+        case "长按菜单入口"->new GroupInfo("模块设置、播放工具与媒体功能","tune");
+        case "诊断"->new GroupInfo("运行记录与过滤统计","info");
+        default->throw new IllegalArgumentException("Unknown settings group "+group);
+    };}
+    static boolean master(Item item){return item.key().equals("moduleEnabled")||all().stream().anyMatch(i->item.key().equals(i.parent()));}
+    /** Only independent cleanup flags are eligible. No controls with numeric modes or global masters. */
+    static boolean bulk(Item i){
+        if(i.kind()!=Kind.FLAG||master(i)||i.key().equals("filterWatched")||i.key().equals("allowEmpty")||i.key().equals("cleanShareLink"))return false;
+        return switch(i.group()){
+            case "首页导航","开屏与推广","长按菜单入口"->true;
+            case "推荐流"->"enabled".equals(i.parent());
+            case "菜单与消息角标"->Arrays.asList(SettingsMetadata.MENU_KEYS).contains(i.key());
+            default->false;
+        };
+    }
+    static String subsection(Item i){
+        String k=i.key();
+        return switch(i.group()){
+            case "手势操作"->k.startsWith("double")||k.equals("zonedGestures")?"双击操作":k.startsWith("long")||k.equals("zonedLongPress")?"长按操作":"全屏手势";
+            case "首页导航"->topNavigation(k)?"顶部导航":"底部导航";
+            case "菜单与消息角标"->Arrays.asList(SettingsMetadata.MENU_KEYS).contains(k)?"原生长按菜单":"消息与分享";
+            default->"";
+        };
+    }
+    private static boolean topNavigation(String key){if(key.equals("alphaTopTab"))return true;for(var o:HomeTabRules.TOP)if(o.key().equals(key))return true;return false;}
     private static final Map<String,Item> ITEMS=build();
     static Collection<Item> all(){return ITEMS.values();}
     static Item item(String key){return ITEMS.get(key);}

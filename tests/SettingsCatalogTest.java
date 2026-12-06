@@ -10,6 +10,8 @@ public final class SettingsCatalogTest {
         for(var item:SettingsCatalog.all()){
             check(all.add(item.key()),"unique "+item.key());
             check(!item.title().isBlank()&&!item.group().isBlank(),"label/group "+item.key());
+            var group=SettingsCatalog.groupInfo(item.group());check(!group.summary().isBlank()&&!group.icon().isBlank(),"group metadata "+item.key());
+            if(SettingsCatalog.bulk(item))check(item.kind()==SettingsCatalog.Kind.FLAG&&!SettingsCatalog.master(item),"safe bulk "+item.key());
             check(SettingsCatalog.page(item.page()).contains(item),"page membership "+item.key());
             if(item.parent()!=null){var parent=SettingsCatalog.item(item.parent());check(parent!=null&&parent.kind()==SettingsCatalog.Kind.FLAG&&!parent.key().equals(item.key()),"parent "+item.key());}
             switch(item.kind()){
