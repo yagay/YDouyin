@@ -20,6 +20,10 @@ final class PlaybackSession {
     private static WeakReference<Object> sessionPlayer=new WeakReference<>(null);
     private static final RuntimeCallbacks callbacks=new RuntimeCallbacks("PlaybackSession",PlaybackSession::release);
     private static final android.os.Handler main = callbacks.handler;
+    // Presentation only: these projections cannot authorize transport commands.
+    private static final com.yagay.xhongguo.hooks.MediaEngineProjection mediaIdentity=new com.yagay.xhongguo.hooks.MediaEngineProjection();
+    private static final com.yagay.xhongguo.hooks.MediaTimelineProjection mediaTimeline=new com.yagay.xhongguo.hooks.MediaTimelineProjection();
+    private static long mediaSampleAt=-1L;
     private static final SeekScale scale = new SeekScale();
     private static final HookFuse seekFuse = new HookFuse(3);
     private static long seekGeneration;
@@ -38,7 +42,7 @@ final class PlaybackSession {
     private static boolean policyQueued;
     private static void release(){
         var committed=playback.getCurrent();if(committed!=null&&committed.getEngine().get()!=null)playback.end(committed.getEngine().get(),true);
-        playback.cancel(playback.getPending());resumeCommands.cancel();
+        playback.cancel(playback.getPending());resumeCommands.cancel();clearMediaProjection();
         seekGeneration++;scale.reset();panel.clear();sessionPlayer.clear();eventId=null;policyPlayer.clear();policyId=null;
         loopId=null;loopA=loopB=loopDuration=-1;policyQueued=false;settings=null;seekMethod=null;backgroundPause=null;
     }
@@ -102,6 +106,7 @@ final class PlaybackSession {
                             Object old=previous.getEngine().get();if(old!=null)playback.end(old,true);
                             resumeCommands.cancel();
                         }
+                        if(sessionPlayer.get()!=player||panel.get()!=p||!id.equals(eventId))clearMediaProjection();
                         panel=new WeakReference<>(p);sessionPlayer=new WeakReference<>(player);eventId=id;
                         isPlaying(a);queuePolicy();
                     }
@@ -254,6 +259,32 @@ final class PlaybackSession {
                 var request=playback.request(player,owner,id);playback.confirm(request,id);
             }
         }else if(old!=null&&old.getEngine().get()==player&&old.getOwner().get()==owner&&id.equals(old.getVideoId()))playback.end(player,false);
+        var confirmed=playback.getCurrent();
+        if(confirmed==null||confirmed.getEngine().get()!=player||confirmed.getOwner().get()!=owner||!id.equals(confirmed.getVideoId())){
+            clearMediaProjection();return;
+        }
+        if(mediaIdentity.changed(player,id,confirmed.getGeneration())){
+            mediaTimeline.reset(true);mediaSampleAt=-1L;
+        }
+        mediaIdentity.commit(player,id,confirmed.getGeneration());
+        mediaIdentity.setPlaying(playing);
+    }
+    private static void clearMediaProjection(){
+        mediaIdentity.clear();mediaTimeline.reset(true);mediaSampleAt=-1L;
+    }
+    /** Report only a live, current, fresh sample; do not export the work ID or owner. */
+    static String mediaSummary(Activity owner){
+        if(Looper.myLooper()!=Looper.getMainLooper())return "\nPlayback projection: main-thread sample unavailable\n";
+        try{
+            Identity i=identity(owner,null);
+            var confirmed=playback.getCurrent();
+            long age=SystemClock.elapsedRealtime()-mediaSampleAt;
+            if(i==null||confirmed==null||confirmed.getOwner().get()!=owner||mediaSampleAt<0||age<0||age>5000L||
+                mediaIdentity.changed(i.player(),i.id(),confirmed.getGeneration()))
+                return "\nPlayback projection: no recent verified sample\n";
+            return "\nPlayback projection: playing="+mediaIdentity.playing()+" positionMs="+mediaTimeline.getPosition()+
+                " durationMs="+mediaTimeline.getDuration()+" sampleAgeMs="+age+" (presentation only)\n";
+        }catch(ReflectiveOperationException|RuntimeException|LinkageError e){return "\nPlayback projection: unverified\n";}
     }
     /** Null means that ownership/state cannot be established, not paused. */
     static Boolean isPlaying(Activity owner) {
@@ -286,6 +317,10 @@ final class PlaybackSession {
         if(!(pos instanceof Number n)||!(dur instanceof Number d))return null;
         long ms=n.longValue(), total=d.longValue();
         if(!com.yagay.hook.PlaybackSample.exact(ms,total))return null;
+        if(Looper.myLooper()==Looper.getMainLooper()&&mediaIdentity.get()==player){
+            mediaTimeline.accept(total,ms,null,null);
+            mediaSampleAt=SystemClock.elapsedRealtime();
+        }
         return new Position(ms,total);
     }
 }

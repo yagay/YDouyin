@@ -22,7 +22,7 @@ final class HookDiagnostics {
     static String report(Activity a){
         String build="unknown";try{build=Long.toString(a.getPackageManager().getPackageInfo(Options.TARGET,0).getLongVersionCode());}catch(Exception ignored){}
         String events; synchronized(HookDiagnostics.class){events=String.join("\n",EVENTS);}
-        return "YDouyin host runtime diagnostics\nHost build="+build+"\nAndroid API="+Build.VERSION.SDK_INT+"\nProcess-local recent events (max "+MAX+")\n"+HookRegistry.summary()+GuardedHook.summary()+RuntimeGuard.summary()+QualityAudit.summary()+events+HostResources.summary()+HostDexSearch.summary()+HostEvents.summary()+MediaTasks.summary()+NativeObservations.summary()+DiagnosticFeedCounts.summary()+"\n"+DiagnosticEvents.snapshot();
+        return "YDouyin host runtime diagnostics\nHost build="+build+"\nAndroid API="+Build.VERSION.SDK_INT+"\nProcess-local recent events (max "+MAX+")\n"+HookRegistry.summary()+GuardedHook.summary()+RuntimeGuard.summary()+QualityAudit.summary()+PlaybackSession.mediaSummary(a)+events+HostResources.summary()+HostDexSearch.summary()+HostEvents.summary()+MediaTasks.summary()+NativeObservations.summary()+DiagnosticFeedCounts.summary()+"\n"+DiagnosticEvents.snapshot();
     }
     static void export(Activity a,android.content.SharedPreferences prefs){
         try{
