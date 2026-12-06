@@ -45,18 +45,12 @@ final class HostDexSearch implements AutoCloseable {
     }}
     java.lang.reflect.Method unique(FindMethod query,ClassLoader loader,java.util.function.Predicate<java.lang.reflect.Method> valid)throws ReflectiveOperationException{
         var matches=findMethod(query);
-        var evidence=com.yagay.hook.DiscoveryEvidence.outcome(false,true,matches.size(),matches.size()==1);
-        if(evidence!=com.yagay.hook.DiscoveryEvidence.Outcome.MATCHED){
-            HookDiagnostics.record(5,"DEX unique failed: "+evidence+" candidate count="+matches.size());
-            throw new NoSuchMethodException("candidate count="+matches.size());
-        }
         try {
-            var target=matches.get(0).getMethodInstance(loader);
-            if(!valid.test(target)){
-                HookDiagnostics.record(5,"DEX unique failed: DEFERRED signature mismatch");
-                throw new NoSuchMethodException("target signature mismatch");
-            }
+            var target=com.yagay.hook.VerifiedResolution.uniqueRaw(matches,candidate->candidate.getMethodInstance(loader),valid);
             target.setAccessible(true);return target;
+        }catch(com.yagay.hook.VerifiedResolution.Rejected rejected){
+            HookDiagnostics.record(5,"DEX unique failed: "+rejected.outcome()+" candidate count="+rejected.candidateCount());
+            throw rejected;
         }catch(ReflectiveOperationException|RuntimeException|LinkageError error){
             HookDiagnostics.record(5,"DEX validation failed: "+error.getClass().getSimpleName());throw error;
         }
