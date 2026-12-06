@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify an independently checked-out, explicitly pinned private YCommon."""
+"""Verify an independently checked-out, explicitly pinned public YCommon."""
 import json
 from pathlib import Path
 import subprocess
@@ -28,7 +28,7 @@ if len(set(args))!=len(args) or any(arg not in ("--aar","--mirror") for arg in a
 if "--mirror" in args:
     # Compare tracked runtime and build inputs, not documentation or generated artifacts.
     def shared_files(base):
-        names=subprocess.check_output(["git","-C",str(base),"ls-files","-z","--","common-ui/src","common-hook/src","common-build","common-version.json"]).decode("utf-8").split("\\0")
+        names=subprocess.check_output(["git","-C",str(base),"ls-files","-z","--","common-ui/src","common-hook/src","common-build","common-version.json"]).decode("utf-8").split(chr(0))
         return {name for name in names if name and not name.lower().endswith(".md")}
     local=shared_files(root)
     pinned=shared_files(upstream)
