@@ -18,3 +18,6 @@ reproducible consumers; version metadata is supplementary.
 
 ## Optional AAR consumer (0.1.1)
 Build both libraries from the same checkout, run `python3 common-build/aar_manifest.py write`, then `bash gradlew -PuseCommonAar=true :app:testDebugUnitTest :app:assembleDebug`. The manifest binds exact checkout commit and local AAR SHA-256 digests; it is not a cryptographic signature. Default remains source mode. The consumer CI compiles against the AARs and checks packaged startup classes.
+
+## Independent YCommon checkout
+Use `git clone https://github.com/yagay/YCommon.git common-independent` and check out the exact commit in `common-independent.lock.json`. `-PuseIndependentCommon=true` selects the verified independent source; combine with `-PuseCommonAar=true` after building its AARs and manifest. Existing defaults remain unchanged. The manual Independent YCommon consumer workflow needs repository secret `YCOMMON_READ_TOKEN` with read-only YCommon Contents access.
