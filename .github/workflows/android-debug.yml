@@ -39,7 +39,7 @@ jobs:
           "$SDKMANAGER" 'platforms;android-37.0' 'build-tools;36.0.0'
       - name: Regression checks
         run: |
-          python3 tools/verify_independent_common.py
+          python3 tools/verify_independent_common.py --mirror
           sh common-independent/tests/run-common-tests.sh
           sh tests/run-jvm-tests.sh
           python3 tests/check-migration.py

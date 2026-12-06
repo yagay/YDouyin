@@ -1,0 +1,7 @@
+# Public core consolidation and acceptance (phases 35–36)
+
+35: KeyedLeasePool owns lazy DEX scan leases, serialized bridge use, last-owner release, failed acquisition rollback and release failure counters. Cache-only lookup creates no native bridge. YDouyin owns APK inspection, split enumeration, DexKit bridge creation, candidate materialization and matcher predicates.
+
+36: Independent source and AAR CI verify the tracked common runtime/build mirror against the exact pinned YCommon checkout, excluding documentation. Local source/AAR paths are retained for reproducibility and fallback; no unverified removal. Both consumers build the same common code. The build checks are not real-device acceptance.
+
+Public-core migration boundaries: YCommon owns reusable generic registration/dispatch, failure isolation, callback lifetime, evidence, verified resolution, resource lifecycle, scheduling, reflection identity, scan pool and common UI components. YDouyin retains native Chain adaptation, official app contracts, Android activity and preference APIs, playback/gesture policies, DEX matchers, feature-specific multi-method orchestration and persistent host cache. Xhongguo stays pinned to its previous version. No claims of universal official-APK support or full hot reload. Current feature-level effects and real-device acceptance are outstanding; see host diagnostics and actual reproductions. Avoid further extracting host-only behavior merely to increase migration stage counts.

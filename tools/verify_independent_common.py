@@ -22,8 +22,22 @@ for key in ("version","apiMajor","sourceLayout"):
         raise SystemExit("Independent YCommon version mismatch: "+key)
 if git("status","--porcelain","--untracked-files=all","--","common-ui/src","common-hook/src","common-build","common-version.json"):
     raise SystemExit("Independent YCommon has local source/build definition changes")
-if sys.argv[1:]==["--aar"]:
-    subprocess.check_call(["python3",str(upstream/"common-build/aar_manifest.py"),"verify"])
-elif sys.argv[1:]:
-    raise SystemExit("Unknown verification option")
+args=sys.argv[1:]
+if len(set(args))!=len(args) or any(arg not in ("--aar","--mirror") for arg in args):
+    raise SystemExit("Unknown or duplicate verification option")
+if "--mirror" in args:
+    # Compare tracked runtime and build inputs, not documentation or generated artifacts.
+    def shared_files(base):
+        names=subprocess.check_output(["git","-C",str(base),"ls-files","-z","--","common-ui/src","common-hook/src","common-build","common-version.json"]).decode("utf-8").split("\\0")
+        return {name for name in names if name and not name.lower().endswith(".md")}
+    local=shared_files(root)
+    pinned=shared_files(upstream)
+    if local!=pinned:
+        raise SystemExit("Common mirror file set differs: "+", ".join(sorted(local^pinned)))
+    mismatched=[name for name in sorted(local) if (root/name).read_bytes()!=(upstream/name).read_bytes()]
+    if mismatched:
+        raise SystemExit("Common mirror contents differ: "+", ".join(mismatched))
+    print("Verified common source/build mirror: "+str(len(local))+" files")
+if "--aar" in args:
+    subprocess.check_call([sys.executable,str(upstream/"common-build/aar_manifest.py"),"verify"])
 print("Verified independent YCommon "+lock["version"]+" "+lock["commit"])
