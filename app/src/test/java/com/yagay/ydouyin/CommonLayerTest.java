@@ -92,7 +92,7 @@ public final class CommonLayerTest {
         CommonUpdateTransport.copyExact(new java.io.ByteArrayInputStream(new byte[]{1,2,3}),out,3,()->false,pct->kotlin.Unit.INSTANCE);
         assertArrayEquals(new byte[]{1,2,3},out.toByteArray());
         try{CommonUpdateTransport.copyExact(new java.io.ByteArrayInputStream(new byte[]{1}),out,2,()->false,pct->kotlin.Unit.INSTANCE);fail();}
-        catch(java.io.IOException expected){}
+        catch(Exception expected){assertTrue(expected instanceof java.io.IOException);}
     }
     @Test public void evidence(){
         var ledger=new EvidenceLedger<EvidenceStage>(1);
