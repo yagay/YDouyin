@@ -181,7 +181,10 @@ public class SettingsActivity extends Activity {
             connectionSummary="等待 LSPosed API 102，请启用模块及抖音作用域";
             String failure=((YDouyinApp)getApplication()).bridgeFailure();if(failure!=null)connectionSummary+="\n"+failure;
             if(preferences!=null)try{connectionSummary=service.frameworkName()+" · API "+service.apiVersion()+(service.hasScope(Options.TARGET)?" · 抖音作用域已启用":" · 请勾选抖音作用域");}catch(RuntimeException|LinkageError e){connectionSummary="远程设置已连接";}
-            showTab(tab);
+            // The feature surface already exists. Update bindings instead of replacing
+            // its toolbar, search field and scroll tree on every service notification.
+            if(tab==1&&surface!=null)surface.connectionChanged();
+            else showTab(tab);
         }catch(RuntimeException|LinkageError failure){startupFailure(failure);}
     }
     private void startupFailure(Throwable failure){ready=false;preferences=null;((YDouyinApp)getApplication()).removeObserver(serviceObserver);String report=StartupDiagnostics.describe("SettingsActivity",failure);DiagnosticEvents.record("APP settings UI failure "+failure.getClass().getSimpleName());var s=new ScrollView(this);var p=new LinearLayout(this);p.setOrientation(LinearLayout.VERTICAL);var title=new TextView(this);title.setText("YDouyin 设置启动失败\n"+report);title.setTextIsSelectable(true);p.addView(title);var b=new Button(this);b.setText("分享启动诊断");b.setOnClickListener(v->share(report));p.addView(b);var retry=new Button(this);retry.setText("重试");retry.setOnClickListener(v->recreate());p.addView(retry);s.addView(p);setContentView(s);}

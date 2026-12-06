@@ -20,6 +20,8 @@ final class SettingsSurface {
     private LinearLayout content;
     private UiTheme t;
     private boolean busy;
+    private View connectionNotice;
+    private long renderRevision;
     private final com.yagay.common.BindingRefresh bindingRefresh=new com.yagay.common.BindingRefresh();
     private final Map<View,Runnable> rowBindings=new LinkedHashMap<>();
     private final SettingsExpansionRenderer expansion=new SettingsExpansionRenderer();
@@ -29,16 +31,33 @@ final class SettingsSurface {
     private String route(){return searching?"search":page==null?"root":page.name();}
     private void remember(){if(scroll!=null)position.setOffset(route(),scroll.getScrollY());}
     boolean back(){
-        if(isRoot())return false;remember();searching=false;query="";page=null;render();return true;
+        if(isRoot())return false;remember();rememberQuery();searching=false;query="";page=null;render();return true;
     }
     void refresh(){remember();render();}
     void open(SettingsCatalog.Page value,String key){
         remember();rememberQuery();searching=false;page=value;query="";
         if(key!=null){var item=SettingsCatalog.item(key);if(item!=null)position.setGroup(value.name(),item.group());}
         render();
-        if(key!=null&&scroll!=null){var target=content.findViewWithTag(key);if(target!=null)scroll.post(()->scroll.smoothScrollTo(0,relativeTop(target)));}
+        if(key!=null&&scroll!=null){
+            var target=content.findViewWithTag(key);
+            ScrollView targetScroll=scroll;LinearLayout targetContent=content;long revision=renderRevision;
+            if(target!=null)targetScroll.post(()->{
+                if(revision!=renderRevision||targetScroll!=scroll||targetContent!=content)return;
+                int top=relativeTop(target,targetContent);
+                if(top>=0)targetScroll.smoothScrollTo(0,top);
+            });
+        }
     }
-    private int relativeTop(View v){int y=0;while(v!=content&&v.getParent() instanceof View parent){y+=v.getTop();v=parent;}return y;}
+    private int relativeTop(View v,View root){
+        int y=0;
+        while(v!=root){if(!(v.getParent() instanceof View parent))return -1;y+=v.getTop();v=parent;}
+        return y;
+    }
+    void connectionChanged(){
+        if(connectionNotice==null||scroll==null)return;
+        connectionNotice.setVisibility(owner.prefs()==null?View.VISIBLE:View.GONE);
+        updateRows();
+    }
     private Set<String> favorites(){
         var f=new LinkedHashSet<String>();String stored=owner.local().getString("favorite_order","");
         for(String k:stored.split(","))if(SettingsCatalog.item(k)!=null)f.add(k);
@@ -84,6 +103,7 @@ final class SettingsSurface {
         t.dialog().setTitle(item.title()).setItems(new String[]{pinned?"取消收藏":"收藏并置顶","定位到功能分类"},(d,n)->{rememberQuery();if(n==0)favorite(item.key());else open(item.page(),item.key());}).show();
     }
     void render(){
+        long revision=++renderRevision;
         t=owner.theme();view.removeAllViews();view.setBackgroundColor(t.page);
         View action=null;
         if(!searching)action=t.components.iconButton("search","搜索",()->{remember();searching=true;render();return kotlin.Unit.INSTANCE;});
@@ -101,12 +121,14 @@ final class SettingsSurface {
             com.yagay.xhongguo.ui.CommonSearchField.observe(search,value->{query=value;fill();return kotlin.Unit.INSTANCE;});
         }
         var frame=com.yagay.xhongguo.ui.CommonSettingsPage.list(t.shared,6,24,true,false);scroll=frame.getScroll();content=frame.getContent();view.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));fill();
-        int offset=position.offset(route());ScrollView target=scroll;target.post(()->target.scrollTo(0,offset));
+        int offset=position.offset(route());ScrollView target=scroll;
+        target.post(()->{if(revision==renderRevision&&target==scroll)target.scrollTo(0,offset);});
         owner.surfaceNavigation(isRoot());
     }
     private void fill(){
         if(content==null)return;rowBindings.clear();expansion.clear();content.removeAllViews();
-        if(owner.prefs()==null)note(content,"未连接 LSPosed。可以浏览功能，连接后才能修改。");
+        connectionNotice=t.shared.sectionTitle("未连接 LSPosed。可以浏览功能，连接后才能修改。");
+        content.addView(connectionNotice);connectionNotice.setVisibility(owner.prefs()==null?View.VISIBLE:View.GONE);
         if(busy)note(content,"正在保存…");
         if(searching){
             if(query.isBlank()&&!history().isEmpty()){
