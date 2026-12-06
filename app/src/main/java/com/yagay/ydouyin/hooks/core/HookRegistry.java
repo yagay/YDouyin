@@ -64,5 +64,23 @@ final class HookRegistry {
     }
     static void scan(Runnable task){if(HostResources.active())try{WORKER.execute(()->{if(HostResources.active())task.run();});}catch(java.util.concurrent.RejectedExecutionException e){if(HostResources.active())HookDiagnostics.record(5,"扫描任务拒绝");}}
     static boolean close(){boolean result=CORE.close();WORKER.shutdownNow();return result;}
+    /** Capture registration state once per report; exact route matches only. */
+    static java.util.function.Function<String,String> observations(){
+        var routes=new java.util.HashMap<String,java.util.List<com.yagay.hook.HookRepairEngine.Snapshot>>();
+        for(var snapshot:CORE.snapshots()){
+            int separator=snapshot.key().indexOf(" / ");
+            if(separator>0)routes.computeIfAbsent(snapshot.key().substring(0,separator),k->new java.util.ArrayList<>()).add(snapshot);
+        }
+        return name->{
+            var result=new StringBuilder(GuardedHook.observation(name));
+            var matches=routes.get(name);
+            if(matches!=null&&!matches.isEmpty()){
+                var counts=new java.util.EnumMap<com.yagay.hook.HookRepairEngine.Phase,Integer>(com.yagay.hook.HookRepairEngine.Phase.class);
+                for(var snapshot:matches)counts.merge(snapshot.phase(),1,Integer::sum);
+                result.append(" | registry=").append(counts);
+            }
+            return result.toString();
+        };
+    }
     static String summary(){return CORE.summary()+(physical==null?"":physical.summary());}
 }

@@ -23,6 +23,7 @@ final class HookRegistryCore {
         @Override public void unhook(){delegate.unhook();}
         String status(){return delegate.status();}
     }
+    java.util.List<HookRepairEngine.Snapshot> snapshots(){return engine.snapshots();}
     boolean close(){return engine.close();}
     String summary(){return engine.summary();}
 }

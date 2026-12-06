@@ -22,6 +22,7 @@ final class RuntimeGuard {
             failures++;
             if(failures==1)HookDiagnostics.record(5,"HOOK error "+name+" "+error.getClass().getSimpleName());
             if(fuse.failure()) {
+                HookDiagnostics.record(5,"HOOK fuse "+name);
                 HookDiagnostics.record(5,"回调熔断: "+name+" ["+error.getClass().getSimpleName()+"]");
                 try { onOpen.run(); } catch(RuntimeException | LinkageError cleanup) {
                     HookDiagnostics.record(5,"回调恢复失败: "+name+" ["+cleanup.getClass().getSimpleName()+"]");

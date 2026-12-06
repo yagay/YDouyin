@@ -1,0 +1,5 @@
+# Hook runtime status (phase 26)
+
+Pinned YCommon 0.1.4 exposes structured logical registration phases and handle ownership. The host status page and feature catalog join exact route names with current guard counts and a single registration snapshot per report. Registration, callback invocation and effect evidence remain distinct. Repaired registration does not establish effect. A disabled or failed hook is not reported as healthy. Root buffered evidence is historical, not a live snapshot. Host-specific feature routes remain owned by YDouyin. Runtime callbacks report structured isolation events separately. Current registry and guard summaries appear before verbose diagnostic history to reduce export truncation risk. Initial failed installation is reported in historical events; successful explicit release removes the active ticket.
+
+Regression tests cover queued repair, successful re-registration, second failure, release failure, scheduler rejection, failed repair and guard isolation. No change to host resolution rules or user settings. Xhongguo remains pinned to its existing library version.

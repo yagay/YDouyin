@@ -38,7 +38,7 @@ final class DiagnosticFeatures {
     static String report(SharedPreferences prefs,Function<String,String> evidence){
         var out=new StringBuilder("YDouyin complete settings catalog\n");
         out.append("Configuration source: ").append(prefs==null?"unavailable (defaults only)":"remote preferences").append('\n');
-        out.append("Hook observations are shared entry evidence, not proof of individual feature effect. Text settings are redacted.\n");
+        out.append("Hook observations and repair phases are current-process entry evidence, not proof of individual feature effect. A repaired registration is not a verified effect. Text settings are redacted.\n");
         int count=0;
         for(var item:SettingsCatalog.all()){
             count++;

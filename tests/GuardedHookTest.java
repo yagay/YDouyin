@@ -30,6 +30,13 @@ public final class GuardedHookTest {
         var alternating=new AtomicInteger();var recovered=GuardedHook.wrap("recover",x->{if(alternating.incrementAndGet()%2==1)throw new IllegalStateException();return x.proceed();});for(int i=0;i<8;i++){c=new Chain();check("host".equals(recovered.intercept(c)));check(c.calls==1);}check(alternating.get()==8);
         check(GuardedHook.summary().contains("open=true"));check(GuardedHook.summary().contains("open=false"));
         var fresh=failBefore.fresh(()->{});c=new Chain();check("host".equals(fresh.intercept(c)));check(invoked.get()==4);fresh.disable();c=new Chain();check("host".equals(fresh.intercept(c)));check(invoked.get()==4);check(c.calls==1);
+        var isolated=GuardedHook.wrap("isolated-status",x->{throw new IllegalStateException();});
+        isolated.installed();
+        check(GuardedHook.observation("isolated-status").contains("尚未触发"));
+        for(int i=0;i<3;i++)isolated.intercept(new Chain());
+        check(GuardedHook.observation("isolated-status").contains("全部熔断"));
+        isolated.disable();
+        check(GuardedHook.observation("isolated-status").contains("未观察到已注册入口"));
         System.out.println(checks+" guarded hook checks passed (test API surface)");
     }
 }

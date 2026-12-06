@@ -68,7 +68,8 @@ final class GuardedHook {
         var assessment=com.yagay.hook.EvidenceAssessment.assess(0,0,installed,calls,0,0,failures,opened,0,0);
         String evidence=com.yagay.hook.EvidenceAssessment.describe(assessment);
         if(installed==0)return "未观察到已注册入口（可能未安装或已停用） | "+evidence;
-        return "注册="+installed+" 调用="+calls+" 异常="+failures+" 熔断="+opened+(calls==0?"（尚未触发）":"（已触发，效果待验证）")+" | "+evidence;
+        String live=opened==installed?"全部熔断，已隔离":opened>0?"部分熔断，效果待验证":calls==0?"已注册，尚未触发":"已触发，效果待验证";
+        return "注册="+installed+" 未熔断="+(installed-opened)+" 调用="+calls+" 异常="+failures+" 熔断="+opened+"（"+live+"） | "+evidence;
     }
     static String summary() {
         var out = new StringBuilder("\nInterceptor guards:\n");

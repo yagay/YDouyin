@@ -12,7 +12,7 @@ public final class HookRegistryCoreTest {
         HookRegistryCore.Factory factory=(failure,repair)->{check(live.get()==0);check(repair==(installs.get()>0));installs.incrementAndGet();live.incrementAndGet();opened.add(failure);return ()->{check(live.decrementAndGet()==0);removals.incrementAndGet();};};
         var ticket=registry.install("a",factory,true);check(installs.get()==1);check(live.get()==1);
         try{registry.install("a",factory,true);throw new AssertionError("duplicate");}catch(IllegalStateException expected){checks++;}
-        opened.get(0).run();opened.get(0).run();check(queue.size()==1);queue.remove().run();check(installs.get()==2);check(removals.get()==1);check(live.get()==1);
+        opened.get(0).run();opened.get(0).run();check(queue.size()==1);check(ticket.status().contains("phase=REPAIR_QUEUED"));queue.remove().run();check(ticket.status().contains("phase=REPAIRED_REGISTERED"));check(installs.get()==2);check(removals.get()==1);check(live.get()==1);
         opened.get(0).run();opened.get(1).run();check(queue.isEmpty());check(ticket.status().contains("repairAttempted=true"));
         ticket.unhook();check(live.get()==0);check(removals.get()==2);check(registry.summary().contains("owned=0"));
         // A queued stale repair must not run after explicit unregister or terminal close.
