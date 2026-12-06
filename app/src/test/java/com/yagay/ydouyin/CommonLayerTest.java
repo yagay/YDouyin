@@ -81,6 +81,19 @@ public final class CommonLayerTest {
         assertFalse(CommonReleaseValidation.validAsset(101,100,"a".repeat(64),"b".repeat(64)));
         assertFalse(CommonReleaseValidation.githubHost("github.com.example.org"));
     }
+    @Test public void commonChainAndTransport()throws Exception{
+        var a=new com.yagay.hook.CommonVerticalChain.Node(1,0,-1,2,-1);
+        var b=new com.yagay.hook.CommonVerticalChain.Node(2,-1,1,-1,0);
+        assertEquals(List.of(1,2),com.yagay.hook.CommonVerticalChain.order(0,List.of(b,a)));
+        assertNull(com.yagay.hook.CommonVerticalChain.order(0,List.of(a,new com.yagay.hook.CommonVerticalChain.Node(2,-1,3,-1,0))));
+        var budget=new com.yagay.hook.CommonOptionalBudget();
+        budget.finish(100,16_666_667L);assertEquals(24,budget.delay(100,0));assertEquals(70,budget.delay(100,70));
+        var out=new java.io.ByteArrayOutputStream();
+        CommonUpdateTransport.copyExact(new java.io.ByteArrayInputStream(new byte[]{1,2,3}),out,3,()->false,pct->kotlin.Unit.INSTANCE);
+        assertArrayEquals(new byte[]{1,2,3},out.toByteArray());
+        try{CommonUpdateTransport.copyExact(new java.io.ByteArrayInputStream(new byte[]{1}),out,2,()->false,pct->kotlin.Unit.INSTANCE);fail();}
+        catch(java.io.IOException expected){}
+    }
     @Test public void evidence(){
         var ledger=new EvidenceLedger<EvidenceStage>(1);
         ledger.record("r","f",EvidenceStage.TRIGGERED,"x\ny",2);
