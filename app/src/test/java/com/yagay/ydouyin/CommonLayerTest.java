@@ -94,6 +94,18 @@ public final class CommonLayerTest {
         try{CommonUpdateTransport.copyExact(new java.io.ByteArrayInputStream(new byte[]{1}),out,2,()->false,pct->kotlin.Unit.INSTANCE);fail();}
         catch(Exception expected){assertTrue(expected instanceof java.io.IOException);}
     }
+    @Test public void sharedRenderAndPublication(){
+        var size=com.yagay.hook.CommonRenderGeometry.fit(1080,1920,1920,1080);
+        assertEquals(1080,size.getWidth());assertEquals(608,size.getHeight());
+        assertEquals(750L,com.yagay.hook.CommonDisplayCadence.delay(0L,750L));
+        assertEquals(724L,com.yagay.hook.CommonDisplayCadence.delay(26L,650L));
+        var recent=new com.yagay.xhongguo.hooks.RecentPublication<String>(100L);
+        recent.published("a",50L);assertTrue(recent.matches("a",80L));assertFalse(recent.matches("a",150L));recent.clear();assertFalse(recent.matches("a",80L));
+        var projection=new com.yagay.xhongguo.hooks.MediaEngineProjection();
+        Object engine=new Object();projection.commit(engine,"a",1L);projection.setPlaying(true);
+        projection.commit(engine,null,1L);assertTrue(projection.playing());
+        projection.commit(engine,"b",2L);assertFalse(projection.playing());
+    }
     @Test public void evidence(){
         var ledger=new EvidenceLedger<EvidenceStage>(1);
         ledger.record("r","f",EvidenceStage.TRIGGERED,"x\ny",2);
