@@ -3,6 +3,13 @@ plugins {
 }
 
 def lameDir = providers.gradleProperty("ydLameDir").orNull
+def useCommonAar = providers.gradleProperty('useCommonAar').map { it.toBoolean() }.getOrElse(false)
+if (useCommonAar) {
+    def verify = providers.exec {
+        commandLine 'python3', rootProject.file('common-build/aar_manifest.py').absolutePath, 'verify'
+    }
+    verify.result.get().assertNormalExitValue()
+}
 
 android {
     namespace 'com.yagay.ydouyin'
@@ -28,10 +35,12 @@ android {
 
     sourceSets {
         main {
-            kotlin.directories.add(rootProject.file('common-ui/src/main/kotlin').absolutePath)
-            kotlin.directories.add(rootProject.file('common-hook/src/main/kotlin').absolutePath)
-            java.srcDir rootProject.file('common-hook/src/main/java')
-            res.srcDir rootProject.file('common-ui/src/main/res')
+            if (!useCommonAar) {
+                kotlin.directories.add(rootProject.file('common-ui/src/main/kotlin').absolutePath)
+                kotlin.directories.add(rootProject.file('common-hook/src/main/kotlin').absolutePath)
+                java.srcDir rootProject.file('common-hook/src/main/java')
+                res.srcDir rootProject.file('common-ui/src/main/res')
+            }
         }
     }
     compileOptions {
@@ -41,6 +50,10 @@ android {
 }
 
 dependencies {
+    if (useCommonAar) {
+        implementation files(rootProject.file('common-build/ui/build/outputs/aar/ui-release.aar'))
+        implementation files(rootProject.file('common-build/hook/build/outputs/aar/hook-release.aar'))
+    }
     testImplementation 'junit:junit:4.13.2'
     implementation 'com.google.android.material:material:1.12.0'
     compileOnly 'io.github.libxposed:api:102.0.0'

@@ -15,3 +15,6 @@ until its AAR consumer and resource compatibility have been verified.
 Version 0.x permits API evolution; increment version and update the inventory
 when intentionally changing the shared API. Pin an exact Git commit for
 reproducible consumers; version metadata is supplementary.
+
+## Optional AAR consumer (0.1.1)
+Build both libraries from the same checkout, run `python3 common-build/aar_manifest.py write`, then `bash gradlew -PuseCommonAar=true :app:testDebugUnitTest :app:assembleDebug`. The manifest binds exact checkout commit and local AAR SHA-256 digests; it is not a cryptographic signature. Default remains source mode. The consumer CI compiles against the AARs and checks packaged startup classes.
