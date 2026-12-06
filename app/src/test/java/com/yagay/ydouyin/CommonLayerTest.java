@@ -34,6 +34,14 @@ public final class CommonLayerTest {
         assertEquals(CommonSettingsNavigation.Back.PAGE,CommonSettingsNavigation.back(false,false,false));
         assertEquals(CommonSettingsNavigation.Back.EXIT,CommonSettingsNavigation.back(false,false,true));
     }
+    @Test public void sharedDependencyPolicy(){
+        assertEquals(List.of("filter","history"),CommonSettingRules.missingParents(List.of("filter","history","filter","ready"),"ready"::equals));
+        assertTrue(CommonSettingRules.parentsReady(List.of(),key->false));
+        assertFalse(CommonSettingRules.parentsReady(List.of("a","b"),"a"::equals));
+        assertEquals("a\nb",CommonSettingRules.detail(List.of("a","","a","b")));
+        assertTrue(CommonSettingRules.interactive(false,false,true));
+        assertFalse(CommonSettingRules.interactive(true,true,true));
+    }
     @Test public void evidence(){
         var ledger=new EvidenceLedger<EvidenceStage>(1);
         ledger.record("r","f",EvidenceStage.TRIGGERED,"x\ny",2);

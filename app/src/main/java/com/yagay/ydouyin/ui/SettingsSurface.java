@@ -22,8 +22,7 @@ final class SettingsSurface {
     private boolean busy;
     private View connectionNotice;
     private long renderRevision;
-    private final com.yagay.common.BindingRefresh bindingRefresh=new com.yagay.common.BindingRefresh();
-    private final Map<View,Runnable> rowBindings=new LinkedHashMap<>();
+    private final com.yagay.xhongguo.ui.CommonSettingsBindings rowBindings=new com.yagay.xhongguo.ui.CommonSettingsBindings();
     private final SettingsExpansionRenderer expansion=new SettingsExpansionRenderer();
     private final Map<String,View> groupRows=new LinkedHashMap<>();
     private long expansionRevision;
@@ -55,17 +54,9 @@ final class SettingsSurface {
         if(key!=null&&scroll!=null){
             var target=content.findViewWithTag(key);
             ScrollView targetScroll=scroll;LinearLayout targetContent=content;long revision=renderRevision;
-            if(target!=null)targetScroll.post(()->{
-                if(revision!=renderRevision||targetScroll!=scroll||targetContent!=content)return;
-                int top=relativeTop(target,targetContent);
-                if(top>=0)targetScroll.smoothScrollTo(0,top);
-            });
+            com.yagay.xhongguo.ui.CommonViewNavigation.focus(targetScroll,targetContent,target,t.shared,true,
+                ()->revision==renderRevision&&targetScroll==scroll&&targetContent==content);
         }
-    }
-    private int relativeTop(View v,View root){
-        int y=0;
-        while(v!=root){if(!(v.getParent() instanceof View parent))return -1;y+=v.getTop();v=parent;}
-        return y;
     }
     void connectionChanged(){
         if(connectionNotice==null||scroll==null)return;
@@ -149,7 +140,9 @@ final class SettingsSurface {
         }
         var frame=com.yagay.xhongguo.ui.CommonSettingsSurface.attachList(view,t.shared,6,24,true,false);scroll=frame.getScroll();content=frame.getContent();fill();
         int offset=position.offset(route());ScrollView target=scroll;
-        target.post(()->{if(revision==renderRevision&&target==scroll){target.scrollTo(0,offset);restoring=false;}});
+        LinearLayout targetContent=content;
+        com.yagay.xhongguo.ui.CommonViewNavigation.offset(target,targetContent,offset,
+            ()->revision==renderRevision&&target==scroll&&targetContent==content,()->{restoring=false;return kotlin.Unit.INSTANCE;});
         owner.surfaceNavigation(isRoot());
     }
     private void fill(){
@@ -158,12 +151,19 @@ final class SettingsSurface {
         content.addView(connectionNotice);connectionNotice.setVisibility(owner.prefs()==null?View.VISIBLE:View.GONE);
         if(busy)note(content,"正在保存…");
         if(searching){
-            if(query.isBlank()&&!history().isEmpty()){
-                note(content,"最近搜索");
-                for(String previous:history())t.action(content,previous,()->{query=previous;render();});
-                t.action(content,"清除搜索历史",()->{owner.local().edit().remove("search_history").apply();fill();});
-            }
-            var results=SettingsCatalog.all().stream().filter(i->com.yagay.common.SettingsTools.matches(query,i.title()+" "+i.hint()+" "+i.key()+" "+i.page().title+" "+i.group()+" "+SettingsCatalog.groupInfo(i.group()).summary())).toList();note(content,results.size()+" 项匹配 · 长按设置可收藏或定位");var c=t.card(content);for(var i:results)addItem(c,i,true);return;
+            var results=SettingsCatalog.all().stream()
+                .filter(i->com.yagay.common.SettingsTools.matches(query,i.title()+" "+i.hint()+" "+i.key()+" "+i.page().title+" "+i.group()+" "+SettingsCatalog.groupInfo(i.group()).summary()))
+                .map(i->new com.yagay.xhongguo.ui.CommonSearchResults.Result(i.key(),i.title(),i.page().title,
+                    com.yagay.common.CommonSettingRules.detail(List.of(i.group(),i.hint())))).toList();
+            com.yagay.xhongguo.ui.CommonSearchResults.render(t.shared,content,query,history(),results,
+                previous->{query=previous;render();return kotlin.Unit.INSTANCE;},
+                ()->{owner.local().edit().remove("search_history").apply();fill();return kotlin.Unit.INSTANCE;},
+                key->{var item=SettingsCatalog.item(key);if(item!=null){
+                    var ime=(android.view.inputmethod.InputMethodManager)owner.getSystemService(android.content.Context.INPUT_METHOD_SERVICE);
+                    if(ime!=null)ime.hideSoftInputFromWindow(view.getWindowToken(),0);
+                    open(item.page(),key);
+                }return kotlin.Unit.INSTANCE;});
+            return;
         }
         if(page==null){
             var master=t.card(content);addItem(master,SettingsCatalog.item("moduleEnabled"),false);
@@ -239,8 +239,8 @@ final class SettingsSurface {
         }
         var sections=com.yagay.common.SettingsTools.groups(items.stream().filter(i->!masters.contains(i)).toList(),SettingsCatalog::subsection);
         for(var section:sections.entrySet()){
-            LinearLayout target=section.getKey().isBlank()?body:new com.yagay.xhongguo.ui.SettingsSectionRenderer(t.shared).create(body,section.getKey(),null,true).getBody();
-            for(var item:section.getValue())addItem(target,item,false);
+            com.yagay.xhongguo.ui.CommonSubsections.render(t.shared,body,section.getKey(),null,true,section.getValue(),
+                (target,item)->{addItem(target,item,false);return kotlin.Unit.INSTANCE;});
         }
     }
     private void note(LinearLayout parent,String s){parent.addView(t.shared.sectionTitle(s));}
@@ -249,22 +249,19 @@ final class SettingsSurface {
         note(content,title);var c=t.card(content);
         for(var p:pages){t.divider(c);c.addView(t.components.navigationRow(p.title,p.summary,categoryIcon(p),null,()->{open(p,null);return kotlin.Unit.INSTANCE;}));}
     }
-    private boolean dependencyReady(SettingsCatalog.Item i){
-        if(i.parent()!=null&&!Boolean.TRUE.equals(SettingsStore.read(owner.prefs(),SettingsCatalog.item(i.parent()))))return false;
-        return !i.key().equals("filterWatched")||Boolean.TRUE.equals(SettingsStore.read(owner.prefs(),SettingsCatalog.item("enabled")));
+    private List<String> parents(SettingsCatalog.Item i){
+        var parents=new ArrayList<String>();
+        if(i.parent()!=null)parents.add(i.parent());
+        if(i.key().equals("filterWatched"))parents.add("enabled");
+        return parents;
     }
-    private boolean allowed(SettingsCatalog.Item i){
-        return owner.prefs()!=null&&!busy&&dependencyReady(i);
+    private List<String> missingParents(SettingsCatalog.Item i){
+        return com.yagay.common.CommonSettingRules.missingParents(parents(i),
+            key->Boolean.TRUE.equals(SettingsStore.read(owner.prefs(),SettingsCatalog.item(key))));
     }
-    private boolean withinContent(View row){
-        View current=row;
-        while(current!=null){if(current==content)return true;current=current.getParent() instanceof View parent?parent:null;}
-        return false;
-    }
-    private void updateRows(){
-        rowBindings.entrySet().removeIf(e->!withinContent(e.getKey()));
-        bindingRefresh.run(()->{for(Runnable binding:new ArrayList<>(rowBindings.values()))binding.run();});
-    }
+    private boolean dependencyReady(SettingsCatalog.Item i){return missingParents(i).isEmpty();}
+    private boolean allowed(SettingsCatalog.Item i){return owner.prefs()!=null&&!busy&&dependencyReady(i);}
+    private void updateRows(){rowBindings.refresh(content);}
     private void addItem(LinearLayout card,SettingsCatalog.Item item,boolean showCategory){
         if(card.getChildCount()>0)t.divider(card);
         var frame=new com.yagay.xhongguo.ui.CommonSettingsRow(t.shared,item.title()+(favorites().contains(item.key())?"  ★":""),SettingsCatalog.master(item),!SettingsCatalog.master(item),page!=null&&!searching&&item.parent()!=null);
@@ -273,7 +270,7 @@ final class SettingsSurface {
         CompoundButton sw=flag?frame.booleanControl(SettingsCatalog.bulk(item),item.title()):null;
         if(sw!=null){
             sw.setOnCheckedChangeListener((v,checked)->{
-                if(bindingRefresh.getUpdating()||busy)return;
+                if(rowBindings.getUpdating()||busy)return;
                 if(allowed(item)||(!checked&&owner.prefs()!=null))save(item,checked);
                 else updateRows();
             });
@@ -283,11 +280,14 @@ final class SettingsSurface {
         row.setOnLongClickListener(v->{itemActions(item);return true;});
         card.addView(row);
         Runnable bind=()->{
-            String hint=showCategory?item.page().title+" · "+item.group():"";
-            if(!item.hint().isEmpty())hint+=(hint.isEmpty()?"":"\n")+item.hint();
-            if(item.parent()!=null&&!Boolean.TRUE.equals(SettingsStore.read(owner.prefs(),SettingsCatalog.item(item.parent()))))hint+=(hint.isEmpty()?"":"\n")+"先开启："+SettingsCatalog.item(item.parent()).title();
+            var details=new ArrayList<String>();
+            if(showCategory)details.add(item.page().title+" · "+item.group());
+            details.add(item.hint());
+            for(String key:missingParents(item))details.add("先开启："+SettingsCatalog.item(key).title());
+            String hint=com.yagay.common.CommonSettingRules.detail(details);
             Object value=SettingsStore.read(owner.prefs(),item);
-            boolean can=allowed(item),active=can||(!busy&&owner.prefs()!=null&&flag&&Boolean.TRUE.equals(value));
+            boolean ready=owner.prefs()!=null&&dependencyReady(item),can=ready&&!busy;
+            boolean active=com.yagay.common.CommonSettingRules.interactive(ready,busy,owner.prefs()!=null&&flag&&Boolean.TRUE.equals(value));
             String display="";
             if(!flag){
                 display=item.kind()==SettingsCatalog.Kind.CHOICE?SettingsRegistry.labels(item.key())[(Integer)value]:String.valueOf(value);
@@ -297,7 +297,7 @@ final class SettingsSurface {
             }
             frame.bindState(hint,display,can,active,true,can?null:"当前不可修改；原设置保留",sw,Boolean.TRUE.equals(value));
         };
-        rowBindings.put(row,bind);bindingRefresh.run(bind);
+        rowBindings.put(row,bind);rowBindings.run(bind);
     }
     private void edit(SettingsCatalog.Item i,Object value){
         if(i.kind()==SettingsCatalog.Kind.CHOICE){

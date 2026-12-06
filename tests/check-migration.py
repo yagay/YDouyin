@@ -140,6 +140,8 @@ check('CommonGroupRenderer.header' in surface and 'SettingsCatalog.groupInfo' in
 check('CommonBulkSelection.plan' in surface and 'CommonBulkActions' in surface,'shared bulk')
 check('CommonSettingsNavigation.back' in surface and 'CommonScrollAnchor.restore' in surface,'shared route and anchor')
 check('CommonSettingsSurface.attachList' in surface and 'frame.bindState' in surface,'shared page scaffold and row binding')
+check('CommonSearchResults.render' in surface and 'CommonSettingsBindings' in surface,'shared search and binding engine')
+check('CommonViewNavigation.focus' in surface and 'CommonSubsections.render' in surface,'shared navigation and subsection engine')
 files=list(p.rglob('*.java'))
 check(len(files)==len({f.name for f in files}),'unique physical sources')
 print(f'{count} desktop SQL / static settings contract checks passed')
