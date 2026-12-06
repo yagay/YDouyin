@@ -48,8 +48,7 @@ final class GuardedHook {
                 return result;
             } catch (Throwable error) {
                 if (tracked.failure != null) throw tracked.failure;
-                if (error instanceof VirtualMachineError || error instanceof ThreadDeath) throw error;
-                if (!(error instanceof Exception || error instanceof LinkageError)) throw error;
+                if (!com.yagay.hook.CallbackBoundary.recoverable(error)) throw error;
                 state.errors.increment();
                 if(state.firstError.compareAndSet(false,true))HookDiagnostics.record(5,"HOOK error "+name+" "+error.getClass().getSimpleName());
                 if (state.fuse.failure()) {

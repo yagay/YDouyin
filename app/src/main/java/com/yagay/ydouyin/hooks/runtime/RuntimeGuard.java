@@ -18,8 +18,7 @@ final class RuntimeGuard {
         if(!active()) return;
         calls++;
         if(calls==1)HookDiagnostics.record(4,"HOOK first-call "+name);
-        try { action.run(); fuse.success(); }
-        catch(RuntimeException | LinkageError error) {
+        if(com.yagay.hook.CallbackBoundary.run(action,error->{
             failures++;
             if(failures==1)HookDiagnostics.record(5,"HOOK error "+name+" "+error.getClass().getSimpleName());
             if(fuse.failure()) {
@@ -28,6 +27,6 @@ final class RuntimeGuard {
                     HookDiagnostics.record(5,"回调恢复失败: "+name+" ["+cleanup.getClass().getSimpleName()+"]");
                 }
             }
-        }
+        }))fuse.success();
     }
 }

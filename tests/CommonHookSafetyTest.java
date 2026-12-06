@@ -75,6 +75,9 @@ public final class CommonHookSafetyTest {
         check(com.yagay.hook.ConfigDelta.affected("player_controls","player_*"));
         check(!com.yagay.hook.ConfigDelta.affected("other_controls","player_*"));
         check(!com.yagay.hook.ConfigDelta.affected("speed_value","speed"));
+        check(com.yagay.hook.CallbackBoundary.recoverable(new IllegalStateException()));
+        check(!com.yagay.hook.CallbackBoundary.recoverable(new AssertionError()));
+        check(!com.yagay.hook.CallbackBoundary.run(()->{throw new LinkageError();},e->{}));
         System.out.println("Common Hook safety passed");
     }
 }
