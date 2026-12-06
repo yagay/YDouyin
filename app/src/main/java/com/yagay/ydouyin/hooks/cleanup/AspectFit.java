@@ -3,7 +3,7 @@ package com.yagay.ydouyin;
 final class AspectFit {
     record Size(int width,int height){}
     static Size fit(int containerWidth,int containerHeight,int videoWidth,int videoHeight){
-        var fit=com.yagay.hook.CommonRenderGeometry.fit(containerWidth,containerHeight,videoWidth,videoHeight);
-        return new Size(fit.getWidth(),fit.getHeight());
+        var fit=com.yagay.hook.RenderFitMath.fit(containerWidth,containerHeight,videoWidth,videoHeight);
+        return new Size(fit.width(),fit.height());
     }
 }
