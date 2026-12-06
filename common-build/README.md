@@ -21,3 +21,6 @@ Build both libraries from the same checkout, run `python3 common-build/aar_manif
 
 ## Independent YCommon checkout
 Use `git clone https://github.com/yagay/YCommon.git common-independent` and check out the exact commit in `common-independent.lock.json`. `-PuseIndependentCommon=true` selects the verified independent source; combine with `-PuseCommonAar=true` after building its AARs and manifest. Existing defaults remain unchanged. The manual Independent YCommon consumer workflow needs repository secret `YCOMMON_READ_TOKEN` with read-only YCommon Contents access.
+
+## Public YCommon repository
+YCommon is now public. No cross-repository PAT or `YCOMMON_READ_TOKEN` is required. Independent consumer CI uses the default read-only GitHub Actions token, checks out the exact locked commit, and automatically runs on dependency/integration changes. Existing build defaults and rollback modes remain unchanged.
