@@ -42,6 +42,9 @@ android {
 
     sourceSets {
         main {
+            // Explicit opt-in: shared media sources are not part of the base AARs.
+            kotlin.directories.add(new File(commonRoot,'common-media/src/main/kotlin').absolutePath)
+            java.srcDir new File(commonRoot,'common-media/src/main/java')
             if (!useCommonAar) {
                 kotlin.directories.add(new File(commonRoot,'common-ui/src/main/kotlin').absolutePath)
                 kotlin.directories.add(new File(commonRoot,'common-hook/src/main/kotlin').absolutePath)

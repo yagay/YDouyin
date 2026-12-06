@@ -93,17 +93,17 @@ public final class CommonLayerTest {
         assertEquals(724L,com.yagay.hook.CommonDisplayCadence.delay(26L,650L));
         var recent=new com.yagay.xhongguo.hooks.RecentPublication<String>(100L);
         recent.published("a",50L);assertTrue(recent.matches("a",80L));assertFalse(recent.matches("a",150L));recent.clear();assertFalse(recent.matches("a",80L));
-        var projection=new com.yagay.ydouyin.playback.MediaEngineProjection();
+        var projection=new com.yagay.xhongguo.hooks.MediaEngineProjection();
         Object engine=new Object();projection.commit(engine,"a",1L);projection.setPlaying(true);
         projection.commit(engine,null,1L);assertTrue(projection.playing());
         projection.commit(engine,"b",2L);assertFalse(projection.playing());
     }
     @Test public void consumerPlaybackSample(){
-        assertTrue(com.yagay.ydouyin.playback.PlaybackSample.exact(0,1));
-        assertFalse(com.yagay.ydouyin.playback.PlaybackSample.exact(101,100));
-        assertEquals(1000L,com.yagay.ydouyin.playback.PlaybackSample.displayPosition(1100,1000));
-        assertEquals(-1L,com.yagay.ydouyin.playback.PlaybackSample.displayPosition(7000,1000));
-        assertFalse(com.yagay.ydouyin.playback.PlaybackSample.speedValid(Float.NaN));
+        assertTrue(com.yagay.hook.PlaybackSample.exact(0,1));
+        assertFalse(com.yagay.hook.PlaybackSample.exact(101,100));
+        assertEquals(1000L,com.yagay.hook.PlaybackSample.displayPosition(1100,1000));
+        assertEquals(-1L,com.yagay.hook.PlaybackSample.displayPosition(7000,1000));
+        assertFalse(com.yagay.hook.PlaybackSample.speedValid(Float.NaN));
 
     }
     @Test public void evidence(){

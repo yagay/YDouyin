@@ -20,7 +20,7 @@ version=json.loads((upstream/"common-version.json").read_text())
 for key in ("version","apiMajor","sourceLayout"):
     if version.get(key)!=lock[key]:
         raise SystemExit("Independent YCommon version mismatch: "+key)
-if git("status","--porcelain","--untracked-files=all","--","common-ui/src","common-hook/src","common-build","common-version.json"):
+if git("status","--porcelain","--untracked-files=all","--","common-ui/src","common-hook/src","common-media","common-build","common-version.json"):
     raise SystemExit("Independent YCommon has local source/build definition changes")
 args=sys.argv[1:]
 if len(set(args))!=len(args) or any(arg not in ("--aar","--mirror") for arg in args):
@@ -28,7 +28,7 @@ if len(set(args))!=len(args) or any(arg not in ("--aar","--mirror") for arg in a
 if "--mirror" in args:
     # Compare tracked runtime and build inputs, not documentation or generated artifacts.
     def shared_files(base):
-        names=subprocess.check_output(["git","-C",str(base),"ls-files","-z","--","common-ui/src","common-hook/src","common-build","common-version.json"]).decode("utf-8").split(chr(0))
+        names=subprocess.check_output(["git","-C",str(base),"ls-files","-z","--","common-ui/src","common-hook/src","common-media","common-build","common-version.json"]).decode("utf-8").split(chr(0))
         return {name for name in names if name and not name.lower().endswith(".md")}
     local=shared_files(root)
     pinned=shared_files(upstream)

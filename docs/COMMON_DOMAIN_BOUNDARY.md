@@ -1,2 +1,2 @@
-# YCommon 0.2.0
-The base library no longer supplies playback/media/episode/quality domain implementations. PlaybackSession now owns the six required files under com.yagay.ydouyin.playback, retaining their behavior without a dependency on Xhongguo domain classes. Shared reflection, identity slots, geometry and diagnostic primitives remain in YCommon. The first independent AAR compile detected the missing playback types; the consumer-owned migration resolves those references.
+# YCommon 0.2.2
+Six proven-identical playback helper sources are now opt-in via common-media, in both source and AAR builds. The same base AARs are consumed. YDouyin owns host playback/quality rules and doesn't compile Xhongguo's remaining domain overlay. Legacy common mirror includes the optional sources and verified version. No change to native playback behavior. Legacy package names are retained solely for existing shared contracts.
