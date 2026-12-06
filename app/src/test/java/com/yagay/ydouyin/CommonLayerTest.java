@@ -56,6 +56,47 @@ public final class CommonLayerTest {
         second.getCallbacks().forEach(Runnable::run);assertEquals(2,called.get());
         assertNull(queue.begin());
     }
+    @Test public void coalescedSettingsResultsBelongToTheirBatch(){
+        var queue=new CommonSettingsTransactions();
+        var events=new ArrayList<String>();
+        queue.enqueueResult(Map.of("a",1),ok->events.add("first:"+ok));
+        var first=queue.begin();
+        assertNotNull(first);
+        queue.enqueueResult(Map.of("a",2),ok->events.add("second:"+ok));
+        queue.enqueueResult(Map.of("a",3,"b",4),ok->events.add("third:"+ok));
+        assertNull(queue.begin());
+        assertTrue(queue.complete(first));
+        first.getResultCallbacks().forEach(c->c.accept(false));
+        assertEquals(List.of("first:false"),events);
+        var next=queue.begin();
+        assertEquals(Map.of("a",3,"b",4),next.getValues());
+        assertTrue(queue.complete(next));
+        next.getResultCallbacks().forEach(c->c.accept(true));
+        assertEquals(List.of("first:false","second:true","third:true"),events);
+        queue.enqueueResult(Map.of(),ok->events.add("empty:"+ok));
+        assertEquals("empty:true",events.get(3));
+        assertNull(queue.begin());
+    }
+    @Test public void optionalMediaRejectsStaleRequestsAndKeepsConfirmedGeneration(){
+        var core=new com.yagay.xhongguo.hooks.PlaybackStateCore<Object,String>("page");
+        Object engine=new Object(),owner=new Object();
+        var stale=core.request(engine,owner,"a");
+        var current=core.request(engine,owner,"b");
+        assertNull(core.confirm(stale,"a"));
+        assertNotNull(core.confirm(current,"b"));
+        var committed=core.getCurrent();
+        assertEquals("b",committed.getVideoId());
+        var same=core.request(engine,owner,"b");
+        assertNull(core.confirm(same,"b"));
+        assertSame(committed,core.getCurrent());
+        var slot=new com.yagay.xhongguo.hooks.RecoveryCommandReservation<Object>();
+        var old=slot.reserve(owner);
+        assertNotNull(old);slot.cancel();
+        var retry=slot.reserve(owner);
+        assertNotNull(retry);
+        assertFalse(slot.completeAttempt(old));
+        assertTrue(slot.ownsAttempt(retry));assertTrue(slot.completeAttempt(retry));
+    }
     @Test public void commonNativeBindTransactions(){
         var core=new com.yagay.xhongguo.hooks.NativeHostBindRevision();
         Object host=new Object();
