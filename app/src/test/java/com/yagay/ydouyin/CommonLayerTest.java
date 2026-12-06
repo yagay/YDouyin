@@ -42,6 +42,20 @@ public final class CommonLayerTest {
         assertTrue(CommonSettingRules.interactive(false,false,true));
         assertFalse(CommonSettingRules.interactive(true,true,true));
     }
+    @Test public void sharedTransactions(){
+        var queue=new CommonSettingsTransactions();
+        var called=new java.util.concurrent.atomic.AtomicInteger();
+        queue.enqueue(Map.of("a",1),called::incrementAndGet);
+        var first=queue.begin();assertNotNull(first);assertTrue(queue.getSaving());
+        queue.enqueue(Map.of("a",2,"b",3),called::incrementAndGet);
+        queue.enqueue(Map.of("a",4),called::incrementAndGet);
+        assertNull(queue.begin());assertEquals(Map.of("a",1),first.getValues());
+        assertTrue(queue.complete(first));assertFalse(queue.complete(first));
+        var second=queue.begin();assertEquals(Map.of("a",4,"b",3),second.getValues());
+        assertTrue(queue.complete(second));assertFalse(queue.getSaving());
+        second.getCallbacks().forEach(Runnable::run);assertEquals(2,called.get());
+        assertNull(queue.begin());
+    }
     @Test public void evidence(){
         var ledger=new EvidenceLedger<EvidenceStage>(1);
         ledger.record("r","f",EvidenceStage.TRIGGERED,"x\ny",2);

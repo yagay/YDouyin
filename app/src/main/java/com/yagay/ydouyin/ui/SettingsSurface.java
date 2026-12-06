@@ -19,7 +19,8 @@ final class SettingsSurface {
     private ScrollView scroll;
     private LinearLayout content;
     private UiTheme t;
-    private boolean busy;
+    private final com.yagay.common.CommonSettingsTransactions transactions=new com.yagay.common.CommonSettingsTransactions();
+    private boolean busy(){return transactions.getSaving();}
     private View connectionNotice;
     private long renderRevision;
     private final com.yagay.xhongguo.ui.CommonSettingsBindings rowBindings=new com.yagay.xhongguo.ui.CommonSettingsBindings();
@@ -120,23 +121,23 @@ final class SettingsSurface {
     void render(){
         long revision=++renderRevision;restoring=true;
         t=owner.theme();view.removeAllViews();view.setBackgroundColor(t.page);
-        View action=null;
-        if(!searching)action=t.components.iconButton("search","搜索",()->{remember();searching=true;query="";render();motion(com.yagay.xhongguo.ui.UiMotion.Route.SEARCH);return kotlin.Unit.INSTANCE;});
-        if(owner.panelMode()&&isRoot()){
-            var actions=t.row();
-            int targetSize=t.dp(t.shared.getMetrics().getTouchTarget());
-            if(action!=null)actions.addView(action,new LinearLayout.LayoutParams(targetSize,targetSize));
-            actions.addView(t.components.iconButton("close","关闭",()->{owner.finish();return kotlin.Unit.INSTANCE;}),
-                new LinearLayout.LayoutParams(targetSize,targetSize));
-            action=actions;
-        }
-        kotlin.jvm.functions.Function0<kotlin.Unit> backAction=isRoot()?null:()->{back();return kotlin.Unit.INSTANCE;};
-        com.yagay.xhongguo.ui.CommonSettingsSurface.addToolbar(view,t.components.toolbar(searching?"搜索功能":page==null?"功能设置":page.title,backAction,action));
         if(searching){
-            var search=com.yagay.xhongguo.ui.CommonSearchField.create(t.shared,"搜索名称、分类、关键词",query);
+            var bar=com.yagay.xhongguo.ui.CommonSearchField.bar(t.shared,"搜索设置",query,
+                ()->{back();return kotlin.Unit.INSTANCE;},owner.panelMode()?()->{owner.finish();return kotlin.Unit.INSTANCE;}:null);
+            com.yagay.xhongguo.ui.CommonSettingsSurface.addToolbar(view,bar.getView());
+            var search=bar.getInput();
             com.yagay.xhongguo.ui.CommonSearchField.onSubmit(search,()->{rememberQuery();return kotlin.Unit.INSTANCE;});
-            var lp=new LinearLayout.LayoutParams(-1,t.dp(48));lp.setMargins(t.dp(12),0,t.dp(12),t.dp(8));view.addView(search,lp);
             com.yagay.xhongguo.ui.CommonSearchField.observe(search,value->{query=value;fill();return kotlin.Unit.INSTANCE;});
+        }else{
+            View action=t.components.iconButton("search","搜索",()->{remember();searching=true;query="";render();motion(com.yagay.xhongguo.ui.UiMotion.Route.SEARCH);return kotlin.Unit.INSTANCE;});
+            if(owner.panelMode()){
+                var actions=t.row();int size=t.dp(t.shared.getMetrics().getTouchTarget());
+                actions.addView(action,new LinearLayout.LayoutParams(size,size));
+                actions.addView(t.components.iconButton("close","关闭",()->{owner.finish();return kotlin.Unit.INSTANCE;}),new LinearLayout.LayoutParams(size,size));
+                action=actions;
+            }
+            kotlin.jvm.functions.Function0<kotlin.Unit> backAction=isRoot()?null:()->{back();return kotlin.Unit.INSTANCE;};
+            com.yagay.xhongguo.ui.CommonSettingsSurface.addToolbar(view,t.components.toolbar(page==null?"功能设置":page.title,backAction,action));
         }
         var frame=com.yagay.xhongguo.ui.CommonSettingsSurface.attachList(view,t.shared,6,24,true,false);scroll=frame.getScroll();content=frame.getContent();fill();
         int offset=position.offset(route());ScrollView target=scroll;
@@ -149,7 +150,7 @@ final class SettingsSurface {
         if(content==null)return;rowBindings.clear();groupRows.clear();expansion.clear();content.removeAllViews();
         connectionNotice=t.shared.sectionTitle("未连接 LSPosed。可以浏览功能，连接后才能修改。");
         content.addView(connectionNotice);connectionNotice.setVisibility(owner.prefs()==null?View.VISIBLE:View.GONE);
-        if(busy)note(content,"正在保存…");
+        if(busy())note(content,"正在保存…");
         if(searching){
             var results=SettingsCatalog.all().stream()
                 .filter(i->com.yagay.common.SettingsTools.matches(query,i.title()+" "+i.hint()+" "+i.key()+" "+i.page().title+" "+i.group()+" "+SettingsCatalog.groupInfo(i.group()).summary()))
@@ -199,7 +200,7 @@ final class SettingsSurface {
         }
         expansion.show(position.group(page.name()));
         t.action(content,"重置当前页面",()->{
-            if(owner.prefs()==null||busy)return;
+            if(owner.prefs()==null||busy())return;
             var values=new LinkedHashMap<String,Object>();
             for(var item:SettingsCatalog.page(page))if(!item.key().equals("moduleEnabled"))values.put(item.key(),SettingsStore.defaultValue(item));
             if(values.isEmpty())return;
@@ -230,11 +231,11 @@ final class SettingsSurface {
         if(bulk.size()>=3){
             var actions=new com.yagay.xhongguo.ui.CommonBulkActions(t.shared,action->{
                 var changes=new LinkedHashMap<String,Object>();
-                com.yagay.common.CommonBulkSelection.plan(action,eligible(items),busy).forEach((k,v)->changes.put(k,v!=0));
+                com.yagay.common.CommonBulkSelection.plan(action,eligible(items),busy()).forEach((k,v)->changes.put(k,v!=0));
                 if(!changes.isEmpty())saveValues(changes);return kotlin.Unit.INSTANCE;
             });
             body.addView(actions.getRow(),new LinearLayout.LayoutParams(-1,-2));
-            Runnable bind=()->actions.update(eligible(items),busy);
+            Runnable bind=()->actions.update(eligible(items),busy());
             rowBindings.put(actions.getRow(),bind);bind.run();
         }
         var sections=com.yagay.common.SettingsTools.groups(items.stream().filter(i->!masters.contains(i)).toList(),SettingsCatalog::subsection);
@@ -260,7 +261,7 @@ final class SettingsSurface {
             key->Boolean.TRUE.equals(SettingsStore.read(owner.prefs(),SettingsCatalog.item(key))));
     }
     private boolean dependencyReady(SettingsCatalog.Item i){return missingParents(i).isEmpty();}
-    private boolean allowed(SettingsCatalog.Item i){return owner.prefs()!=null&&!busy&&dependencyReady(i);}
+    private boolean allowed(SettingsCatalog.Item i){return owner.prefs()!=null&&!busy()&&dependencyReady(i);}
     private void updateRows(){rowBindings.refresh(content);}
     private void addItem(LinearLayout card,SettingsCatalog.Item item,boolean showCategory){
         boolean master=SettingsCatalog.master(item);
@@ -271,7 +272,7 @@ final class SettingsSurface {
         CompoundButton sw=flag?frame.booleanControl(SettingsCatalog.bulk(item),item.title()):null;
         if(sw!=null){
             sw.setOnCheckedChangeListener((v,checked)->{
-                if(rowBindings.getUpdating()||busy)return;
+                if(rowBindings.getUpdating()||busy())return;
                 if(allowed(item)||(!checked&&owner.prefs()!=null))save(item,checked);
                 else updateRows();
             });
@@ -288,8 +289,8 @@ final class SettingsSurface {
             for(String key:missingParents(item))details.add("先开启："+SettingsCatalog.item(key).title());
             String hint=com.yagay.common.CommonSettingRules.detail(details);
             Object value=SettingsStore.read(owner.prefs(),item);
-            boolean ready=owner.prefs()!=null&&dependencyReady(item),can=ready&&!busy;
-            boolean active=com.yagay.common.CommonSettingRules.interactive(ready,busy,owner.prefs()!=null&&flag&&Boolean.TRUE.equals(value));
+            boolean ready=owner.prefs()!=null&&dependencyReady(item),can=ready&&!busy();
+            boolean active=com.yagay.common.CommonSettingRules.interactive(ready,busy(),owner.prefs()!=null&&flag&&Boolean.TRUE.equals(value));
             String display="";
             if(!flag){
                 display=item.kind()==SettingsCatalog.Kind.CHOICE?SettingsRegistry.labels(item.key())[(Integer)value]:String.valueOf(value);
@@ -314,7 +315,13 @@ final class SettingsSurface {
         saveValues(Map.of(item.key(),value));
     }
     private void saveValues(Map<String,Object> values){
-        if(busy||owner.prefs()==null||values.isEmpty())return;rememberQuery();remember();busy=true;updateRows();
-        owner.write(values,error->{busy=false;if(!owner.isFinishing()&&!owner.isDestroyed()){if(error!=null)owner.notifyUser(error);updateRows();}});
+        if(busy()||owner.prefs()==null||values.isEmpty())return;
+        rememberQuery();remember();transactions.enqueue(values,()->{});
+        var batch=transactions.begin();if(batch==null)return;
+        updateRows();
+        owner.write(batch.getValues(),error->{
+            if(!transactions.complete(batch))return;
+            if(!owner.isFinishing()&&!owner.isDestroyed()){if(error!=null)owner.notifyUser(error);updateRows();}
+        });
     }
 }
