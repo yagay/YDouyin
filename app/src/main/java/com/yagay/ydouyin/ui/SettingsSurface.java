@@ -109,8 +109,11 @@ final class SettingsSurface {
         if(!searching)action=t.components.iconButton("search","搜索",()->{remember();searching=true;render();return kotlin.Unit.INSTANCE;});
         if(owner.panelMode()&&isRoot()){
             var actions=t.row();
-            if(action!=null)actions.addView(action);
-            actions.addView(t.components.iconButton("close","关闭",()->{owner.finish();return kotlin.Unit.INSTANCE;}));action=actions;
+            int targetSize=t.dp(t.shared.getMetrics().getTouchTarget());
+            if(action!=null)actions.addView(action,new LinearLayout.LayoutParams(targetSize,targetSize));
+            actions.addView(t.components.iconButton("close","关闭",()->{owner.finish();return kotlin.Unit.INSTANCE;}),
+                new LinearLayout.LayoutParams(targetSize,targetSize));
+            action=actions;
         }
         kotlin.jvm.functions.Function0<kotlin.Unit> backAction=isRoot()?null:()->{back();return kotlin.Unit.INSTANCE;};
         view.addView(t.components.toolbar(searching?"搜索功能":page==null?"功能设置":page.title,backAction,action),new LinearLayout.LayoutParams(-1,-2));

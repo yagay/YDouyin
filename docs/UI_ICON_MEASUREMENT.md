@@ -1,0 +1,5 @@
+# Blank feature surface: icon measurement
+
+Device screenshot: only a centered search icon is visible in the main area; bottom navigation remains intact. UiIcon is a custom View with no intrinsic onMeasure in 0.1.9. Android View default measurement consumes the parent's AT_MOST space under wrap_content, and the toolbar action can therefore consume the entire available height and width. The weighted settings scroll receives zero remaining height. 0.1.10 measures intrinsic icon dimensions plus padding and suggested minimum touch size, honoring EXACTLY and AT_MOST constraints. The floating panel's two toolbar actions additionally use explicit touch-target dimensions. All settings remain unchanged.
+
+Manual acceptance: open Features, confirm toolbar title and search at top and complete scrollable categories beneath; enter category, search, return; open compact panel and verify search/close buttons remain bounded; repeat with compact density and dark theme. CI build does not replace device layout verification.
