@@ -103,7 +103,7 @@ final class PlaybackSession {
                             resumeCommands.cancel();
                         }
                         panel=new WeakReference<>(p);sessionPlayer=new WeakReference<>(player);eventId=id;
-                        observePlayback(a,player,id);queuePolicy();
+                        isPlaying(a);queuePolicy();
                     }
                 }
                 return original;
@@ -247,9 +247,7 @@ final class PlaybackSession {
     }
     /** The shared state machine commits only after a positive native state observation.
      * A panel event alone is never confirmation of playing. */
-    private static void observePlayback(Activity owner,Object player,String id)throws ReflectiveOperationException {
-        Object state=player.getClass().getMethod("isPlaying").invoke(player);
-        if(!(state instanceof Boolean playing))return;
+    private static void observePlayback(Activity owner,Object player,String id,boolean playing){
         var old=playback.getCurrent();
         if(playing) {
             if(old==null||old.getEngine().get()!=player||old.getOwner().get()!=owner||!id.equals(old.getVideoId())||!old.getPlaying()) {
@@ -263,7 +261,7 @@ final class PlaybackSession {
             Identity i=identity(owner,null);if(i==null)return null;
             Object playing=i.player().getClass().getMethod("isPlaying").invoke(i.player());
             if(playing instanceof Boolean b){
-                observePlayback(i.owner(),i.player(),i.id());
+                observePlayback(i.owner(),i.player(),i.id(),b);
                 return b;
             }
             return null;
