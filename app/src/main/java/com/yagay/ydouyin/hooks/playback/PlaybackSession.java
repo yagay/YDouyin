@@ -15,14 +15,14 @@ final class PlaybackSession {
     private static Method activity, current, aid, manager;
     private static WeakReference<Object> panel = new WeakReference<>(null);
     private static String eventId;
-    private static final com.yagay.xhongguo.hooks.PlaybackStateCore<Activity,String> playback=new com.yagay.xhongguo.hooks.PlaybackStateCore<>("page");
-    private static final com.yagay.xhongguo.hooks.RecoveryCommandReservation<ResumeTicket> resumeCommands=new com.yagay.xhongguo.hooks.RecoveryCommandReservation<>();
+    private static final com.yagay.ydouyin.playback.PlaybackStateCore<Activity,String> playback=new com.yagay.ydouyin.playback.PlaybackStateCore<>("page");
+    private static final com.yagay.ydouyin.playback.RecoveryCommandReservation<ResumeTicket> resumeCommands=new com.yagay.ydouyin.playback.RecoveryCommandReservation<>();
     private static WeakReference<Object> sessionPlayer=new WeakReference<>(null);
     private static final RuntimeCallbacks callbacks=new RuntimeCallbacks("PlaybackSession",PlaybackSession::release);
     private static final android.os.Handler main = callbacks.handler;
     // Presentation only: these projections cannot authorize transport commands.
-    private static final com.yagay.xhongguo.hooks.MediaEngineProjection mediaIdentity=new com.yagay.xhongguo.hooks.MediaEngineProjection();
-    private static final com.yagay.xhongguo.hooks.MediaTimelineProjection mediaTimeline=new com.yagay.xhongguo.hooks.MediaTimelineProjection();
+    private static final com.yagay.ydouyin.playback.MediaEngineProjection mediaIdentity=new com.yagay.ydouyin.playback.MediaEngineProjection();
+    private static final com.yagay.ydouyin.playback.MediaTimelineProjection mediaTimeline=new com.yagay.ydouyin.playback.MediaTimelineProjection();
     private static long mediaSampleAt=-1L;
     private static final SeekScale scale = new SeekScale();
     private static final HookFuse seekFuse = new HookFuse(3);
@@ -316,7 +316,7 @@ final class PlaybackSession {
         Object pos=getPosition.invoke(player),dur=getDuration.invoke(player);
         if(!(pos instanceof Number n)||!(dur instanceof Number d))return null;
         long ms=n.longValue(), total=d.longValue();
-        if(!com.yagay.hook.PlaybackSample.exact(ms,total))return null;
+        if(!com.yagay.ydouyin.playback.PlaybackSample.exact(ms,total))return null;
         if(Looper.myLooper()==Looper.getMainLooper()&&mediaIdentity.get()==player){
             mediaTimeline.accept(total,ms,null,null);
             mediaSampleAt=SystemClock.elapsedRealtime();
