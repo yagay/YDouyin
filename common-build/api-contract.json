@@ -108,6 +108,17 @@
     "com.yagay.hook.ResourceNameIndex": [
       "entry(",
       "id("
+    ],
+    "com.yagay.hook.IdentitySlot": [
+      "current(",
+      "begin(",
+      "finish(",
+      "replace(",
+      "reset("
+    ],
+    "com.yagay.hook.ConfigDelta": [
+      "changed(",
+      "affected("
     ]
   }
 }

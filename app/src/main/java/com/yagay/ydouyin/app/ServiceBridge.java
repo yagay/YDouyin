@@ -10,12 +10,12 @@ import io.github.libxposed.service.XposedServiceHelper;
 final class ServiceBridge implements XposedServiceHelper.OnServiceListener {
     private final YDouyinApp app;
     private final Handler main = new Handler(Looper.getMainLooper());
-    private XposedService service;
+    private final com.yagay.hook.IdentitySlot<XposedService> service=new com.yagay.hook.IdentitySlot<>();
     ServiceBridge(YDouyinApp app) { this.app = app; }
     void start() { XposedServiceHelper.registerListener(this); }
     @Override public void onServiceBind(XposedService connection) {
         main.post(() -> {
-            service = connection;
+            service.replace(connection);
             app.publish(new SettingsConnection() {
                 @Override public int apiVersion() { return connection.getApiVersion(); }
                 @Override public SharedPreferences preferences(String group) { return connection.getRemotePreferences(group); }
@@ -26,8 +26,7 @@ final class ServiceBridge implements XposedServiceHelper.OnServiceListener {
     }
     @Override public void onServiceDied(XposedService connection) {
         main.post(() -> {
-            if (service != connection) return;
-            service = null;
+            if (!service.finish(connection)) return;
             app.publish(null);
         });
     }

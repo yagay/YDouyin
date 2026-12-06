@@ -64,6 +64,17 @@ public final class CommonHookSafetyTest {
         check(com.yagay.hook.EvidenceAssessment.assess(0,0,0,0,0,1,0,0,0,0).progress().name().equals("MISSING_OBSERVED"));
         check(com.yagay.hook.EvidenceAssessment.assess(0,0,1,0,0,0,0,0,0,0).progress().name().equals("REGISTERED_OBSERVED"));
         check(com.yagay.hook.EvidenceAssessment.assess(0,0,1,1,1,0,1,0,0,0).progress().name().equals("EFFECT_RECORDED"));
+        var slot=new com.yagay.hook.IdentitySlot<String>();
+        var oldService=new String("service");var newService=new String("service");
+        check(slot.begin(oldService));check(!slot.begin(newService));check(slot.replace(newService)==oldService);
+        check(!slot.finish(oldService));check(slot.current()==newService);check(slot.finish(newService));check(slot.current()==null);
+        check(!slot.finish(null));check(slot.reset()==null);
+        var before=new java.util.LinkedHashMap<String,Object>();before.put("removed",true);before.put("unchanged",1);
+        var after=new java.util.LinkedHashMap<String,Object>();after.put("added",null);after.put("unchanged",1);
+        check(com.yagay.hook.ConfigDelta.changed(before,after).equals(java.util.Set.of("removed","added")));
+        check(com.yagay.hook.ConfigDelta.affected("player_controls","player_*"));
+        check(!com.yagay.hook.ConfigDelta.affected("other_controls","player_*"));
+        check(!com.yagay.hook.ConfigDelta.affected("speed_value","speed"));
         System.out.println("Common Hook safety passed");
     }
 }
