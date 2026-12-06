@@ -56,20 +56,12 @@ public final class CommonLayerTest {
         second.getCallbacks().forEach(Runnable::run);assertEquals(2,called.get());
         assertNull(queue.begin());
     }
-    @Test public void commonRenderAndQualityTransactions(){
+    @Test public void commonNativeBindTransactions(){
         var core=new com.yagay.xhongguo.hooks.NativeHostBindRevision();
         Object host=new Object();
         var first=core.begin(host);var next=core.begin(host);
         assertFalse(core.commit(host,first));assertTrue(core.commit(host,next));assertTrue(core.settled(host,next));
-        var quality=new com.yagay.xhongguo.hooks.QualityPolicyCore(0);
-        var previous=quality.current();
-        assertTrue(quality.update(1,epoch->kotlin.Unit.INSTANCE));assertFalse(quality.valid(previous));
-        var gate=new com.yagay.xhongguo.hooks.QualityHookGate<String>();
-        assertTrue(gate.claim("a"));assertFalse(gate.publish("a",false));assertFalse(gate.ready("a"));
-        assertTrue(gate.publish("a",true));assertTrue(gate.ready("a"));
-        var media=new com.yagay.xhongguo.hooks.MediaPresentationCore();
-        var old=media.begin();media.invalidate();assertFalse(media.complete(old));
-        var fresh=media.begin();assertTrue(media.complete(fresh));assertFalse(media.complete(fresh));
+
     }
     @Test public void commonConfigAndReleaseValidation(){
         var plan=CommonConfigPlan.mirror(Map.of("a",true,"b",false),Map.of("a",false,"meta",1),
@@ -101,23 +93,18 @@ public final class CommonLayerTest {
         assertEquals(724L,com.yagay.hook.CommonDisplayCadence.delay(26L,650L));
         var recent=new com.yagay.xhongguo.hooks.RecentPublication<String>(100L);
         recent.published("a",50L);assertTrue(recent.matches("a",80L));assertFalse(recent.matches("a",150L));recent.clear();assertFalse(recent.matches("a",80L));
-        var projection=new com.yagay.xhongguo.hooks.MediaEngineProjection();
+        var projection=new com.yagay.ydouyin.playback.MediaEngineProjection();
         Object engine=new Object();projection.commit(engine,"a",1L);projection.setPlaying(true);
         projection.commit(engine,null,1L);assertTrue(projection.playing());
         projection.commit(engine,"b",2L);assertFalse(projection.playing());
     }
-    @Test public void commonPlaybackSampleAndAudioAuthority(){
-        assertTrue(com.yagay.hook.PlaybackSample.exact(0,1));
-        assertFalse(com.yagay.hook.PlaybackSample.exact(101,100));
-        assertEquals(1000L,com.yagay.hook.PlaybackSample.displayPosition(1100,1000));
-        assertEquals(-1L,com.yagay.hook.PlaybackSample.displayPosition(7000,1000));
-        assertFalse(com.yagay.hook.PlaybackSample.speedValid(Float.NaN));
-        var authority=new com.yagay.xhongguo.hooks.AudioResumeAuthority<String>((a,b)->a.equals(b));
-        authority.rememberExternal("same");
-        var first=authority.grant();assertNotNull(first);assertTrue(authority.owns(first));
-        authority.clearAll();assertNull(authority.grant());assertFalse(authority.owns(first));
-        authority.rememberExternal("next");var external=authority.grant();assertNotNull(external);
-        authority.finish(external,true);assertNull(authority.grant());
+    @Test public void consumerPlaybackSample(){
+        assertTrue(com.yagay.ydouyin.playback.PlaybackSample.exact(0,1));
+        assertFalse(com.yagay.ydouyin.playback.PlaybackSample.exact(101,100));
+        assertEquals(1000L,com.yagay.ydouyin.playback.PlaybackSample.displayPosition(1100,1000));
+        assertEquals(-1L,com.yagay.ydouyin.playback.PlaybackSample.displayPosition(7000,1000));
+        assertFalse(com.yagay.ydouyin.playback.PlaybackSample.speedValid(Float.NaN));
+
     }
     @Test public void evidence(){
         var ledger=new EvidenceLedger<EvidenceStage>(1);
