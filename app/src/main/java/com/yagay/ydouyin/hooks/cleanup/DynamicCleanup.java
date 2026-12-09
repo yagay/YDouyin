@@ -193,7 +193,8 @@ final class DynamicCleanup {
     }
     private static String display(Scene s,String key){
         if(s==Scene.PAGE){String[] p=key.split("\\|",-1);if(p.length==4)return p[1]+"\n"+p[0].substring(p[0].lastIndexOf('.')+1)+" / "+p[2]+" / "+p[3].substring(p[3].lastIndexOf('.')+1);}
-        if(s==Scene.POPUP)return key.substring(key.lastIndexOf('.')+1);
+        if(s==Scene.POPUP||s==Scene.NATIVE_MENU)return key.substring(key.lastIndexOf('.')+1);
+        if(s==Scene.FEED_MODULE){String[] p=key.split("\\|",-1);if(p.length==2)return p[1].substring(p[1].lastIndexOf('.')+1)+"\n"+p[0];}
         return key;
     }
 }

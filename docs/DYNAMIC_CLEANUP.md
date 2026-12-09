@@ -24,3 +24,9 @@ Foreground component keys now include the actual visible resumed AndroidX Fragme
 ### Scene boundary verification
 
 Current-page management can select an actually observed Fragment scope. Fragment roots, sensitive descendant resources and cross-scope containers cannot themselves be hidden. A capped or incomplete menu scan fails open. Diagnostic ZIP includes bounded structural resource/class identities for eligible native candidates and counts of ambiguous identities, unresolved scopes, scan budgets and skipped hybrid surfaces; no free text or hybrid contents. This supplies actual runtime evidence for the next component-specific work, not a fabricated Compose/Lynx adapter.
+
+## Official APK 410401 native contracts
+
+Actual historical APK SHA-256 c9233ff255f6e44d59b82639653d69de71866039a38d116bd35102e22bedbfa5; 53 DEX, 573033 class definitions, 2202918 encoded method definitions, 1696497 encoded field definitions. The entire DEX inventory was indexed; targeted method bytecode was inspected, not every method decompiled.
+
+Native long-press module visibility and feed module visibility use verified Kiwi contracts and exact module/route identities. Share action and channel use the actual typed share builder, discovered from CommonShareDialog constructor wrapper, uniquely validated by List.add invocation. No fixed obfuscated owner/method name. These are independent dynamic categories; prior view fallback remains. Static evidence does not establish runtime hit or complete scene coverage.

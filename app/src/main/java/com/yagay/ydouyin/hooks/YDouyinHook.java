@@ -93,6 +93,7 @@ public final class YDouyinHook extends XposedModule {
         isolated("后台暂停",()->new BackgroundPause(preferences).install(application));
         isolated("原比例",()->new OriginalAspectHook(preferences).install(application));
         isolated("菜单清理",()->MenuCleanup.install(this, loader, preferences));
+        isolated("原生模块清理",()->NativeModuleCleanup.install(this,loader,preferences));
         isolated("分享净化",()->ShareClipboardHook.install(this, preferences));
         isolated("定时退出",()->new WatchTimer(preferences).install(application, this, loader));
         isolated("开屏广告",()->SplashGate.install(this, loader, preferences));

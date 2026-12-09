@@ -43,6 +43,12 @@ public final class DynamicCleanupSmokeTest {
         try{DynamicCleanupCodec.decode("invalid",410401);throw new AssertionError("invalid accepted");}catch(IllegalArgumentException expected){}
         check(DynamicCleanupRules.protectedResource("payment_confirm")&&!DynamicCleanupRules.optionalResource("payment_coupon_banner"));
         check(fragment.equals(DynamicCleanupRules.scopeOf(DynamicCleanupRules.pageKey(fragment,"coupon_banner","content","android.view.View"))));
-        System.out.println("dynamic cleanup scope and backup smoke checks passed");
+        check(DynamicCleanupRules.nativeMenu("com.ss.android.ugc.aweme.feed.long_press_panel.modules.business.homepage.LPPDouPlusModule"));
+        check(!DynamicCleanupRules.nativeMenu("com.ss.android.ugc.aweme.feed.long_press_panel.modules.business.homepage.LPPReportModule"));
+        check(DynamicCleanupRules.key(Scene.FEED_MODULE,"homepage_hot|com.ss.android.ugc.aweme.feed.quick.uimodule.FeedNormalSearchBarModule")!=null);
+        check(DynamicCleanupRules.key(Scene.FEED_MODULE,"homepage_hot|com.ss.android.ugc.aweme.feed.quick.uimodule.FeedVideoPlayerModule")==null);
+        check(DynamicCleanupRules.key(Scene.SHARE_ACTION,"copy_link")==null);
+        check(DynamicCleanupRules.key(Scene.SHARE_CHANNEL,"weixin")!=null);
+        System.out.println("dynamic cleanup scope, native module identity and backup smoke checks passed");
     }
 }

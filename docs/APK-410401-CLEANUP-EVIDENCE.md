@@ -1,0 +1,20 @@
+# Official Douyin APK 41.4.0 / 410401 — static cleanup evidence
+
+Original user upload 2026-12-05; 356347552 bytes. SHA-256 c9233ff255f6e44d59b82639653d69de71866039a38d116bd35102e22bedbfa5. 53 DEX; full encoded definition inventory (573033 classes, 2202918 methods, 1696497 fields); 1610 direct/indirect QUIModule descendants. These are static counts, not runtime coverage.
+
+| DEX | Observed contract | Bytecode / implementation evidence |
+| --- | --- | --- |
+| classes44.dex | QUIModule.init(Context, QUIManager, QUIModule):void | Calls subModules(), stores returned List; getSubModules() reads cached List. |
+| classes27.dex | LongPressPanelAbsModule.visibility(QModel):int | Final method, uses native 8 visibility and LJIJ(LongPressPanelParams). |
+| classes27.dex | LongPressPanelAbsModule.subModules():List | Calls child-list method then records class mapping; do not blindly remove cached lists. |
+| classes27.dex | LPPDouPlusModule.moduleName():String | Constant LPPDouPlusModule. |
+| classes48.dex | FeedDiggModule.visibility(QModel):int | Own native visibility result; FeedAvatar/Collect/Comment/Share modules also declare visibility. |
+| classes21.dex | FeedEntryModule.visibility(QModel):int | Calls eligibility, checks entry conflicts and child visibility; FeedBottomBaseModule uses VideoItemParams.getEventType. |
+| classes9.dex | CommonShareDialog constructor(Activity, wrapper) | Wrapper exposes typed builder with add methods; observed X.0VY0 / X.0VY2 in this APK only. |
+| classes9.dex | builder add(SheetAction), add(Channel):void | Separate List.add operations; action/channel both expose key():String. Resolve by structure and invoke, not obfuscated names. |
+| classes17.dex | HomeSideBarDataViewModel.wF(List,boolean):void | Fetches dynamic business IDs; network fetch is not UI list binding, do not filter here. |
+| classes17.dex | BaseSideBarCellComponent.LJIILIIL():String | Reads business identity using current bottom tab; more call-chain work required before changing visibility. |
+
+Additional actual named modules: LPPDouShopModule, LPPAiNoteModule, LPPRewardModule, LPPLocalPromotionModule, LPPScanQrCodeModule, LPPShootDuetModule, LPPCreateGroupShareModule, LPPAddWatchLaterModule, LPPListenAwemeModule. FeedNormalSearchBarModule and FeedCommonPrioritySearchBarModule derive FeedBottomBaseModule; FeedAnchorFrameworkModule derives FeedEntryModule. AnchorContainerComponentRegister.LLJIJIL(Aweme):List is a null-return stub in this build and is not a valid list filter. Sidebar has BaseSideBarCellComponent, BaseSideBarLynxComponent, HomeSideBarBean and distinct business components. APK includes AndroidX Compose and Lynx surfaces, but no verified semantic child deletion contract yet.
+
+Implemented first native data/visibility adapters; remaining: individual anchor business providers and sidebar model-to-view binding, native comment/message/search/live per-scene contracts, hybrid template business identity. No blanket interception of Compose, Lynx or network fetching. No real-device verification.

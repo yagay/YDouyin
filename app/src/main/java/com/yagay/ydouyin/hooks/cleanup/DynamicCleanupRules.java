@@ -5,7 +5,7 @@ import java.util.*;
 /** Exact, scene-qualified rules; no old-build tables or wildcard text matches. */
 final class DynamicCleanupRules {
     enum Scene {
-        TOP("顶部导航"), BOTTOM("底部导航"), LONG_PRESS("视频长按菜单"), SHARE("分享菜单"), PAGE("页面动态组件"), POPUP("推广弹窗任务");
+        TOP("顶部导航"), BOTTOM("底部导航"), LONG_PRESS("视频长按菜单"), SHARE("分享菜单"), PAGE("页面动态组件"), POPUP("推广弹窗任务"), NATIVE_MENU("长按菜单 · 原生模块"), FEED_MODULE("视频控件 · 原生模块"), SHARE_ACTION("分享 · 原生操作"), SHARE_CHANNEL("分享 · 原生渠道");
         final String title;
         Scene(String title){this.title=title;}
         boolean navigation(){return this==TOP||this==BOTTOM;}
@@ -72,7 +72,7 @@ final class DynamicCleanupRules {
         return Collections.unmodifiableMap(out);
     }
     static synchronized List<String> discovered(Scene scene){return new ArrayList<>(FOUND.getOrDefault(scene,new LinkedHashSet<>()));}
-    static boolean persistentDiscovery(Scene scene){return scene.navigation()||scene==Scene.PAGE||scene==Scene.POPUP;}
+    static boolean persistentDiscovery(Scene scene){return scene!=Scene.LONG_PRESS&&scene!=Scene.SHARE;}
     static synchronized List<String> choices(Scene scene){
         var all=new LinkedHashSet<String>(selected(scene));all.addAll(FOUND.getOrDefault(scene,new LinkedHashSet<>()));
         return new ArrayList<>(all);
@@ -87,6 +87,12 @@ final class DynamicCleanupRules {
             String[] parts=s.split("\\|",-1);
             return parts.length==4?pageKey(parts[0],parts[1],parts[2],parts[3]):null;
         }
+        if(scene==Scene.NATIVE_MENU)return nativeMenu(s)?s:null;
+        if(scene==Scene.FEED_MODULE){
+            String[] parts=s.split("\\|",-1);
+            return parts.length==2&&parts[0].matches("[a-zA-Z0-9_]{1,64}")&&feedModule(parts[1])?s:null;
+        }
+        if(scene==Scene.SHARE_ACTION||scene==Scene.SHARE_CHANNEL)return shareKey(s)?s:null;
         if(scene==Scene.POPUP)return popupRegistry(s)||s.equals("splash_ad_enter")||s.equals("splash_ad_foreground")?s:null;
         if(s.length()>80)return null;
         if(scene.navigation()){
@@ -94,6 +100,30 @@ final class DynamicCleanupRules {
             if(Set.of("homepage_hot","homepage_home","homepage_home_tab","homepage_recommend").contains(s))return null;
         }else if(PROTECTED.contains(s)||s.startsWith("YDouyin"))return null;
         return s;
+    }
+    private static final String AWEME="com.ss.android.ugc.aweme.";
+    private static boolean sensitive(String s){
+        return s.toLowerCase(Locale.ROOT).matches(".*(?:security|login|logout|password|verify|permission|privacy|report|authority|account|teen|payment|checkout|delete|remove|cancel|feedback|debug|clear|copy_link|copylink).*");
+    }
+    static boolean nativeMenu(String type){
+        return type!=null&&type.startsWith(AWEME+"feed.long_press_panel.modules.business.homepage.")
+            &&type.substring(type.lastIndexOf('.')+1).matches("(?i)(?:LPP[A-Za-z0-9]+Module|LongPressPanelPIPModule)")
+            &&!type.contains("$")&&!sensitive(type)&&!type.matches(".*(?:Root|BatchOperation|Config|TopModule|DefaultItem).*");
+    }
+    private static final Set<String> FEED_EXACT=Set.of(
+        "FeedAvatarModule","FeedCollectModule","FeedCommentModule","FeedDiggModule","FeedShareModule",
+        "FeedVideoMusicBlockModule","FeedCommonPrioritySearchBarModule","FeedNormalSearchBarModule",
+        "FeedPoiDouHotTagModule","FeedPoiRatingInfoModule","FeedPoiUserRateModule","FeedPoiSpuCardModule",
+        "FeedPoiCommentCardModule","FeedPoiKeyUserGuideCardModule","FeedBottomShareCompleteModule");
+    static boolean feedModule(String type){
+        if(type==null||!type.startsWith(AWEME+"feed.")||type.contains("$")||sensitive(type))return false;
+        String simple=type.substring(type.lastIndexOf('.')+1);
+        return FEED_EXACT.contains(simple)||type.startsWith(AWEME+"feed.quick.uimodule.")&&
+            simple.matches("Feed[A-Za-z0-9]*(?:SearchBar|Promotion|Coupon|GuideCard|PoiTag|RecommendCard|FollowButton|GameAnchor|MiniAppAnchor)Module");
+    }
+    static boolean shareKey(String key){
+        return key!=null&&key.matches("[a-zA-Z][a-zA-Z0-9_.-]{0,63}")&&!sensitive(key)&&
+            !key.toLowerCase(Locale.ROOT).matches(".*(?:confirm|close|back|settings|setting|save|download).*");
     }
     static Set<String> sanitize(Scene scene,Collection<String> values){
         var result=new LinkedHashSet<String>();
