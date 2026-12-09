@@ -14,7 +14,7 @@ object CommonCatalogPresentation {
         return listOf(label,state,evidence).filter { it.isNotBlank() }.distinct().joinToString("\n")
     }
 
-    /** Unknown icon names use the neutral tool symbol; known aliases remain stable across consumers. */
+    /** Known aliases remain stable; CommonIcons validates and renders the canonical ID. */
     @JvmStatic fun icon(name:String):String=when(name) {
         "settings","settings-2","sliders-horizontal","preferences" -> "tune"
         "layout-grid","apps" -> "grid"
@@ -24,6 +24,17 @@ object CommonCatalogPresentation {
         "play-circle" -> "play"
         "account","profile" -> "user"
         "briefcase","toolbox" -> "tools"
+        "circle-play" -> "play"
+        "share-2" -> "share"
+        "app-window" -> "window"
+        "archive-restore" -> "restore"
+        "rotate-ccw" -> "reset"
+        "file-output" -> "export"
+        "cloud-download" -> "update"
+        "refresh-cw" -> "refresh"
+        "sun-moon" -> "theme"
+        "key-round" -> "key"
+        "user-round" -> "user"
         else -> name
     }
 }

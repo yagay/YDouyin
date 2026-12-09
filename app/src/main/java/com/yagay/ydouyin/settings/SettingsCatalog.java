@@ -4,13 +4,13 @@ import java.util.*;
 /** All existing remote settings are rendered from this catalog, never duplicated in Activity code. */
 final class SettingsCatalog {
     enum Page {
-        PLAYER("播放设置","画质、倍速、手势、播放控制","▶"),
-        AUDIO("后台与音频","前后台切换、暂停恢复","♫"),
-        DISPLAY("播放器显示","播放时间、弹幕、视频比例","▣"),
-        CLEANUP("界面清理","控件、导航、原生菜单","▦"),
-        FILTER("广告与内容过滤","直播、广告、内容条件","≡"),
-        MEDIA("媒体与下载","视频、图片、音频、离线缓存","↓"),
-        MODULE("其他设置","模块入口、诊断与外观","⚙");
+        PLAYER("播放设置","画质、倍速、手势、播放控制","play"),
+        AUDIO("后台与音频","前后台切换、暂停恢复","headphones"),
+        DISPLAY("播放器显示","播放时间、弹幕、视频比例","display"),
+        CLEANUP("界面清理","控件、导航、原生菜单","eye-off"),
+        FILTER("广告与内容过滤","直播、广告、内容条件","filter"),
+        MEDIA("媒体与下载","视频、图片、音频、离线缓存","download"),
+        MODULE("其他设置","模块入口、诊断与外观","tune");
         final String title,summary,icon;
         Page(String title,String summary,String icon){this.title=title;this.summary=summary;this.icon=icon;}
     }
@@ -18,36 +18,36 @@ final class SettingsCatalog {
     record Item(String key,String title,String hint,Page page,String group,Kind kind,String parent){}
     record GroupInfo(String summary,String icon){}
     static GroupInfo groupInfo(String group){return switch(group){
-        case "画质与倍速"->new GroupInfo("播放画质候选、默认倍速与继承","play");
+        case "画质与倍速"->new GroupInfo("播放画质候选、默认倍速与继承","display");
         case "播放控制"->new GroupInfo("跳过片头、自动暂停与切换","play");
-        case "手势操作"->new GroupInfo("双击、长按与分区手势","tune");
-        case "观看时间"->new GroupInfo("定时退出、累计观看时间","status");
-        case "前后台切换"->new GroupInfo("后台暂停与前台恢复","audio");
+        case "手势操作"->new GroupInfo("双击、长按与分区手势","hand");
+        case "观看时间"->new GroupInfo("定时退出、累计观看时间","clock");
+        case "前后台切换"->new GroupInfo("后台暂停与前台恢复","headphones");
         case "视频与进度"->new GroupInfo("视频比例、刷新率、播放时间与系统栏","display");
-        case "弹幕与清屏"->new GroupInfo("清屏保留弹幕、彩虹弹幕","grid");
+        case "弹幕与清屏"->new GroupInfo("清屏保留弹幕、彩虹弹幕","message-circle");
         case "播放器控件"->new GroupInfo("右侧图标与可见度","panel-right");
         case "首页导航"->new GroupInfo("顶部及底部导航清理","panel-bottom");
-        case "菜单与消息角标"->new GroupInfo("原生菜单、通知角标、分享链接","grid");
-        case "原生长按菜单"->new GroupInfo("固定清理与动态原生业务识别","grid");
-        case "视频运营与引导"->new GroupInfo("视频分享裂变、活动及推广引导","grid");
-        case "视频底部与引导"->new GroupInfo("固定清理与动态原生业务识别","grid");
-        case "视频业务锚点"->new GroupInfo("固定清理与动态原生业务识别","grid");
-        case "评论区清理"->new GroupInfo("固定清理与动态原生业务识别","grid");
-        case "消息页清理"->new GroupInfo("固定清理与动态原生业务识别","grid");
-        case "直播间清理"->new GroupInfo("固定清理与动态原生业务识别","grid");
-        case "搜索页清理"->new GroupInfo("固定清理与动态原生业务识别","grid");
-        case "侧边栏清理"->new GroupInfo("固定清理与动态原生业务识别","grid");
-        case "个人主页清理"->new GroupInfo("固定清理与动态原生业务识别","grid");
-        case "分享面板清理"->new GroupInfo("固定清理与动态原生业务识别","grid");
-        case "推广动态清理"->new GroupInfo("固定清理与动态原生业务识别","grid");
-        case "推荐流"->new GroupInfo("广告、直播、图文与重复内容","scan");
-        case "作者与内容条件"->new GroupInfo("作者、关键词、点赞数与时长","scan");
-        case "开屏与推广"->new GroupInfo("开屏广告及推广弹窗","eye-off");
-        case "保存与下载"->new GroupInfo("下载画质、命名与媒体保存","file");
-        case "观看历史与缓存"->new GroupInfo("本地观看记录及离线缓存","layers");
+        case "菜单与消息角标"->new GroupInfo("原生菜单、通知角标、分享链接","bell");
+        case "原生长按菜单"->new GroupInfo("固定清理与动态原生业务识别","menu");
+        case "视频运营与引导"->new GroupInfo("视频分享裂变、活动及推广引导","megaphone");
+        case "视频底部与引导"->new GroupInfo("固定清理与动态原生业务识别","panel-bottom");
+        case "视频业务锚点"->new GroupInfo("固定清理与动态原生业务识别","anchor");
+        case "评论区清理"->new GroupInfo("固定清理与动态原生业务识别","message-circle");
+        case "消息页清理"->new GroupInfo("固定清理与动态原生业务识别","messages");
+        case "直播间清理"->new GroupInfo("固定清理与动态原生业务识别","radio");
+        case "搜索页清理"->new GroupInfo("固定清理与动态原生业务识别","search");
+        case "侧边栏清理"->new GroupInfo("固定清理与动态原生业务识别","panel-left");
+        case "个人主页清理"->new GroupInfo("固定清理与动态原生业务识别","user");
+        case "分享面板清理"->new GroupInfo("固定清理与动态原生业务识别","share");
+        case "推广动态清理"->new GroupInfo("固定清理与动态原生业务识别","window");
+        case "推荐流"->new GroupInfo("广告、直播、图文与重复内容","filter");
+        case "作者与内容条件"->new GroupInfo("作者、关键词、点赞数与时长","user");
+        case "开屏与推广"->new GroupInfo("开屏广告及推广弹窗","shield-off");
+        case "保存与下载"->new GroupInfo("下载画质、命名与媒体保存","download");
+        case "观看历史与缓存"->new GroupInfo("本地观看记录及离线缓存","history");
         case "模块状态"->new GroupInfo("模块总开关与启动状态","status");
-        case "长按菜单入口"->new GroupInfo("模块设置、播放工具与媒体功能","tune");
-        case "诊断"->new GroupInfo("运行记录与过滤统计","info");
+        case "长按菜单入口"->new GroupInfo("模块设置、播放工具与媒体功能","menu");
+        case "诊断"->new GroupInfo("运行记录与过滤统计","scan");
         default->throw new IllegalArgumentException("Unknown settings group "+group);
     };}
     static boolean master(Item item){return item.key().equals("moduleEnabled")||all().stream().anyMatch(i->item.key().equals(i.parent()));}

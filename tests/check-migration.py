@@ -168,3 +168,8 @@ cleanup=source_file('NativeCleanupDecision.java').read_text()
 check('DynamicCleanupRules.key(scene,identity)' in cleanup and 'option.matches(key)' in cleanup,'fixed rules share protected native identity boundary')
 check('NativeCleanupDecision.selectedKnown(prefs,scene,key)' in source_file('NativeOwnedViewCleanup.java').read_text(),'owned view fixed choices use common decision')
 check('NativeCleanupDecision.hide(prefs,Scene.POPUP,registry)' in source_file('DynamicPromotionDiscovery.java').read_text(),'dynamic promotion fixed switch actually wired')
+
+icons=(common/'CommonIcons.kt').read_text()
+icon_ids=set(re.findall(r'^\s*"([\w-]+)" to "',icons,re.M))
+for name in re.findall(r'new GroupInfo\("[^"]*","([\w-]+)"\)',catalog):check(name in icon_ids,'catalog glyph '+name)
+check('icon=page.icon' in ui,'single category icon metadata source')

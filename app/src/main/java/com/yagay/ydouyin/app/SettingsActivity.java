@@ -119,10 +119,10 @@ public class SettingsActivity extends Activity {
         dashboard=host;
         statusSlots=CommonDashboardPages.status(t.shared,host.content(2),rootStatus,this::checkRoot,
             moduleVersion(),REFERENCE,"Hook 注册不等于实际生效；其他版本仅动态匹配，未确认能力保留原生行为。",
-            List.of(action("功能检测详情","查看逐项配置及证据边界","grid",false,this::showFeatureStatus),
-                action("读取宿主运行证据","需要 Root · 仅读取结构化快照","refresh",false,()->requestRuntimeEvidence(false)),
+            List.of(action("功能检测详情","查看逐项配置及证据边界","status",false,this::showFeatureStatus),
+                action("读取宿主运行证据","需要 Root · 仅读取结构化快照","file",false,()->requestRuntimeEvidence(false)),
                 action("动态清理与原生分析","在抖音长按菜单查看宿主运行证据","scan",false,this::openDiagnosticSettings)),
-            List.of(action("导出诊断日志","用于核对运行与失效原因","file",false,this::shareDiagnostics)));
+            List.of(action("导出诊断日志","用于核对运行与失效原因","export",false,this::shareDiagnostics)));
         var evidenceGroups=new ArrayList<CommonDashboardCards.EvidenceGroup>();
         for(String group:List.of("模块与配置","播放与原生接口","系统媒体与后台播放","界面与原生菜单","广告与内容过滤","动态清理与业务发现"))
             evidenceGroups.add(new CommonDashboardCards.EvidenceGroup(group,List.of(new CommonDetailDialogs.Detail("待检测","尚无宿主运行快照","请在抖音视频长按菜单中运行功能状态或原生分析并导出日志"))));
@@ -190,7 +190,7 @@ public class SettingsActivity extends Activity {
     private void buildFeatureCatalog(CommonCatalogHost host){
         var initial=currentSettings();
         for(var page:SettingsCatalog.Page.values()){
-            String id=page.name(),icon=switch(page){case PLAYER->"play";case AUDIO->"audio";case DISPLAY->"display";case CLEANUP->"grid";case FILTER->"scan";case MEDIA->"file";case MODULE->"tune";};
+            String id=page.name(),icon=page.icon;
             host.category(id,page.title,page.summary,icon);
             host.categorySection(id,switch(page){case PLAYER,AUDIO->"播放体验";case DISPLAY,CLEANUP,FILTER->"界面与内容";default->"模块管理";});
             for(var entry:com.yagay.common.SettingsTools.groups(SettingsCatalog.page(page),SettingsCatalog.Item::group).entrySet()){
@@ -200,7 +200,7 @@ public class SettingsActivity extends Activity {
                 for(var item:masters)if(!item.key().equals("moduleEnabled"))addCatalogItem(host,body,item,initial.get(item.key()));
                 int leading=body.getChildCount();
                 for(var sub:com.yagay.common.SettingsTools.groups(items.stream().filter(i->!masters.contains(i)).toList(),SettingsCatalog::subsection).entrySet()){
-                    var target=sub.getKey().isBlank()?body:host.subsection(body,sub.getKey(),"grid");
+                    var target=sub.getKey().isBlank()?body:host.subsection(body,sub.getKey(),switch(sub.getKey()){case "顶部导航"->"panel-top";case "底部导航"->"panel-bottom";case "原生长按菜单"->"menu";case "消息与分享"->"messages";default->"hand";});
                     for(var item:sub.getValue())addCatalogItem(host,target,item,initial.get(item.key()));
                 }
                 host.bulkActions(body,items.stream().filter(SettingsCatalog::bulk).map(SettingsCatalog.Item::key).toList(),leading);
@@ -343,26 +343,26 @@ public class SettingsActivity extends Activity {
     }
     private void renderTools(){
         if(dashboard==null)return;var t=theme();
-        CommonDashboardPages.standardTools(t.shared,dashboard.content(3),"抖音版本",List.of(action("当前安装版本",targetSummary+" · "+compatibility,"file",false,null),
-                action("下载正式版","仅打开官方渠道，不保证提供指定历史版本","file",false,this::showHostDownload),
-                action("抖音应用信息","系统应用管理","status",false,this::openHostInfo)),
-            List.of(action("本地配置方案","保存和应用配置快照","file",false,this::profiles),
-                action("备份设置","","file",false,()->pickBackup(true)),
-                action("恢复设置","导入前预览差异","refresh",false,()->pickBackup(false)),
-                action("恢复默认设置","重置模块功能配置","refresh",true,this::resetDefaults)),
-            List.of(action("导出诊断日志","ZIP · Hook 与运行日志","file",false,this::shareDiagnostics),
-                action("诊断设置","长按菜单诊断及原生分析入口","tune",false,this::openDiagnosticSettings),
-                action("重新扫描动态 Hook","下次完全重启宿主生效","refresh",false,this::resetMappings)),
-            List.of(action("YDouyin 项目","查看源码、问题反馈及发布信息","file",false,()->openExternal("https://github.com/yagay/YDouyin")),
-                action("检查模块更新","校验正式发布清单及安装签名","refresh",false,this::openReleases)),
+        CommonDashboardPages.standardTools(t.shared,dashboard.content(3),"抖音版本",List.of(action("当前安装版本",targetSummary+" · "+compatibility,"info",false,null),
+                action("下载正式版","仅打开官方渠道，不保证提供指定历史版本","download",false,this::showHostDownload),
+                action("抖音应用信息","系统应用管理","info",false,this::openHostInfo)),
+            List.of(action("本地配置方案","保存和应用配置快照","folder",false,this::profiles),
+                action("备份设置","","archive",false,()->pickBackup(true)),
+                action("恢复设置","导入前预览差异","restore",false,()->pickBackup(false)),
+                action("恢复默认设置","重置模块功能配置","reset",true,this::resetDefaults)),
+            List.of(action("导出诊断日志","ZIP · Hook 与运行日志","export",false,this::shareDiagnostics),
+                action("诊断设置","长按菜单诊断及原生分析入口","scan",false,this::openDiagnosticSettings),
+                action("重新扫描动态 Hook","下次完全重启宿主生效","scan",false,this::resetMappings)),
+            List.of(action("YDouyin 项目","查看源码、问题反馈及发布信息","code",false,()->openExternal("https://github.com/yagay/YDouyin")),
+                action("检查模块更新","校验正式发布清单及安装签名","update",false,this::openReleases)),
             List.of(action("重新启动抖音","需要 Root，不清除账号或缓存","refresh",true,this::restartDouyin),
-                action("强制停止抖音",stopStatus.isBlank()?"停止进程，不清除账号或缓存":stopStatus,"status",true,()->stopHost(false))),
+                action("强制停止抖音",stopStatus.isBlank()?"停止进程，不清除账号或缓存":stopStatus,"power",true,()->stopHost(false))),
             List.of()
         );
         appearance(dashboard.content(3),t);
         var entryCards=new CommonDashboardCards(t.shared,dashboard.content(3));var group=entryCards.section("模块入口");
-        entryCards.action(group,"通知栏模块快捷入口","按需启用","settings",false,()->entry().configure());
-        entryCards.action(group,"隐藏／恢复桌面图标","保留 LSPosed 设置入口","grid",false,()->entry().launcherVisibility(new ComponentName(this,getPackageName()+".LauncherAlias")));
+        entryCards.action(group,"通知栏模块快捷入口","按需启用","bell",false,()->entry().configure());
+        entryCards.action(group,"隐藏／恢复桌面图标","保留 LSPosed 设置入口","eye-off",false,()->entry().launcherVisibility(new ComponentName(this,getPackageName()+".LauncherAlias")));
     }
     private void openDiagnosticSettings(){if(dashboard!=null)dashboard.locateSetting("nativePanelDiagnostics");else if(surface!=null)surface.open(SettingsCatalog.Page.MODULE,"nativePanelDiagnostics");}
     private void openExternal(String url){try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));}catch(RuntimeException e){notifyUser("无法打开链接");}}
@@ -392,7 +392,7 @@ public class SettingsActivity extends Activity {
         var cards=new CommonDashboardCards(t.shared,p);var group=cards.section("模块外观");
         for(var row:com.yagay.xhongguo.ui.CommonAppearance.rows(t.shared,local,this::rebuildAppearance,()->notifyUser("保存外观失败")))
             cards.action(group,row.getTitle(),row.getValue(),row.getIcon(),false,row.getRun());
-        cards.action(group,"长按设置面板高度",panelHeight()+"%","tune",false,this::panelHeightDialog);
+        cards.action(group,"长按设置面板高度",panelHeight()+"%","panel-bottom",false,this::panelHeightDialog);
     }
     private void migratePalette(){
         if(local.getBoolean("common_palette_v1",false))return;
