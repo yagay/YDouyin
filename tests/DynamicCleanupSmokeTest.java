@@ -80,6 +80,18 @@ public final class DynamicCleanupSmokeTest {
         check(DynamicCleanupRules.preservesEdge(List.of(one,two),List.of(three,one,two),true));
         check(!DynamicCleanupRules.preservesEdge(List.of(one,two),List.of(two,one,three),false));
         check(!DynamicCleanupRules.preservesEdge(List.of(one,two),List.of(one),false));
+        var fixedKeys=new HashSet<String>();
+        for(var option:SettingsMetadata.CLEANUP_OPTIONS){
+            check(fixedKeys.add(option.key()));check(Scene.valueOf(option.scene())!=null);
+        }
+        var search=SettingsMetadata.cleanupOption("hideFeedSearch");
+        check(search.matches("homepage_hot|com.ss.android.ugc.aweme.feed.quick.uimodule.FeedNormalSearchBarModule"));
+        check(!search.matches("homepage_hot|com.ss.android.ugc.aweme.feed.quick.uimodule.FeedNormalSearchBarModuleFake"));
+        check(DynamicCleanupRules.feedModule("com.ss.android.ugc.aweme.feed.quick.uimodule.FeedTitleModule"));
+        check(DynamicCleanupRules.nativeMenu("com.ss.android.ugc.aweme.search.entrance.visual.lpp.LPPSearchPictureModule"));
+        check(!DynamicCleanupRules.nativeMenu("com.ss.android.ugc.aweme.search.entrance.visual.lpp.LPPUnknownModule"));
+        check(!SettingsMetadata.cleanupOption("hideProfileGames").matches("ALL_FUNCTION_LAYOUT_DISPLAY|history|12"));
+        check(SettingsMetadata.cleanupOption("hideProfileGames").matches("ALL_FUNCTION_LAYOUT_DISPLAY|game_entry|12"));
         System.out.println("dynamic cleanup native framework, hybrid and pagination safety checks passed");
     }
 }

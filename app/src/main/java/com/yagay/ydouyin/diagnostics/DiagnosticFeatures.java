@@ -19,7 +19,9 @@ final class DiagnosticFeatures {
             case "LIVE_WIDGET"->"NativePageContracts-live";
             case "SEARCH_CARD"->"NativeSearchCardCleanup-setData";
             case "SIDEBAR"->"NativeSidebarCleanup-visible";
-            case "ANCHOR"->"NativeAnchorCleanup-visible";
+            case "ANCHOR"->"NativeAnchorCleanup-provider";
+            case "SHARE_ACTION"->"NativeShareCleanup-SHARE_ACTION";
+            case "SHARE_CHANNEL"->"NativeShareCleanup-SHARE_CHANNEL";
             default->"";
         };
         if(key.equals("moduleEnabled"))return "YDouyinHook-1";

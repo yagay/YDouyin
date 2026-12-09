@@ -97,7 +97,25 @@ final class SettingsMetadata {
         new CleanupOption("hideShareGroup","隐藏建群与共享相册分享操作","分享面板清理","SHARE_ACTION","exact","create_group,create_group_share,shared_album,im_shared_album"),
         new CleanupOption("hideSharePromote","隐藏分享面板作品推广操作","分享面板清理","SHARE_ACTION","exact","douplus,dou_plus,promote,promotion"),
         new CleanupOption("hideVisualSearchAnchor","隐藏搜同款、视觉搜索锚点","搜索页清理","KIWI_COMPONENT","class","VisualCardAnchorModule,VisualCardNativeAnchorModule"),
-        new CleanupOption("hideDynamicPromotion","隐藏新增推广、优惠券、红包任务","推广动态清理","POPUP","token","promotion,coupon,redpacket,goldbooster")
+        new CleanupOption("hideDynamicPromotion","隐藏新增推广、优惠券、红包任务","推广动态清理","POPUP","token","promotion,coupon,redpacket,goldbooster"),
+        new CleanupOption("hideNativeCacheVideo","隐藏添加离线缓存","原生长按菜单","NATIVE_MENU","class","LPPAddCacheVideoModule"),
+        new CleanupOption("hideNativeCast","隐藏投屏入口","原生长按菜单","NATIVE_MENU","class","LPPCastIconModule"),
+        new CleanupOption("hideNativeMultiDevice","隐藏跨设备续播","原生长按菜单","NATIVE_MENU","class","LPPMultiDeviceResumeModule,LPPPCResumeModule"),
+        new CleanupOption("hideNativeAutoPlay","隐藏自动播放入口","原生长按菜单","NATIVE_MENU","class","LPPAutoPlayModule"),
+        new CleanupOption("hideNativeTimingClose","隐藏定时关闭入口","原生长按菜单","NATIVE_MENU","class","LPPTimingCloseModule"),
+        new CleanupOption("hideNativeSpecialFollow","隐藏特别关注入口","原生长按菜单","NATIVE_MENU","class","LPPSpecialFollowModule"),
+        new CleanupOption("hideNativeForwardFriend","隐藏转发给好友","原生长按菜单","NATIVE_MENU","class","LPPForward2FriendModule"),
+        new CleanupOption("hideNativeStory","隐藏发布日常与回忆入口","原生长按菜单","NATIVE_MENU","class","LPPStory25AutoFilmModule,LPPPublishMemoryModule,LPPLiveForward2StoryModule,LongPressPanelStoryDynamicModule,LongPressPanelStrangeStoryModule"),
+        new CleanupOption("hideNativeUpdateReminder","隐藏更新提醒入口","原生长按菜单","NATIVE_MENU","class","LPPUpdateReminderModule"),
+        new CleanupOption("hideNativeGoldLike","隐藏金色点赞入口","原生长按菜单","NATIVE_MENU","class","LPPGoldLikeVideoModule"),
+        new CleanupOption("hideNativeDanmakuSwitch","隐藏弹幕开关入口","原生长按菜单","NATIVE_MENU","class","LPPDanmakuSwitchModule"),
+        new CleanupOption("hideNativeResolution","隐藏清晰度入口","原生长按菜单","NATIVE_MENU","class","LPPResolutionChangeModule"),
+        new CleanupOption("hideNativeSpeed","隐藏倍速入口","原生长按菜单","NATIVE_MENU","class","LPPControlSpeedModule"),
+        new CleanupOption("hideNativeFollowGoods","隐藏关注商品入口","原生长按菜单","NATIVE_MENU","class","LongPressPanelLifeFollowSpuCardModule"),
+        new CleanupOption("hideFeedTitle","隐藏视频文案区域（独立叶组件）","视频底部与引导","FEED_MODULE","class","FeedTitleModule"),
+        new CleanupOption("hideFeedMusicBlock","隐藏视频底部音乐信息","视频底部与引导","FEED_MODULE","class","FeedVideoMusicBlockModule"),
+        new CleanupOption("hideFeedDetailAnchor","隐藏视频详情面板入口","视频底部与引导","FEED_MODULE","class","DetailPagePanelAnchorModule"),
+        new CleanupOption("hideNativeVisualSearch","隐藏搜同款与视频截图搜索","原生长按菜单","NATIVE_MENU","class","LPPSearchPictureModule,LPPSearchVideoSnapshotModule")
     );
     static CleanupOption cleanupOption(String key){for(var option:CLEANUP_OPTIONS)if(option.key().equals(key))return option;return null;}
     static final String[] WATCH_LABELS = {"关闭","15 分钟","30 分钟","45 分钟","60 分钟","90 分钟","120 分钟"};

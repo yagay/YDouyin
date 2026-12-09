@@ -124,7 +124,7 @@ final class DynamicCleanupRules {
         return s.toLowerCase(Locale.ROOT).matches(".*(?:security|login|logout|password|verify|permission|privacy|report|authority|account|teen|payment|checkout|delete|remove|cancel|feedback|debug|clear|copy_link|copylink).*");
     }
     static boolean nativeMenu(String type){
-        return type!=null&&type.length()<=180&&type.startsWith(AWEME+"feed.long_press_panel.modules.business.")
+        return type!=null&&type.length()<=180&&(type.startsWith(AWEME+"feed.long_press_panel.modules.business.")||type.startsWith(AWEME+"search.entrance.visual.lpp.")&&Set.of("LPPSearchPictureModule","LPPSearchVideoSnapshotModule").contains(type.substring(type.lastIndexOf('.')+1)))
             &&type.substring(type.lastIndexOf('.')+1).matches("(?i)(?:LPP[A-Za-z0-9]+Module|LongPressPanel[A-Za-z0-9]+Module)")
             &&!type.contains("$")&&!sensitive(type)&&!type.matches(".*(?:Root|BatchOperation|Config|TopModule|DefaultItem|Setting|Settings).*");
     }
@@ -132,7 +132,7 @@ final class DynamicCleanupRules {
         "FeedAvatarModule","FeedCollectModule","FeedCommentModule","FeedDiggModule","FeedShareModule",
         "FeedVideoMusicBlockModule","FeedCommonPrioritySearchBarModule","FeedNormalSearchBarModule",
         "FeedPoiDouHotTagModule","FeedPoiRatingInfoModule","FeedPoiUserRateModule","FeedPoiSpuCardModule",
-        "FeedPoiCommentCardModule","FeedPoiKeyUserGuideCardModule","FeedBottomShareCompleteModule","FeedC2InternalGuideModule");
+        "FeedPoiCommentCardModule","FeedPoiKeyUserGuideCardModule","FeedBottomShareCompleteModule","FeedC2InternalGuideModule","FeedTitleModule","DetailPagePanelAnchorModule");
     static boolean feedModule(String type){
         if(type==null||!type.startsWith(AWEME+"feed.")||type.contains("$")||sensitive(type))return false;
         String simple=type.substring(type.lastIndexOf('.')+1);

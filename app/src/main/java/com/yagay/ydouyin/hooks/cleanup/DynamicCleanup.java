@@ -192,6 +192,11 @@ final class DynamicCleanup {
         }catch(IllegalArgumentException e){Toast.makeText(a,"规则格式无效或超出限制",Toast.LENGTH_LONG).show();}
     }
     private static String display(Scene s,String key){
+        String raw=rawDisplay(s,key);
+        for(var option:SettingsMetadata.CLEANUP_OPTIONS)if(option.scene().equals(s.name())&&option.matches(key))return option.title()+"\n"+raw;
+        return raw;
+    }
+    private static String rawDisplay(Scene s,String key){
         if(s==Scene.PAGE){String[] p=key.split("\\|",-1);if(p.length==4)return p[1]+"\n"+p[0].substring(p[0].lastIndexOf('.')+1)+" / "+p[2]+" / "+p[3].substring(p[3].lastIndexOf('.')+1);}
         if(s==Scene.POPUP||s==Scene.NATIVE_MENU||s==Scene.COMMENT_MODULE||s==Scene.IM_COMPONENT||s==Scene.LIVE_WIDGET)return key.substring(key.lastIndexOf('.')+1);
         if(s==Scene.PROFILE_CARD){String[] p=key.split("\\|",-1);if(p.length==3)return p[1]+"\n"+p[0]+" / "+p[2];}

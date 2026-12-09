@@ -18,7 +18,7 @@ final class DynamicPromotionDiscovery {
     private static final String BASE="com.bytedance.ies.popviewmanager.";
     private static final Set<String> FIXED=Set.of(PromotionHooks.REGISTRIES);
     static void install(XposedInterface module,HostDexSearch bridge,ClassLoader loader,SharedPreferences prefs,Context host){
-        if(!SettingsRegistry.flag(prefs,"nativePanelCleanup")&&DynamicCleanupRules.selected(Scene.POPUP).stream().noneMatch(k->DynamicCleanupRules.popupRegistry(k)&&!FIXED.contains(k)))return;
+        // Register validated optional tasks once at startup, so fixed switches can be changed without a new DEX scan.
         try{
             var candidates=discover(bridge,loader);
             int installed=0;
@@ -26,9 +26,9 @@ final class DynamicPromotionDiscovery {
                 if(installed>=48||!HostResources.active())break;
                 String registry=entry.getKey();Method method=entry.getValue();
                 var spec=GuardedHook.wrap("DynamicPromotion-"+registry,chain->{
-                    if(SettingsRegistry.flag(prefs,"nativePanelCleanup"))DynamicCleanup.observe(Scene.POPUP,List.of(registry));
-                    if(DynamicCleanupRules.selected(Scene.POPUP).contains(registry)){DynamicCleanupRules.hit(Scene.POPUP,1);return false;}
-                    return chain.proceed();
+                    Object original=chain.proceed();
+                    if(Boolean.TRUE.equals(original)&&NativeCleanupDecision.hide(prefs,Scene.POPUP,registry))return false;
+                    return original;
                 });
                 HookRegistry.resolved(module,method,spec,()->{
                     try(var fresh=HostDexSearch.open(host)){

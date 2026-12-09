@@ -167,3 +167,4 @@ check('CommonRuntimeSnapshot.readRoot' in ui and 'runtimeEvidence.build()==targe
 cleanup=source_file('NativeCleanupDecision.java').read_text()
 check('DynamicCleanupRules.key(scene,identity)' in cleanup and 'option.matches(key)' in cleanup,'fixed rules share protected native identity boundary')
 check('NativeCleanupDecision.selected(prefs,scene,key)' in source_file('NativeOwnedViewCleanup.java').read_text(),'owned view fixed choices use common decision')
+check('NativeCleanupDecision.hide(prefs,Scene.POPUP,registry)' in source_file('DynamicPromotionDiscovery.java').read_text(),'dynamic promotion fixed switch actually wired')

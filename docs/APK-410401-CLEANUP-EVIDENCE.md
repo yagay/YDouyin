@@ -106,3 +106,25 @@ Re-read the original APK class-definition inventory (573033 definitions, 53 DEX)
 - 隐藏分享面板作品推广操作: `SHARE_ACTION` / exact / `douplus,dou_plus,promote,promotion`
 - 隐藏搜同款、视觉搜索锚点: `KIWI_COMPONENT` / class / `VisualCardAnchorModule,VisualCardNativeAnchorModule`
 - 隐藏新增推广、优惠券、红包任务: `POPUP` / token / `promotion,coupon,redpacket,goldbooster`
+
+### Further fixed catalog entries
+- 隐藏添加离线缓存: `NATIVE_MENU` / `LPPAddCacheVideoModule`
+- 隐藏投屏入口: `NATIVE_MENU` / `LPPCastIconModule`
+- 隐藏跨设备续播: `NATIVE_MENU` / `LPPMultiDeviceResumeModule,LPPPCResumeModule`
+- 隐藏自动播放入口: `NATIVE_MENU` / `LPPAutoPlayModule`
+- 隐藏定时关闭入口: `NATIVE_MENU` / `LPPTimingCloseModule`
+- 隐藏特别关注入口: `NATIVE_MENU` / `LPPSpecialFollowModule`
+- 隐藏转发给好友: `NATIVE_MENU` / `LPPForward2FriendModule`
+- 隐藏发布日常与回忆入口: `NATIVE_MENU` / `LPPStory25AutoFilmModule,LPPPublishMemoryModule,LPPLiveForward2StoryModule,LongPressPanelStoryDynamicModule,LongPressPanelStrangeStoryModule`
+- 隐藏更新提醒入口: `NATIVE_MENU` / `LPPUpdateReminderModule`
+- 隐藏金色点赞入口: `NATIVE_MENU` / `LPPGoldLikeVideoModule`
+- 隐藏弹幕开关入口: `NATIVE_MENU` / `LPPDanmakuSwitchModule`
+- 隐藏清晰度入口: `NATIVE_MENU` / `LPPResolutionChangeModule`
+- 隐藏倍速入口: `NATIVE_MENU` / `LPPControlSpeedModule`
+- 隐藏关注商品入口: `NATIVE_MENU` / `LongPressPanelLifeFollowSpuCardModule`
+- 隐藏视频文案区域（独立叶组件）: `FEED_MODULE` / `FeedTitleModule`
+- 隐藏视频底部音乐信息: `FEED_MODULE` / `FeedVideoMusicBlockModule`
+- 隐藏视频详情面板入口: `FEED_MODULE` / `DetailPagePanelAnchorModule`
+- 隐藏搜同款与视频截图搜索: `NATIVE_MENU` / `LPPSearchPictureModule,LPPSearchVideoSnapshotModule`
+
+Confirmed names exist in the class definition index; the leaf and typed native gate still determine eligibility. New dynamic promotion contracts are registered during the existing DEX startup scan, not a background poll. Their fixed flag goes through the same native decision.
