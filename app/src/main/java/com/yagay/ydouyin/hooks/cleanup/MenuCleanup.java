@@ -11,7 +11,7 @@ import java.util.Map;
 import java.util.Set;
 
 /** Scoped to known native menu dialogs. Exact text only; no global view or click interception. */
-final class MenuCleanup implements ViewTreeObserver.OnGlobalLayoutListener, View.OnAttachStateChangeListener {
+final class MenuCleanup implements ViewTreeObserver.OnGlobalLayoutListener, ViewTreeObserver.OnPreDrawListener, View.OnAttachStateChangeListener {
     static final String[] KEYS = SettingsMetadata.MENU_KEYS;
     static final String[] LABELS = SettingsMetadata.MENU_LABELS;
     private static final String[][] MATCH = {{"举报"},{"不感兴趣"},{"合拍"},{"拍同款","使用同款"},{"设为壁纸","动态壁纸"},{"二维码","分享二维码"},{"微信好友","朋友圈","QQ好友","QQ空间","微博","分享到微信","分享到QQ"},{"上热门","DOU+","作品推广"}};
@@ -23,8 +23,7 @@ final class MenuCleanup implements ViewTreeObserver.OnGlobalLayoutListener, View
     private final com.yagay.xhongguo.hooks.VisibilityLedger<View> hidden=
         new com.yagay.xhongguo.hooks.VisibilityLedger<>(View.VISIBLE,(desired,claims)->
             claims.contains(View.GONE)?View.GONE:desired);
-    private boolean busy,closed,scanPending;
-    private final Runnable scanTask=()->{scanPending=false;scanNow();};
+    private boolean busy,closed,scanPending=true,changedSinceDraw,skipUsed;
     private final HookFuse fuse=new HookFuse(3);
     private MenuCleanup(View root, SharedPreferences prefs, DynamicCleanupRules.Scene scene) { this.root = root; this.prefs = prefs; this.scene=scene; }
     static void install(io.github.libxposed.api.XposedInterface module,ClassLoader loader,SharedPreferences prefs) {
@@ -62,12 +61,18 @@ final class MenuCleanup implements ViewTreeObserver.OnGlobalLayoutListener, View
         ACTIVE.put(root,new java.lang.ref.WeakReference<>(session));
         root.addOnAttachStateChangeListener(session);
         root.getViewTreeObserver().addOnGlobalLayoutListener(session);
+        root.getViewTreeObserver().addOnPreDrawListener(session);
         session.scanNow();
     }
     @Override public void onGlobalLayout() {
-        if(busy||closed||scanPending)return;
-        scanPending=true;
-        root.postOnAnimation(scanTask);
+        if(!closed)scanPending=true;
+    }
+    @Override public boolean onPreDraw(){
+        if(closed||!HostResources.active())return true;
+        if(scanPending){scanPending=false;scanNow();}
+        // A visibility mutation may require another measure/layout. Cancel at most one frame.
+        if(changedSinceDraw&&!skipUsed){changedSinceDraw=false;skipUsed=true;return false;}
+        changedSinceDraw=false;skipUsed=false;return true;
     }
     private void scanNow() {
         if(busy||closed||!HostResources.active())return;
@@ -80,7 +85,7 @@ final class MenuCleanup implements ViewTreeObserver.OnGlobalLayoutListener, View
             // Restore previously modified rows whose recycled content no longer matches.
             for (View row : hidden.snapshot(MENU_OWNER)) if (!candidates.contains(row)) restore(row);
             for (View row:candidates) if (row.getVisibility()==View.VISIBLE) {
-                row.setVisibility(hidden.claim(row,MENU_OWNER,View.GONE,View.VISIBLE));
+                row.setVisibility(hidden.claim(row,MENU_OWNER,View.GONE,View.VISIBLE));changedSinceDraw=true;
             }
             fuse.success();
         } catch(RuntimeException | LinkageError e) {
@@ -135,14 +140,14 @@ final class MenuCleanup implements ViewTreeObserver.OnGlobalLayoutListener, View
     private void restore(View row) {
         // Do not overwrite a native visibility change made after our claim.
         hidden.release(row,MENU_OWNER,row.getVisibility(),value->{
-            if(row.getVisibility()==View.GONE)row.setVisibility(value);
+            if(row.getVisibility()==View.GONE&&value!=View.GONE){row.setVisibility(value);changedSinceDraw=true;}
             return true;
         });
     }
     @Override public void onViewAttachedToWindow(View view) {}
     @Override public void onViewDetachedFromWindow(View view) {
-        if(closed)return;closed=true;scanPending=false;root.removeCallbacks(scanTask);
-        try{if(root.getViewTreeObserver().isAlive())root.getViewTreeObserver().removeOnGlobalLayoutListener(this);}catch(RuntimeException|LinkageError ignored){}
+        if(closed)return;closed=true;scanPending=false;
+        try{if(root.getViewTreeObserver().isAlive()){root.getViewTreeObserver().removeOnGlobalLayoutListener(this);root.getViewTreeObserver().removeOnPreDrawListener(this);}}catch(RuntimeException|LinkageError ignored){}
         try{root.removeOnAttachStateChangeListener(this);}catch(RuntimeException|LinkageError ignored){}
         ACTIVE.remove(root);
         for(View row:hidden.snapshot(MENU_OWNER))try{restore(row);}catch(RuntimeException|LinkageError ignored){}

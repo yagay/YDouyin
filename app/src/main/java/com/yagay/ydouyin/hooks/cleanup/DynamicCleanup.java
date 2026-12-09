@@ -11,35 +11,23 @@ import com.yagay.ydouyin.DynamicCleanupRules.Scene;
  * Never uploads or exports menu labels (share targets may contain personal names).
  */
 final class DynamicCleanup {
-    private static final EnumMap<Scene,Set<String>> selected=new EnumMap<>(Scene.class);
-    private static final EnumMap<Scene,LinkedHashSet<String>> found=new EnumMap<>(Scene.class);
     private static SharedPreferences store;
     static synchronized void init(Context context){
         if(store!=null)return;
         store=context.getApplicationContext().getSharedPreferences("yd_dynamic_cleanup_v1",Context.MODE_PRIVATE);
         for(Scene s:Scene.values()){
-            try{selected.put(s,DynamicCleanupRules.sanitize(s,store.getStringSet(s.name(),Set.of())));}
-            catch(ClassCastException e){selected.put(s,Set.of());}
+            try{DynamicCleanupRules.select(s,store.getStringSet(s.name(),Set.of()));}
+            catch(ClassCastException e){DynamicCleanupRules.select(s,Set.of());}
         }
     }
-    static synchronized Set<String> selected(Scene s){return selected.getOrDefault(s,Set.of());}
-    static synchronized void observe(Scene s,Collection<String> values){
-        if(!HostResources.active())return;
-        var set=found.computeIfAbsent(s,k->new LinkedHashSet<>());
-        for(String value:values){String key=DynamicCleanupRules.key(s,value);if(key==null)continue;
-            set.remove(key);set.add(key);
-            if(set.size()>DynamicCleanupRules.LIMIT)set.remove(set.iterator().next());
-        }
-    }
-    private static synchronized List<String> choices(Scene s){
-        var all=new LinkedHashSet<String>(selected(s));all.addAll(found.getOrDefault(s,new LinkedHashSet<>()));
-        return new ArrayList<>(all);
-    }
+    static Set<String> selected(Scene s){return DynamicCleanupRules.selected(s);}
+    static void observe(Scene s,Collection<String> values){if(HostResources.active())DynamicCleanupRules.observe(s,values);}
+    private static List<String> choices(Scene s){return DynamicCleanupRules.choices(s);}
     private static synchronized boolean save(Scene s,Collection<String> values){
         if(store==null||!HostResources.active())return false;
         var valid=DynamicCleanupRules.sanitize(s,values);
         store.edit().putStringSet(s.name(),new HashSet<>(valid)).apply();
-        selected.put(s,valid);return true;
+        DynamicCleanupRules.select(s,valid);return true;
     }
     static void show(Activity a){
         if(a.isFinishing()||a.isDestroyed()||!HostResources.active())return;

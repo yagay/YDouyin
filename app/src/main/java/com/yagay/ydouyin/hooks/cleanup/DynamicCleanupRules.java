@@ -11,6 +11,19 @@ final class DynamicCleanupRules {
         boolean navigation(){return this==TOP||this==BOTTOM;}
     }
     static final int LIMIT=160;
+    // JVM-only scene state; host persistence and UI are adapters, not required by settings schema.
+    private static final EnumMap<Scene,Set<String>> SELECTED=new EnumMap<>(Scene.class);
+    private static final EnumMap<Scene,LinkedHashSet<String>> FOUND=new EnumMap<>(Scene.class);
+    static synchronized void select(Scene scene,Collection<String> values){SELECTED.put(scene,sanitize(scene,values));}
+    static synchronized Set<String> selected(Scene scene){return SELECTED.getOrDefault(scene,Set.of());}
+    static synchronized void observe(Scene scene,Collection<String> values){
+        var set=FOUND.computeIfAbsent(scene,k->new LinkedHashSet<>());
+        for(String value:values){String k=key(scene,value);if(k==null)continue;set.remove(k);set.add(k);if(set.size()>LIMIT)set.remove(set.iterator().next());}
+    }
+    static synchronized List<String> choices(Scene scene){
+        var all=new LinkedHashSet<String>(selected(scene));all.addAll(FOUND.getOrDefault(scene,new LinkedHashSet<>()));
+        return new ArrayList<>(all);
+    }
     private static final Set<String> PROTECTED=Set.of("首页","推荐","设置","YDouyin 设置","动态清理管理","导出日志 ZIP","原生功能分析","功能运行状态","本进程停用","举报","取消","关闭","复制链接");
     static String key(Scene scene,String value){
         if(value==null)return null;

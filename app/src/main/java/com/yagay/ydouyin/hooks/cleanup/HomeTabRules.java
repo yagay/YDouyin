@@ -34,8 +34,8 @@ final class HomeTabRules {
         if (isTop == isBottom) return tabs;
         var scene=isTop?DynamicCleanupRules.Scene.TOP:DynamicCleanupRules.Scene.BOTTOM;
         if(tabs.stream().anyMatch(v->!(v instanceof String)))return tabs;
-        if(discover)DynamicCleanup.observe(scene,tabs.stream().map(v->(String)v).toList());
-        return DynamicCleanupRules.filterTabs(scene,tabs,new java.util.HashSet<>(isTop?top:bottom),DynamicCleanup.selected(scene));
+        if(discover)DynamicCleanupRules.observe(scene,tabs.stream().map(v->(String)v).collect(java.util.stream.Collectors.toList()));
+        return DynamicCleanupRules.filterTabs(scene,tabs,new java.util.HashSet<>(isTop?top:bottom),DynamicCleanupRules.selected(scene));
     }
 
     private static List<String> selected(SharedPreferences prefs, List<Switch> options) {

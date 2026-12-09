@@ -1,0 +1,21 @@
+package com.yagay.ydouyin;
+import java.util.*;
+import com.yagay.ydouyin.DynamicCleanupRules.Scene;
+public final class DynamicCleanupSmokeTest {
+    static void check(boolean b){if(!b)throw new AssertionError();}
+    public static void main(String[] args){
+        var values=List.of("homepage_hot","homepage_mall","homepage_experiment");
+        DynamicCleanupRules.observe(Scene.TOP,values);
+        DynamicCleanupRules.select(Scene.TOP,List.of("homepage_hot","homepage_experiment"));
+        check(DynamicCleanupRules.choices(Scene.TOP).contains("homepage_mall"));
+        check(!DynamicCleanupRules.choices(Scene.BOTTOM).contains("homepage_mall"));
+        check(DynamicCleanupRules.filterTabs(Scene.TOP,values,Set.of("homepage_mall"),DynamicCleanupRules.selected(Scene.TOP)).equals(List.of("homepage_hot")));
+        check(DynamicCleanupRules.selected(Scene.BOTTOM).isEmpty());
+        check(!DynamicCleanupRules.matches(Scene.LONG_PRESS,Set.of("活动"),"活动",2));
+        check(DynamicCleanupRules.matches(Scene.SHARE,Set.of("活动"),"活动",1));
+        check(!DynamicCleanupRules.matches(Scene.SHARE,Set.of("活动"),"活动中心",1));
+        check(!DynamicCleanupRules.matches(Scene.LONG_PRESS,Set.of("动态清理管理"),"动态清理管理",1));
+        DynamicCleanupRules.select(Scene.TOP,Set.of());check(DynamicCleanupRules.selected(Scene.TOP).isEmpty());
+        System.out.println("9 dynamic cleanup smoke checks passed");
+    }
+}
