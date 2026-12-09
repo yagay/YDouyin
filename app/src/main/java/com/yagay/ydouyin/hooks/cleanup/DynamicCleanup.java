@@ -59,7 +59,7 @@ final class DynamicCleanup {
         if(store==null||!HostResources.active())return false;
         var valid=DynamicCleanupRules.sanitize(s,values);
         store.edit().putStringSet(s.name(),new HashSet<>(valid)).apply();
-        DynamicCleanupRules.select(s,valid);if(s==Scene.PAGE)ScopedViewCleanup.refresh();if(s==Scene.LONG_PRESS||s==Scene.SHARE)MenuCleanup.refreshAll();return true;
+        DynamicCleanupRules.select(s,valid);if(s==Scene.PAGE)ScopedViewCleanup.refresh();if(s==Scene.COMMENT_MODULE||s==Scene.IM_COMPONENT||s==Scene.LIVE_WIDGET)NativeOwnedViewCleanup.refresh();if(s==Scene.LONG_PRESS||s==Scene.SHARE)MenuCleanup.refreshAll();return true;
     }
     static void show(Activity a){
         if(a.isFinishing()||a.isDestroyed()||!HostResources.active())return;
@@ -143,7 +143,7 @@ final class DynamicCleanup {
         for(var e:incoming.entrySet())editor.putStringSet(e.getKey().name(),new HashSet<>(e.getValue()));
         editor.apply();
         for(var e:incoming.entrySet())DynamicCleanupRules.select(e.getKey(),e.getValue());
-        ScopedViewCleanup.refresh();MenuCleanup.refreshAll();return true;
+        ScopedViewCleanup.refresh();NativeOwnedViewCleanup.refresh();MenuCleanup.refreshAll();return true;
     }
     private static void showBackup(Activity a){
         String[] names={"保存本地快照","恢复本地快照","导出规则文本（结构规则）","导入规则文本","恢复全部动态规则"};
@@ -193,7 +193,8 @@ final class DynamicCleanup {
     }
     private static String display(Scene s,String key){
         if(s==Scene.PAGE){String[] p=key.split("\\|",-1);if(p.length==4)return p[1]+"\n"+p[0].substring(p[0].lastIndexOf('.')+1)+" / "+p[2]+" / "+p[3].substring(p[3].lastIndexOf('.')+1);}
-        if(s==Scene.POPUP||s==Scene.NATIVE_MENU)return key.substring(key.lastIndexOf('.')+1);
+        if(s==Scene.POPUP||s==Scene.NATIVE_MENU||s==Scene.COMMENT_MODULE||s==Scene.IM_COMPONENT||s==Scene.LIVE_WIDGET)return key.substring(key.lastIndexOf('.')+1);
+        if(s==Scene.PROFILE_CARD){String[] p=key.split("\\|",-1);if(p.length==3)return p[1]+"\n"+p[0]+" / "+p[2];}
         if(s==Scene.KIWI_COMPONENT){String[] p=key.split("\\|",-1);if(p.length==2)return p[1].substring(p[1].lastIndexOf('.')+1)+"\n"+p[0].substring(p[0].lastIndexOf('.')+1);}
         if(s==Scene.SIDEBAR){String[] p=key.split("\\|",-1);if(p.length==3)return p[1]+"\n"+(p[0].equals("home")?"首页侧边栏":"个人侧边栏")+" / "+p[2];}
         if(s==Scene.ANCHOR){String[] p=key.split("\\|",-1);if(p.length==4)return p[3].substring(p[3].lastIndexOf('.')+1)+"\n"+p[0]+" / "+p[1]+":"+p[2];}

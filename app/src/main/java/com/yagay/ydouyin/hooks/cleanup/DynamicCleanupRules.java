@@ -5,7 +5,7 @@ import java.util.*;
 /** Exact, scene-qualified rules; no old-build tables or wildcard text matches. */
 final class DynamicCleanupRules {
     enum Scene {
-        TOP("顶部导航"), BOTTOM("底部导航"), LONG_PRESS("视频长按菜单"), SHARE("分享菜单"), PAGE("页面动态组件"), POPUP("推广弹窗任务"), NATIVE_MENU("长按菜单 · 原生模块"), FEED_MODULE("视频控件 · 原生模块"), SHARE_ACTION("分享 · 原生操作"), SHARE_CHANNEL("分享 · 原生渠道"), SIDEBAR("侧边栏 · 原生业务"), ANCHOR("视频锚点 · 原生业务"), KIWI_COMPONENT("页面 · 原生 Kiwi 组件");
+        TOP("顶部导航"), BOTTOM("底部导航"), LONG_PRESS("视频长按菜单"), SHARE("分享菜单"), PAGE("页面动态组件"), POPUP("推广弹窗任务"), NATIVE_MENU("长按菜单 · 原生模块"), FEED_MODULE("视频控件 · 原生模块"), SHARE_ACTION("分享 · 原生操作"), SHARE_CHANNEL("分享 · 原生渠道"), SIDEBAR("侧边栏 · 原生业务"), ANCHOR("视频锚点 · 原生业务"), KIWI_COMPONENT("页面 · 原生 Kiwi 组件"), SEARCH_ENTRANCE("搜索 · 原生入口"), PROFILE_CARD("个人主页 · 功能卡片"), COMMENT_MODULE("评论 · 原生组件"), IM_COMPONENT("消息 · 原生组件"), LIVE_WIDGET("直播 · 原生挂件");
         final String title;
         Scene(String title){this.title=title;}
         boolean navigation(){return this==TOP||this==BOTTOM;}
@@ -88,6 +88,11 @@ final class DynamicCleanupRules {
             return parts.length==4?pageKey(parts[0],parts[1],parts[2],parts[3]):null;
         }
         if(scene==Scene.KIWI_COMPONENT){String[] p=s.split("\\|",-1);return p.length==2?kiwiKey(p[0],p[1]):null;}
+        if(scene==Scene.SEARCH_ENTRANCE)return searchEntrance(s)?s:null;
+        if(scene==Scene.PROFILE_CARD){String[] p=s.split("\\|",-1);return p.length==3&&profileCard(p[0],p[1],p[2])?s:null;}
+        if(scene==Scene.COMMENT_MODULE)return commentModule(s)?s:null;
+        if(scene==Scene.IM_COMPONENT)return imComponent(s)?s:null;
+        if(scene==Scene.LIVE_WIDGET)return liveWidget(s)?s:null;
         if(scene==Scene.NATIVE_MENU)return nativeMenu(s)?s:null;
         if(scene==Scene.FEED_MODULE){
             String[] parts=s.split("\\|",-1);
@@ -151,6 +156,38 @@ final class DynamicCleanupRules {
     static String kiwiKey(String owner,String type){
         String scene=kiwiScene(type);
         return scene!=null&&scene.equals(kiwiScene(owner))&&optionalKiwi(type)&&!owner.equals(type)?owner+"|"+type:null;
+    }
+    static boolean searchEntrance(String id){
+        if(id==null||!id.matches("[A-Za-z][A-Za-z0-9_]{1,79}")||sensitive(id))return false;
+        String n=id.toLowerCase(Locale.ROOT);
+        // Do not remove the primary search box, user search, history or safety entry.
+        return n.equals("half_screen_top_loupe")||
+            n.matches(".*(?:anchor|recommend|suggest|guess|hotspot|hot_search|related_search|comment_search|visual_search|search_picture|search_tag|search_bubble|search_guide|search_card|search_entrance_feed).*")&&
+            !n.matches(".*(?:main_search|search_box|search_input|history|search_history|search_button|search_result_tab|search_result_page|search_home|search_bar_home|search_submit).*");
+    }
+    static boolean profileCard(String scene,String id,String type){
+        if(!Set.of("ALL_FUNCTION_LAYOUT_DISPLAY","ALL_SERVICE_LAYOUT_DISPLAY").contains(scene)||id==null||!id.matches("[A-Za-z][A-Za-z0-9_.-]{1,79}")||type==null||!type.matches("[0-9]{1,9}")||sensitive(id))return false;
+        String n=id.toLowerCase(Locale.ROOT);
+        return !n.matches(".*(?:setting|help|personal_info|protection|notification|customer|edit|manage|more|all_function|all_service).*")&&
+            n.matches(".*(?:activity|coupon|game|shop|mall|order|wallet|douplus|promotion|recommend|microapp|miniapp|mini_app|playlet|cinema|coin|welfare|benefit|ringtone|musician|creator|invite|listen|collect|watch_later|watchlater|history|weather|enterprise|free_card|paid_content|asset_info).*");
+    }
+    static boolean commentModule(String type){
+        if(type==null||type.length()>180||type.contains("$")||sensitive(type)||!(type.startsWith(AWEME+"comment.")||type.startsWith(AWEME+"search.entrance.")&&type.contains(".comment.")))return false;
+        String simple=type.substring(type.lastIndexOf('.')+1);
+        return !kiwiBlocked(type)&&simple.matches("[A-Za-z0-9]*(?:Anchor|ProfileAnchor|PageSearch|GuideCard|RecommendCard|Promotion|Coupon|SearchSuggest)Module");
+    }
+    static boolean imComponent(String type){
+        if(type==null||type.length()>180||!type.startsWith(AWEME+"im.")||type.contains("$")||sensitive(type))return false;
+        String n=type.toLowerCase(Locale.ROOT),simple=type.substring(type.lastIndexOf('.')+1);
+        return !n.matches(".*(?:msgcell|/cell/|\\.cell\\.|conversationlist|sessionlist|security|warning|permission|pushbanner|noticepush|enableim|titlebar|topbar|composer|inputbox|inputpanel|container|toolbar|navigation).*")&&
+            simple.matches("[A-Za-z0-9]*(?:Recommend|RecommendQuestionWidget|RecommendEmoji|SuggestMsg|GuideCard|Promotion|Coupon|GameEntry|MallEntry|WelfareEntry)UI");
+    }
+    static boolean liveWidget(String type){
+        if(type==null||type.length()>180||type.contains("$")||sensitive(type)||
+            !(type.startsWith("com.bytedance.android.livesdk.chatroom.")||type.startsWith("com.bytedance.android.live.room.discovery.")||type.startsWith("com.bytedance.android.live.liveinteract.banner.")))return false;
+        String simple=type.substring(type.lastIndexOf('.')+1),n=type.toLowerCase(Locale.ROOT);
+        return !n.matches(".*(?:broadcast|preview|replay|player|gesture|control|container|composite|manager|service|dialog|gift|recharge|paid|linkmic|anchorstate|safety|security|permission|comment|chatinput|close|toolbar).*")&&
+            simple.matches("[A-Za-z0-9]*(?:Banner(?:Kmp)?|RecommendSwipe|FollowGuide|GameSuggestion|WelfareProject(?:BottomRight)?Card|PromotionCard|CouponCard|GuideCard)Widget");
     }
     static boolean sidebarBusiness(String id,String type){
         if(id==null||type==null||!id.matches("[a-zA-Z][a-zA-Z0-9_.-]{0,79}")||!type.matches("[a-zA-Z][a-zA-Z0-9_.-]{0,79}"))return false;

@@ -1,0 +1,86 @@
+package com.yagay.ydouyin;
+
+import android.content.SharedPreferences;
+import android.os.Looper;
+import android.view.*;
+import java.lang.ref.WeakReference;
+import java.util.*;
+import com.yagay.ydouyin.DynamicCleanupRules.Scene;
+
+/** The host has already proved the widget/module owns this small, independent view.
+ * No global visibility hook. Only selected views retain a pre-draw listener. */
+final class NativeOwnedViewCleanup {
+    private static final int LIMIT=160;
+    private static final Map<View,Entry> LIVE=new WeakHashMap<>();
+    private static boolean owned;
+    static void track(View view,Scene scene,String key,SharedPreferences prefs){
+        if(view==null||Looper.myLooper()!=Looper.getMainLooper()||!HostResources.active())return;
+        if(DynamicCleanupRules.key(scene,key)==null)return;
+        if(!owned){owned=true;HostResources.own("native-owned-view-cleanup",NativeOwnedViewCleanup::closeAll);}
+        Entry old=LIVE.get(view);
+        if(old!=null&&(!old.key.equals(key)||old.scene!=scene)){old.close();LIVE.remove(view);old=null;}
+        if(old==null){
+            if(LIVE.size()>=LIMIT)return;
+            old=new Entry(view,scene,key,prefs);LIVE.put(view,old);view.addOnAttachStateChangeListener(old);
+        }
+        old.sync();
+    }
+    static void refresh(){
+        if(Looper.myLooper()!=Looper.getMainLooper()){HostResources.post(NativeOwnedViewCleanup::refresh);return;}
+        for(Entry e:new ArrayList<>(LIVE.values()))e.sync();
+    }
+    static void closeAll(){
+        for(Entry e:new ArrayList<>(LIVE.values()))try{e.close();}catch(RuntimeException|LinkageError error){HostResources.releaseFailed("native component",error);}
+        LIVE.clear();
+    }
+    static boolean eligible(View v){
+        if(v==null||v instanceof android.view.SurfaceView||v instanceof android.view.TextureView||v instanceof android.widget.EditText||v instanceof android.widget.AdapterView)return false;
+        String name=v.getClass().getName().toLowerCase(Locale.ROOT);
+        return !name.contains("recyclerview")&&!name.contains("viewpager")&&!name.contains("player");
+    }
+    private static boolean safeTree(View root){
+        var pending=new ArrayDeque<View>();pending.add(root);int count=0;
+        while(!pending.isEmpty()){
+            View v=pending.removeFirst();if(++count>96||!eligible(v))return false;
+            // A business-owned Compose/Lynx root is permitted as an opaque leaf, never inspect its semantic tree.
+            String n=v.getClass().getName().toLowerCase(Locale.ROOT);
+            if(n.contains("lynx")||n.contains("compose")||v instanceof android.webkit.WebView)continue;
+            if(v instanceof ViewGroup g){if(count+pending.size()+g.getChildCount()>96)return false;for(int i=0;i<g.getChildCount();i++)pending.add(g.getChildAt(i));}
+        }
+        return true;
+    }
+    private static final class Entry implements View.OnAttachStateChangeListener,ViewTreeObserver.OnPreDrawListener{
+        final WeakReference<View> ref;final Scene scene;final String key;final SharedPreferences prefs;
+        ViewTreeObserver observer;boolean hidden,cancelled,closed;final HookFuse fuse=new HookFuse(3);
+        Entry(View v,Scene s,String k,SharedPreferences p){ref=new WeakReference<>(v);scene=s;key=k;prefs=p;}
+        void sync(){
+            View v=ref.get();if(v==null||closed)return;
+            try{
+                boolean selected=DynamicCleanupRules.selected(scene).contains(key);
+                boolean discover=SettingsRegistry.flag(prefs,"nativePanelCleanup");
+                if(v.getVisibility()==View.VISIBLE&&safeTree(v)&&discover)DynamicCleanup.observe(scene,List.of(key));
+                if(!selected||!HostResources.active()){unbind();restore(v);return;}
+                if(v.isAttachedToWindow()){
+                    var current=v.getViewTreeObserver();
+                    if(observer!=current){unbind();if(current.isAlive()){observer=current;observer.addOnPreDrawListener(this);}}
+                    v.invalidate();
+                }
+            }catch(RuntimeException|LinkageError e){if(fuse.failure())close();}
+        }
+        @Override public boolean onPreDraw(){
+            View v=ref.get();if(v==null||closed)return true;
+            try{
+                if(!HostResources.active()||!DynamicCleanupRules.selected(scene).contains(key)){unbind();restore(v);return true;}
+                if(!safeTree(v)){restore(v);return true;}
+                if(v.getVisibility()==View.VISIBLE){v.setVisibility(View.GONE);hidden=true;DynamicCleanupRules.hit(scene,1);
+                    if(!cancelled){cancelled=true;return false;}}
+                cancelled=false;fuse.success();return true;
+            }catch(RuntimeException|LinkageError e){restore(v);if(fuse.failure())close();return true;}
+        }
+        void restore(View v){if(hidden&&v.getVisibility()==View.GONE)v.setVisibility(View.VISIBLE);hidden=false;}
+        void unbind(){if(observer!=null&&observer.isAlive())observer.removeOnPreDrawListener(this);observer=null;}
+        public void onViewAttachedToWindow(View v){sync();}
+        public void onViewDetachedFromWindow(View v){close();LIVE.remove(v);}
+        void close(){if(closed)return;closed=true;try{unbind();}finally{View v=ref.get();if(v!=null){v.removeOnAttachStateChangeListener(this);restore(v);}}}
+    }
+}

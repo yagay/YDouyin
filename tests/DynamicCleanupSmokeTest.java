@@ -61,6 +61,17 @@ public final class DynamicCleanupSmokeTest {
         check(DynamicCleanupRules.kiwiKey("com.ss.android.ugc.aweme.search.visualsearch.container.quick.module.VisualCardRootModule",visual)!=null);
         check(DynamicCleanupRules.kiwiKey("com.ss.android.ugc.aweme.profile.ProfileRootModule",visual)==null);
         check(!DynamicCleanupRules.optionalKiwi("com.ss.android.ugc.aweme.search.SearchInputGuideCardModule"));
-        System.out.println("dynamic cleanup scope, generic native lifecycle and business identity checks passed");
+        check(DynamicCleanupRules.key(Scene.SEARCH_ENTRANCE,"half_screen_top_loupe")!=null);
+        check(DynamicCleanupRules.key(Scene.SEARCH_ENTRANCE,"main_search_box")==null);
+        check(DynamicCleanupRules.key(Scene.PROFILE_CARD,"ALL_SERVICE_LAYOUT_DISPLAY|mall_entry|12")!=null);
+        check(DynamicCleanupRules.key(Scene.PROFILE_CARD,"FIXED_LAYOUT|mall_entry|12")==null);
+        check(DynamicCleanupRules.commentModule("com.ss.android.ugc.aweme.comment.ui.page.header.CommentAnchorModule"));
+        check(DynamicCleanupRules.commentModule("com.ss.android.ugc.aweme.search.entrance.siyuzhanghao.comment.component.CommentPageSearchModule"));
+        check(!DynamicCleanupRules.commentModule("com.ss.android.ugc.aweme.comment.ui.list.CommentListLoginGuideModule"));
+        check(DynamicCleanupRules.imComponent("com.ss.android.ugc.aweme.im.business.chat.feature.emojihorizontal.recommendemoji.RecommendEmojiUI"));
+        check(!DynamicCleanupRules.imComponent("com.ss.android.ugc.aweme.im.business.chat.msgcell.OneCardBannerCellUI"));
+        check(DynamicCleanupRules.liveWidget("com.bytedance.android.livesdk.chatroom.viewmodule.TopRightBannerWidget"));
+        check(!DynamicCleanupRules.liveWidget("com.bytedance.android.livesdk.chatroom.viewmodule.BottomRightBannerContainerWidget"));
+        System.out.println("dynamic cleanup native framework and scene protection checks passed");
     }
 }
