@@ -19,11 +19,11 @@ final class PreloadQualityHook {
             HookRegistry.contract(module,target,GuardedHook.wrap("PreloadQualityHook",chain->{
                 Object original=chain.proceed();
                 if(!SettingsRegistry.flag(prefs,"engineQuality")||!model.isInstance(chain.getArg(0)))return original;
-                return candidates.select(original,SettingsRegistry.choice(prefs,"playbackQuality"),"preload");
+                Object chosen=candidates.select(original,SettingsRegistry.choice(prefs,"playbackQuality"),"preload");if(chosen!=original){NativeCleanupDecision.recordAction("engineQuality");FeatureEvidence.applied("engineQuality");}return chosen;
             }),()->resolve(owner,model));
-            HookDiagnostics.record(4,"Native preload bitrate candidate contract registered");
+            FeatureEvidence.matched("engineQuality");HookDiagnostics.record(4,"Native preload bitrate candidate contract registered");
         }catch(ReflectiveOperationException|RuntimeException|LinkageError e){
-            HookDiagnostics.record(5,"Native preload quality unavailable: "+e.getClass().getSimpleName());
+            HookDiagnostics.record(5,"Native preload quality unavailable: "+e.getClass().getSimpleName());ProcessDiagnostics.record(5,"Native preload resolution detail",e);
         }
     }
     private static Method resolve(Class<?> owner,Class<?> model)throws NoSuchMethodException{

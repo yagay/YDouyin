@@ -85,7 +85,7 @@ final class SettingsRegistry {
         if(identity==null)return null;
         return switch(identity.substring(identity.lastIndexOf('.')+1)){
             case "FeedDiggModule"->"alphaLike";case "FeedCommentModule"->"alphaComment";
-            case "FeedShareModule"->"alphaShare";case "FeedCollectModule"->"alphaCollect";default->null;
+            case "FeedShareModule"->"alphaShare";case "FeedCollectModule"->"alphaCollect";case "FeedVideoMusicBlockModule"->"alphaMusic";default->null;
         };
     }
     static boolean controlChoice(String key){return Arrays.asList(SettingsMetadata.CONTROL_KEYS).contains(key);}

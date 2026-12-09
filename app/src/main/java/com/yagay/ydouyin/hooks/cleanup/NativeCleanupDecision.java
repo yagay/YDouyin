@@ -14,7 +14,7 @@ final class NativeCleanupDecision {
         if(SettingsRegistry.flag(prefs,"nativePanelCleanup"))return true;
         for(Scene s:scenes){
             if(!DynamicCleanupRules.selected(s).isEmpty())return true;
-            if(s==Scene.FEED_MODULE)for(String key:SettingsMetadata.CONTROL_KEYS)if(SettingsRegistry.legacyCountKey(key)!=null&&SettingsRegistry.controlRequestedHidden(prefs,key))return true;
+            if(s==Scene.FEED_MODULE)for(String key:SettingsMetadata.CONTROL_KEYS)if(SettingsRegistry.controlRequestedHidden(prefs,key))return true;
             for(var option:SettingsMetadata.cleanupOptions(s.name()))if(SettingsRegistry.flag(prefs,option.key()))return true;
             if(s==Scene.NATIVE_MENU&&(SettingsRegistry.flag(prefs,"hideMenuPromote")||SettingsRegistry.flag(prefs,"hideMenuDuet")||SettingsRegistry.flag(prefs,"hideMenuQRCode")))return true;
         }
@@ -27,6 +27,7 @@ final class NativeCleanupDecision {
     static boolean selected(SharedPreferences prefs,Scene scene,String identity){
         if(!HostResources.active())return false;
         String key=DynamicCleanupRules.key(scene,identity);if(key==null)return false;
+        FeatureEvidence.observe(scene,key);
         if(SettingsRegistry.flag(prefs,"nativePanelCleanup"))DynamicCleanup.observe(scene,List.of(key));
         return selectedKnown(prefs,scene,key);
     }
@@ -42,8 +43,7 @@ final class NativeCleanupDecision {
     }
     static boolean selectedOwned(SharedPreferences prefs,Scene scene,String key){
         if(scene!=Scene.FEED_MODULE)return selectedKnown(prefs,scene,key);
-        return HostResources.active()&&SettingsRegistry.flag(prefs,"restoreControlsWhenPaused")&&
-            (selectedKnown(prefs,scene,key)||SettingsRegistry.controlRequestedHidden(prefs,SettingsRegistry.controlKeyForModule(key)));
+        return HostResources.active()&&(selectedKnown(prefs,scene,key)||SettingsRegistry.controlRequestedHidden(prefs,SettingsRegistry.controlKeyForModule(key)));
     }
     private static String legacyKey(Scene scene,String key){
         if(scene!=Scene.NATIVE_MENU)return null;
@@ -65,5 +65,6 @@ final class NativeCleanupDecision {
         String legacy=legacyKey(scene,key);
         if(legacy!=null&&SettingsRegistry.flag(prefs,legacy))APPLIED.computeIfAbsent(legacy,k->new LongAdder()).increment();
     }
+    static void recordAction(String key){if(key!=null&&SettingsCatalog.item(key)!=null)APPLIED.computeIfAbsent(key,k->new LongAdder()).increment();}
     static long hits(String key){var count=APPLIED.get(key);return count==null?0:count.sum();}
 }

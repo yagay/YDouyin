@@ -54,7 +54,7 @@ final class NativeModuleCleanup {
                     NativeOwnedViewCleanup.releaseModuleView(old);
                 Object original=chain.proceed();
                 if(item==null||!(chain.getArg(0) instanceof View v)||getter.invoke(item)!=v||!leaf(item,children))return original;
-                if(feedKey!=null&&SettingsRegistry.flag(prefs,"restoreControlsWhenPaused")){
+                if(feedKey!=null){
                     discovery.trackFeed(item,v,feedKey,getter);return original;
                 }
                 if(!DynamicCleanupRules.optionalKiwi(item.getClass().getName())||!safeChain(item,parent,base))return original;
@@ -100,7 +100,7 @@ final class NativeModuleCleanup {
                 NativeOwnedViewCleanup.releaseFeedView(v);
         }
         void trackFeed(Object item,View view,String key,Method getter)throws ReflectiveOperationException{
-            if(android.os.Looper.myLooper()!=android.os.Looper.getMainLooper()||!key.startsWith("homepage_hot|")||
+            if(android.os.Looper.myLooper()!=android.os.Looper.getMainLooper()||
                 !safeChain(item,parent,base)||!leaf(item,children)||getter.invoke(item)!=view)return;
             // Never hide a root shared by another module or its ancestors.
             Object outer=parent.invoke(item);
@@ -136,7 +136,8 @@ final class NativeModuleCleanup {
                             String key=DynamicCleanupRules.key(Scene.FEED_MODULE,page+"|"+actual);
                             if(key==null){forgetFeed(item);return original;}
                             Method getter=ownedGetter;
-                            if(page.equals("homepage_hot")&&getter!=null&&SettingsRegistry.flag(prefs,"restoreControlsWhenPaused")){
+                            FeatureEvidence.observe(Scene.FEED_MODULE,key);
+                            if(page.equals("homepage_hot")&&getter!=null&&SettingsRegistry.flag(prefs,"restoreControlsWhenPaused")||getter!=null&&DynamicCleanupRules.selected(Scene.FEED_MODULE).contains(key)){
                                 // Preserve native construction; reversible ownership controls GONE instead.
                                 if(android.os.Looper.myLooper()==android.os.Looper.getMainLooper()){
                                     String oldKey=feedKeys.get(item);

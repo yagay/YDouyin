@@ -9,6 +9,9 @@ import org.json.*;
 final class DiagnosticFeatures {
     private static String evidenceRoute(SettingsCatalog.Item i){
         String key=i.key(),group=i.group();
+        if(Arrays.asList(SettingsMetadata.PROMOTION_KEYS).contains(key))return "Promotion-"+key;
+        if(key.equals("offlineCount"))return "OfflineCache/cache_count";
+        if(key.equals("forceOfflineEnabled"))return "OfflineCache/user_enable";
         var option=SettingsMetadata.cleanupOption(key);
         if(option!=null)return switch(option.scene()){
             case "NATIVE_MENU","FEED_MODULE","KIWI_COMPONENT"->"NativeModuleCleanup-visibility";
@@ -68,10 +71,14 @@ final class DiagnosticFeatures {
             if(key.equals("filterWatched")&&!SettingsRegistry.flag(prefs,"enabled"))enabled=false;
             var counts=route.isEmpty()?new GuardedHook.Counts(0,0,0,0):GuardedHook.counts(route);
             // Shared route registration/callback evidence, never infer per-feature visible effect.
-            long actions=NativeCleanupDecision.hits(key);
-            String state=com.yagay.hook.CommonFeatureDiagnostics.state(enabled,master,key.equals("moduleEnabled"),
-                counts.registered(),0,counts.callbacks(),actions,counts.errors(),counts.isolated());
-            rows.add(new com.yagay.hook.CommonFeatureReport.Row(key,state,Map.of("registered",counts.registered(),"callbacks",counts.callbacks(),"change_evidence",actions,"errors",counts.errors(),"isolated",counts.isolated())));
+            long actions=NativeCleanupDecision.hits(SettingsMetadata.canonicalFlag(key));
+            var specific=FeatureEvidence.snapshot(key);
+            boolean scoped=SettingsRegistry.controlChoice(key)||SettingsMetadata.cleanupOption(key)!=null||Arrays.asList(SettingsMetadata.PROMOTION_KEYS).contains(key)||key.equals("nativeKeepBackground");
+            long registered=scoped?specific.matched():counts.registered(),calls=scoped?specific.seen():counts.callbacks();
+            long missing=scoped&&registered==0&&calls==0?specific.missing():0;
+            if(scoped&&calls>0&&registered==0)registered=1; // verified business callback, not a shared route count
+            String state=com.yagay.hook.CommonFeatureDiagnostics.state(enabled,master,key.equals("moduleEnabled"),registered,missing,calls,actions,scoped?0:counts.errors(),scoped?0:counts.isolated());
+            rows.add(new com.yagay.hook.CommonFeatureReport.Row(key,state,Map.of("registered",registered,"missing",missing,"callbacks",calls,"change_evidence",actions,"errors",scoped?0:counts.errors(),"isolated",scoped?0:counts.isolated())));
         }
         return List.copyOf(rows);
     }

@@ -34,18 +34,18 @@ final class NativeBackgroundPolicy {
             Method available=a.iterator().next();available.setAccessible(true);
             for(Method target:new Method[]{old,modern}){
                 HookRegistry.contract(module,target,GuardedHook.wrap("NativeBackgroundPolicy-switch",chain->{
-                    Object original=chain.proceed();
+                    Object original=chain.proceed();FeatureEvidence.seen("nativeKeepBackground");
                     if(!(original instanceof Boolean enabled)||enabled||!SettingsRegistry.flag(prefs,"nativeKeepBackground"))return original;
                     Object service=chain.getThisObject();
                     if(service==null||service.getClass()!=owner||!Boolean.TRUE.equals(available.invoke(service)))return original;
                     // Scope to this preference result only. Native scene rules, service lifecycle,
                     // media session, audio focus, permissions and user actions are not replaced.
-                    return true;
+                    NativeCleanupDecision.recordAction("nativeKeepBackground");FeatureEvidence.applied("nativeKeepBackground");return true;
                 }),()->owner.getDeclaredMethod(target.getName()));
             }
-            HookDiagnostics.record(4,"Native background policy: two dynamically resolved preference getters registered");
+            FeatureEvidence.matched("nativeKeepBackground");HookDiagnostics.record(4,"Native background policy: two dynamically resolved preference getters registered");
         }catch(ReflectiveOperationException|RuntimeException|LinkageError e){
-            HookDiagnostics.record(5,"Native background policy unavailable "+e.getClass().getSimpleName());
+            FeatureEvidence.unresolved("nativeKeepBackground");HookDiagnostics.record(5,"Native background policy unavailable "+e.getClass().getSimpleName());ProcessDiagnostics.record(5,"Native background resolution detail",e);
         }
     }
     private static java.util.Set<Method> guardCalls(HostDexSearch dex,ClassLoader loader,Method getter,Class<?> owner,Class<?> api)throws ReflectiveOperationException{

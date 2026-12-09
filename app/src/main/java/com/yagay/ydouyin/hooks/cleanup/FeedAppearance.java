@@ -90,6 +90,8 @@ final class FeedAppearance implements Application.ActivityLifecycleCallbacks {
 
     private void track(View view) {
         if (controls.containsKey(view)) return;
+        String key=keyFor(view);if(key==null)return;
+        FeatureEvidence.seen(key);
         controls.put(view, new ControlState());
         var attachment=new View.OnAttachStateChangeListener() {
             @Override public void onViewAttachedToWindow(View attached) {
@@ -210,18 +212,20 @@ final class FeedAppearance implements Application.ActivityLifecycleCallbacks {
         // Do not create a floating number or orphaned icon. Native modules are
         // the primary full-row gate; the fallback must prove a paired layout.
         View row=paired?compactControlRow(view):null;
-        if(paired&&row==null)return;
+        if(paired&&row==null){FeatureEvidence.unresolved(key);return;}
         View target=row==null?view:row;
         state.originalAlpha=target.getAlpha();
         state.appliedAlpha=state.originalAlpha*configured/100f;
         state.alphaTarget=new java.lang.ref.WeakReference<>(target);
         target.setAlpha(state.appliedAlpha);
+        boolean changed=Float.compare(state.originalAlpha,state.appliedAlpha)!=0;
         if(configured==0&&target.getVisibility()==View.VISIBLE){
             int visibility=!isBar(view)&&!temporary&&(row!=null||view.getParent() instanceof android.widget.LinearLayout)?View.GONE:View.INVISIBLE;
             target.setVisibility(visibility);
             state.hiddenTarget=new java.lang.ref.WeakReference<>(target);
-            state.hiddenVisibility=visibility;
+            state.hiddenVisibility=visibility;changed=true;
         }
+        if(changed&&!temporary){NativeCleanupDecision.recordAction(key);FeatureEvidence.applied(key);}
     }
 
     private void restoreOpacity(View view) {

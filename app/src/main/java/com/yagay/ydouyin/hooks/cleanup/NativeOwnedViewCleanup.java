@@ -84,7 +84,7 @@ final class NativeOwnedViewCleanup {
     }
     private static final class Entry implements View.OnAttachStateChangeListener,ViewTreeObserver.OnPreDrawListener,ViewTreeObserver.OnGlobalLayoutListener{
         final WeakReference<View> ref;final Scene scene;final String key;final SharedPreferences prefs;
-        ViewTreeObserver observer;boolean hidden,cancelled,closed,dirty=true,lastSafe,feedOwned;final HookFuse fuse=new HookFuse(3);
+        ViewTreeObserver observer;boolean hidden,cancelled,closed,dirty=true,lastSafe,feedOwned,unsafeReported;final HookFuse fuse=new HookFuse(3);
         Entry(View v,Scene s,String k,SharedPreferences p){ref=new WeakReference<>(v);scene=s;key=k;prefs=p;}
         void sync(){
             View v=ref.get();if(v==null||closed)return;
@@ -110,14 +110,15 @@ final class NativeOwnedViewCleanup {
             View v=ref.get();if(v==null||closed)return true;
             try{
                 if(!HostResources.active()||!NativeCleanupDecision.selectedOwned(prefs,scene,key)||scene==Scene.FEED_MODULE&&FeedAppearance.restoreOwnedFeed(v)){unbind();restore(v);return true;}
-                if(dirty){dirty=false;lastSafe=safeTree(v,scene,key);}
-                if(!lastSafe){restore(v);DynamicCleanupRules.skip(scene);return true;}
+                if(dirty){dirty=false;lastSafe=safeTree(v,scene,key);if(lastSafe)unsafeReported=false;}
+                if(!lastSafe){restore(v);if(dirtyUnsafe()){DynamicCleanupRules.skip(scene);}return true;}
                 if(v.getVisibility()==View.VISIBLE){v.setVisibility(View.GONE);hidden=true;NativeCleanupDecision.applied(prefs,scene,key);
                     if(!cancelled){cancelled=true;return false;}}
                 cancelled=false;fuse.success();return true;
             }catch(RuntimeException|LinkageError e){restore(v);if(fuse.failure())close();return true;}
         }
-        void restore(View v){if(hidden&&v.getVisibility()==View.GONE)v.setVisibility(View.VISIBLE);hidden=false;}
+        private boolean dirtyUnsafe(){if(unsafeReported)return false;unsafeReported=true;return true;}
+        void restore(View v){if(hidden&&v.getVisibility()==View.GONE){v.setVisibility(View.VISIBLE);FeatureEvidence.restore(scene,key);}hidden=false;}
         void unbind(){if(observer!=null&&observer.isAlive()){observer.removeOnPreDrawListener(this);observer.removeOnGlobalLayoutListener(this);}observer=null;dirty=true;}
         public void onViewAttachedToWindow(View v){sync();}
         public void onViewDetachedFromWindow(View v){unbind();restore(v);cancelled=false;}

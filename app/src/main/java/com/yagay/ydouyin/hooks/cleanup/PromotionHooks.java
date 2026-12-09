@@ -30,14 +30,15 @@ final class PromotionHooks {
                 var spec=GuardedHook.wrap("Promotion-"+pref,()->{if(cache!=null)cache.remove(key);},chain->{
                     var scene=DynamicCleanupRules.Scene.POPUP;String id=REGISTRIES[index];
                     if(SettingsRegistry.flag(prefs,"nativePanelCleanup"))DynamicCleanup.observe(scene,java.util.List.of(id));
-                    if(SettingsRegistry.flag(prefs,pref)||DynamicCleanupRules.selected(scene).contains(id)){DynamicCleanupRules.hit(scene,1);return false;}return chain.proceed();
+                    Object original=chain.proceed();FeatureEvidence.seen(pref);
+                    if(Boolean.TRUE.equals(original)&&(SettingsRegistry.flag(prefs,pref)||DynamicCleanupRules.selected(scene).contains(id))){DynamicCleanupRules.hit(scene,1);if(SettingsRegistry.flag(prefs,pref))NativeCleanupDecision.recordAction(pref);return false;}return original;
                 });
                 HookRegistry.resolved(module,target,spec,()->{
                     if(cache!=null)cache.remove(key);
                     try(var fresh=HostDexSearch.open(host)){return resolve(fresh,loader,cache,index);}
                 });
-                HookDiagnostics.log(module,Log.INFO,"YDouyin","推广任务入口已匹配："+LABELS[index]);
-            }catch(ReflectiveOperationException|RuntimeException|LinkageError e){if(cache!=null)cache.remove(key);HookDiagnostics.log(module,Log.WARN,"YDouyin","推广任务入口未匹配："+LABELS[index],e);}
+                FeatureEvidence.matched(pref);HookDiagnostics.log(module,Log.INFO,"YDouyin","推广任务入口已匹配："+LABELS[index]);
+            }catch(ReflectiveOperationException|RuntimeException|LinkageError e){if(cache!=null)cache.remove(key);FeatureEvidence.unresolved(pref);HookDiagnostics.log(module,Log.WARN,"YDouyin","推广任务入口未匹配："+LABELS[index],e);}
         }
         DynamicPromotionDiscovery.install(module,bridge,loader,prefs,host);
     }
@@ -48,10 +49,13 @@ final class PromotionHooks {
             Class<?> context = Class.forName(BASE + "PopViewContext", false, loader);
             Method target = cache == null ? null : cache.get(key);
             if (!valid(target, base, context)) {
-                var matches = bridge.findMethod(FindMethod.create().matcher(MethodMatcher.create()
-                        .declaredClass(registry).name("getTask").paramCount(0).returnType(base.getName())));
+                java.util.List<org.luckypray.dexkit.result.MethodData> matches = bridge.findMethod(FindMethod.create().matcher(MethodMatcher.create()
+                        .declaredClass(registry).name("getTask").paramCount(0)));
+                matches=matches.stream().filter(data->{try{Method factory=data.getMethodInstance(loader);return base.isAssignableFrom(factory.getReturnType())&&!Modifier.isStatic(factory.getModifiers())&&!factory.isBridge()&&!factory.isSynthetic();}catch(ReflectiveOperationException|LinkageError e){return false;}}).toList();
                 if (matches.size() != 1) throw new NoSuchMethodException();
                 var candidates = new LinkedHashSet<Method>();
+                Class<?> declared=matches.get(0).getMethodInstance(loader).getReturnType();
+                if(declared!=base)try{Method gate=declared.getDeclaredMethod("canShowBySync",context);if(valid(gate,base,context))candidates.add(gate);}catch(NoSuchMethodException ignored){}
                 for (var invoke : matches.get(0).getInvokes()) {
                     if (!"<init>".equals(invoke.getMethodName())) continue;
                     try {
