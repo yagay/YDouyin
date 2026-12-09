@@ -30,10 +30,10 @@ public final class AnalyzerTraceTest {
         var failure=new AnalyzerTrace(0);failure.add(new AnalyzerTrace.Probe(1,0,"failure",false,true,-1));var token=failure.begin(1,null,List.of(),1);failure.end(1,token,new Secret(),true,2);check(failure.report().contains("errors=1"),"failure count");check(failure.report().contains("=> exception"),"no exception message");
         String owner=Fake.class.getName();ClassLoader loader=Fake.class.getClassLoader();
         check(AnalyzerProbes.descriptor(Fake.class.getDeclaredMethod("test",int.class,String[].class)).equals("(I,[Ljava/lang/String;)V"),"DEX descriptor");
-        var exact=new AnalyzerProbes.Spec(0,owner,"LJ()I",false,false,-1);check(exact.resolve(loader,410401,410401).getName().equals("LJ"),"versioned exact");
-        try{exact.resolve(loader,410402,410401);throw new AssertionError("ambiguous accepted");}catch(NoSuchMethodException expected){checks++;}
-        var unique=new AnalyzerProbes.Spec(0,owner,"LJJ()J",false,false,-1);check(unique.resolve(loader,410402,410401).getName().equals("LJIII"),"unique structural fallback");
-        var stable=new AnalyzerProbes.Spec(0,owner,"getReady()Z",false,true,-1);check(stable.resolve(loader,410402,410401).getName().equals("getReady"),"stable signature");
+        var exact=new AnalyzerProbes.Spec(0,owner,"LJ()I",false,false,-1);
+        try{exact.resolve(loader);throw new AssertionError("ambiguous accepted");}catch(NoSuchMethodException expected){checks++;}
+        var unique=new AnalyzerProbes.Spec(0,owner,"LJJ()J",false,false,-1);check(unique.resolve(loader).getName().equals("LJIII"),"unique structural fallback");
+        var stable=new AnalyzerProbes.Spec(0,owner,"getReady()Z",false,true,-1);check(stable.resolve(loader).getName().equals("getReady"),"stable signature");
         check(AnalyzerProbes.ALL.size()==110,"verified probe count");
         var bounded=new AnalyzerTrace(0);for(int i=0;i<AnalyzerTrace.MAX_PROBES;i++)bounded.add(new AnalyzerTrace.Probe(i,i%10,"p"+i,false,false,-1));try{bounded.add(new AnalyzerTrace.Probe(AnalyzerTrace.MAX_PROBES,0,"overflow",false,false,-1));throw new AssertionError("bound");}catch(IllegalArgumentException expected){checks++;}
         bounded.status(0,"registered:test");bounded.release(0,true);check(bounded.report().contains("registered:test release=released"),"lease released state");bounded.release(0,false);check(bounded.report().contains("release=uncertain"),"lease failure state");
