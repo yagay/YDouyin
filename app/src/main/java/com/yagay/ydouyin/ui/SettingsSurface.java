@@ -244,7 +244,7 @@ final class SettingsSurface {
         }
     }
     private void note(LinearLayout parent,String s){parent.addView(t.shared.sectionTitle(s));}
-    private String categoryIcon(SettingsCatalog.Page p){return switch(p){case PLAYER->"play";case AUDIO->"audio";case DISPLAY->"display";case CLEANUP->"grid";case FILTER->"scan";case MEDIA->"file";case MODULE->"tune";};}
+    private String categoryIcon(SettingsCatalog.Page p){return p.icon;}
     private void categories(String title,SettingsCatalog.Page... pages){
         note(content,title);var c=t.card(content);
         for(var p:pages){t.divider(c);c.addView(t.components.navigationRow(p.title,p.summary,categoryIcon(p),null,()->{open(p,null);return kotlin.Unit.INSTANCE;}));}
