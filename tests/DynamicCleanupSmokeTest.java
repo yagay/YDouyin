@@ -110,6 +110,10 @@ public final class DynamicCleanupSmokeTest {
         check(DynamicCleanupRules.imComponent("com.ss.android.ugc.aweme.im.sdk.module.session.rips.noticepush.NoticePushGuideUI"));
         check(!DynamicCleanupRules.imComponent("com.ss.android.ugc.aweme.im.sdk.module.session.rips.sessionheader.tips.ChatPermissionGuideUI"));
         check(SettingsMetadata.cleanupOptions("LIVE_WIDGET").stream().anyMatch(o->o.key().equals("hideLiveShareGuide")));
+        check(Scene.TOP.category().equals(Scene.BOTTOM.category()));
+        check(Scene.SIDEBAR_COMPONENT.category().equals(Scene.PROFILE_CARD.category()));
+        check(Scene.SHARE_ACTION.category().equals(Scene.NATIVE_MENU.category()));
+        for(Scene scene:Scene.values())check(!scene.category().isBlank());
         System.out.println("dynamic cleanup native framework, hybrid and pagination safety checks passed");
     }
 }

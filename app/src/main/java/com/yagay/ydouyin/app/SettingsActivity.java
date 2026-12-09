@@ -208,6 +208,7 @@ public class SettingsActivity extends Activity {
                 host.bulkActions(body,items.stream().filter(SettingsCatalog::bulk).map(SettingsCatalog.Item::key).toList(),leading);
             }
         }
+        addModuleActions(host);
         var routes=new LinkedHashMap<String,List<String>>();
         for(var page:SettingsCatalog.Page.values())for(var item:SettingsCatalog.page(page))if(!item.key().equals("moduleEnabled")){
             String route=page==SettingsCatalog.Page.CLEANUP?SettingsCatalog.cleanupRoute(item.group()).id():page.name();
@@ -219,6 +220,20 @@ public class SettingsActivity extends Activity {
             if(item.key().equals("filterWatched")&&!parents.contains("enabled"))parents.add("enabled");
             if(!parents.isEmpty())host.setDependencies(item.key(),parents);
         }
+    }
+    private void addModuleActions(CommonCatalogHost host){
+        String module=SettingsCatalog.Page.MODULE.name();
+        host.subcategory(module,"module_appearance","模块外观与交互","主题、密度、配色","palette");
+        var appearanceGroup=host.pageDirectGroup("module_appearance");
+        for(var row:com.yagay.xhongguo.ui.CommonAppearance.rows(theme().shared,local,this::rebuildAppearance,()->notifyUser("保存外观失败")))
+            host.searchableAction(appearanceGroup,row.getKey(),row.getTitle(),"",row.getIcon(),row.getValue(),row.getRun());
+        host.subcategory(module,"module_local_panel","模块设置面板","仅调整 YDouyin 自身长按设置面板","panel-bottom");
+        var panel=host.pageDirectGroup("module_local_panel");
+        host.searchableAction(panel,"action_panel_height","模块设置面板高度","与抖音原生长按菜单高度上限不同","panel-bottom",panelHeight()+"%",this::panelHeightDialog);
+        host.subcategory(module,"module_system_entry","系统快捷入口","通知栏及桌面图标","bell");
+        var entries=host.pageDirectGroup("module_system_entry");
+        host.searchableAction(entries,"action_notification","通知栏模块快捷入口","按需启用","bell","",()->entry().configure());
+        host.searchableAction(entries,"action_launcher","隐藏／恢复桌面图标","保留 LSPosed 设置入口","eye-off","",()->entry().launcherVisibility(new ComponentName(this,getPackageName()+".LauncherAlias")));
     }
     private void addCatalogItem(CommonCatalogHost host,LinearLayout parent,SettingsCatalog.Item item,Object initial){
         String key=item.key(),hint=item.hint();
@@ -367,10 +382,10 @@ public class SettingsActivity extends Activity {
                 action("强制停止抖音",stopStatus.isBlank()?"停止进程，不清除账号或缓存":stopStatus,"power",true,()->stopHost(false))),
             List.of()
         );
-        appearance(dashboard.content(3),t);
-        var entryCards=new CommonDashboardCards(t.shared,dashboard.content(3));var group=entryCards.section("模块入口");
-        entryCards.action(group,"通知栏模块快捷入口","按需启用","bell",false,()->entry().configure());
-        entryCards.action(group,"隐藏／恢复桌面图标","保留 LSPosed 设置入口","eye-off",false,()->entry().launcherVisibility(new ComponentName(this,getPackageName()+".LauncherAlias")));
+        var entryCards=new CommonDashboardCards(t.shared,dashboard.content(3));var group=entryCards.section("模块设置");
+        entryCards.action(group,"模块外观与交互","主题、密度与配色","palette",false,()->dashboard.openCategory("module_appearance"));
+        entryCards.action(group,"模块设置面板","调整模块设置面板高度","panel-bottom",false,()->dashboard.openCategory("module_local_panel"));
+        entryCards.action(group,"系统快捷入口","通知栏及桌面图标","bell",false,()->dashboard.openCategory("module_system_entry"));
     }
     private void openDiagnosticSettings(){if(dashboard!=null)dashboard.locateSetting("nativePanelDiagnostics");else if(surface!=null)surface.open(SettingsCatalog.Page.MODULE,"nativePanelDiagnostics");}
     private void openExternal(String url){try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));}catch(RuntimeException e){notifyUser("无法打开链接");}}

@@ -9,6 +9,17 @@ final class DynamicCleanupRules {
         final String title;
         Scene(String title){this.title=title;}
         boolean navigation(){return this==TOP||this==BOTTOM;}
+        String category(){return switch(this){
+            case TOP,BOTTOM->"首页与导航";
+            case FEED_MODULE,ANCHOR->"视频播放界面";
+            case LONG_PRESS,SHARE,NATIVE_MENU,SHARE_ACTION,SHARE_CHANNEL->"原生菜单";
+            case SIDEBAR,SIDEBAR_COMPONENT,PROFILE_CARD->"个人主页与侧边栏";
+            case COMMENT_MODULE,IM_COMPONENT->"评论与消息";
+            case SEARCH_ENTRANCE,SEARCH_CARD->"搜索页面";
+            case LIVE_WIDGET->"直播间";
+            case POPUP->"广告与推广";
+            case PAGE,KIWI_COMPONENT->"其他动态页面组件";
+        };}
     }
     static final int LIMIT=160;
     private static final EnumMap<Scene,Long> HITS=new EnumMap<>(Scene.class), SKIPS=new EnumMap<>(Scene.class);

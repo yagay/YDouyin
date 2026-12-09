@@ -63,11 +63,24 @@ final class DynamicCleanup {
     }
     static void show(Activity a){
         if(a.isFinishing()||a.isDestroyed()||!HostResources.active())return;
-        var scenes=Scene.values();String[] names=new String[scenes.length];
-        for(int i=0;i<names.length;i++)names[i]=scenes[i].title+" · 已选 "+selected(scenes[i]).size()+"/"+choices(scenes[i]).size()+" · 命中 "+DynamicCleanupRules.hits(scenes[i]);
-        new ManagedDialog(a).setTitle("动态清理管理").setItems(names,(d,i)->showScene(a,scenes[i]))
+        var groups=new LinkedHashMap<String,List<Scene>>();
+        for(Scene scene:Scene.values())groups.computeIfAbsent(scene.category(),k->new ArrayList<>()).add(scene);
+        var sections=new ArrayList<>(groups.keySet());
+        var names=new ArrayList<String>();
+        for(String section:sections){
+            var scenes=groups.get(section);
+            names.add(section+" · 已选 "+scenes.stream().mapToInt(s->selected(s).size()).sum()+"/"+scenes.stream().mapToInt(s->choices(s).size()).sum());
+        }
+        new ManagedDialog(a).setTitle("动态清理管理").setItems(names.toArray(new String[0]),(d,i)->showCategory(a,sections.get(i),groups.get(sections.get(i))))
             .setNeutralButton("备份与恢复",(d,w)->showBackup(a))
             .setNegativeButton("关闭",null).show();
+    }
+    private static void showCategory(Activity a,String title,List<Scene> scenes){
+        if(a.isFinishing()||a.isDestroyed()||!HostResources.active())return;
+        var names=new ArrayList<String>();
+        for(Scene s:scenes)names.add(s.title+" · 已选 "+selected(s).size()+"/"+choices(s).size()+" · 命中 "+DynamicCleanupRules.hits(s));
+        new ManagedDialog(a).setTitle(title).setItems(names.toArray(new String[0]),(d,i)->showScene(a,scenes.get(i)))
+            .setNegativeButton("返回",(d,w)->show(a)).show();
     }
     static void showPageScopes(Activity a,String owner,Set<String> liveScopes){
         if(liveScopes.isEmpty()){showScene(a,Scene.PAGE,owner);return;}
@@ -193,8 +206,9 @@ final class DynamicCleanup {
     }
     private static String display(Scene s,String key){
         String raw=rawDisplay(s,key);
-        for(var option:SettingsMetadata.cleanupOptions(s.name()))if(option.matches(key))return option.title()+"\n"+raw;
-        return raw;
+        var labels=new LinkedHashSet<String>();
+        for(var option:SettingsMetadata.cleanupOptions(s.name()))if(option.matches(key))labels.add(option.title());
+        return labels.isEmpty()?raw:String.join(" / ",labels)+"\n"+raw;
     }
     private static String rawDisplay(Scene s,String key){
         if(s==Scene.PAGE){String[] p=key.split("\\|",-1);if(p.length==4)return p[1]+"\n"+p[0].substring(p[0].lastIndexOf('.')+1)+" / "+p[2]+" / "+p[3].substring(p[3].lastIndexOf('.')+1);}

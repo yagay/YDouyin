@@ -61,7 +61,7 @@ final class SettingsCatalog {
         case "模块入口"->new GroupInfo("模块入口和宿主动态发现","bell");
         case "设置面板"->new GroupInfo("长按菜单高度","panel-bottom");
         case "播放时间管理"->new GroupInfo("定时退出及观看时长","clock");
-        case "过滤策略"->new GroupInfo("内容过滤总开关、空页及重复记录策略","filter");
+        case "信息流广告"->new GroupInfo("依赖内容过滤总开关的推荐流广告过滤","shield-off");
         case "推广弹窗"->new GroupInfo("开屏及固定、动态推广任务","shield-off");
         default->throw new IllegalArgumentException("Unknown settings group "+group);
     };}
@@ -141,11 +141,12 @@ final class SettingsCatalog {
         }
         if(g.equals("开屏与推广")||g.equals("推广动态清理")){p=Page.ADS;g="推广弹窗";}
         // The feed advertisement filter still depends on the content-filter master; keep that master reachable in its original page.
-        if(k.equals("ads")){p=Page.ADS;g="过滤策略";hint="依赖内容过滤总开关；在内容过滤中启用";}
+        if(k.equals("ads")){p=Page.ADS;g="信息流广告";hint="依赖内容过滤总开关；在内容过滤中启用";}
         if(g.equals("观看历史与缓存"))g=k.equals("watchHistory")?"观看记录":"下载与缓存";
         if(g.equals("保存与下载"))g=Set.of("sharePanelSave","saveCommentMedia","copyVoiceId","saveLoadedVoice").contains(k)?"媒体工具":"下载与缓存";
         if(g.equals("观看时间"))g="播放时间管理";
         if(g.equals("长按菜单入口")&&k.equals("nativePanelHeight"))g="设置面板";
+        if(k.equals("nativePanelDiagnostics"))g="诊断";
         if(k.equals("hideLiveBanners"))hint="包含普通运营横幅及动态任务横幅；任务横幅也可单独隐藏（任一开关开启即隐藏）";
         if(k.equals("hideLiveTaskBanner"))hint="仅控制动态任务横幅；若普通运营横幅总项已开启，关闭此项不会恢复";
         if(k.equals("hideMenuReport")||k.equals("hideMenuDislike"))hint="独立手动设置，不参加批量清理；建议保留原生反馈入口";
