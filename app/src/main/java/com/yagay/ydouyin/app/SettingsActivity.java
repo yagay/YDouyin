@@ -25,9 +25,9 @@ public class SettingsActivity extends Activity {
     private final Runnable serviceObserver=this::safeConnect;
     private SharedPreferences preferences,local;
     private SettingsConnection connected;
-    private static final String REFERENCE="41.4.0（410401）· APK 静态分析参考";
+    private static final String REFERENCE="通用 Hook / 动态 Hook · 不限制版本号";
     private String targetSummary="未安装或无法读取",connectionSummary="等待 LSPosed 连接",compatibility="待检测";
-    private boolean targetInstalled,referenceMatch,masterSaving,rootOperationRunning;
+    private boolean targetInstalled,masterSaving,rootOperationRunning;
     private String rootStatus="尚未检测",stopStatus="";
     private LinearLayout shell;
     private CommonCatalogHost dashboard;
@@ -118,7 +118,7 @@ public class SettingsActivity extends Activity {
         host.setStatusRefresh(()->requestRuntimeEvidence(false));
         dashboard=host;
         statusSlots=CommonDashboardPages.status(t.shared,host.content(2),rootStatus,this::checkRoot,
-            moduleVersion(),REFERENCE,"Hook 注册不等于实际生效；其他版本仅动态匹配，未确认能力保留原生行为。",
+            moduleVersion(),REFERENCE,"不限制版本号；Hook 注册不等于实际生效，未确认能力保留原生行为。",
             List.of(action("功能检测详情","查看逐项配置及证据边界","status",false,this::showFeatureStatus),
                 action("读取宿主运行证据","优先读取已同步证据 · Root 备用","file",false,()->requestRuntimeEvidence(false)),
                 action("动态清理与原生分析","在抖音长按菜单查看宿主运行证据","scan",false,this::openDiagnosticSettings)),
@@ -155,12 +155,12 @@ public class SettingsActivity extends Activity {
         if(dashboard!=null){dashboard.select(tab);refreshDashboard();}
     }
     private void readTarget(){
-        targetInstalled=false;referenceMatch=false;targetBuild=0;targetSummary="未安装或无法读取";compatibility="未安装或无法读取";
+        targetInstalled=false;targetBuild=0;targetSummary="未安装或无法读取";compatibility="未安装或无法读取";
         try{
             var pi=getPackageManager().getPackageInfo(Options.TARGET,0);
-            targetInstalled=true;targetBuild=pi.getLongVersionCode();referenceMatch=targetBuild==Options.BUILD;
+            targetInstalled=true;targetBuild=pi.getLongVersionCode();
             targetSummary=pi.versionName+" ("+pi.getLongVersionCode()+")";
-            compatibility=referenceMatch?"APK 静态分析参考版本 · 真机待验证":"其他版本 · 动态适配待验证";
+            compatibility="通用动态适配 · 按实际 Hook 证据判断";
         }catch(Exception ignored){}
     }
     private String moduleVersion(){try{PackageInfo i=getPackageManager().getPackageInfo(getPackageName(),0);return i.versionName+" ("+i.getLongVersionCode()+")";}catch(Exception e){return "未知";}}
@@ -416,7 +416,7 @@ public class SettingsActivity extends Activity {
             ()->{if(master!=null&&master.isEnabled())master.setChecked(!master.isChecked());},this::restartDouyin);
         return moduleEntry;
     }
-    private void showHostDownload(){theme().dialog().setTitle("下载抖音正式版").setMessage("参考适配版本：41.4.0（410401）。官网可能提供更新版本，不保证提供指定历史版本。").setNegativeButton("关闭",null).setPositiveButton("抖音官网",(d,w)->openExternal("https://www.douyin.com/")).show();}
+    private void showHostDownload(){theme().dialog().setTitle("下载抖音正式版").setMessage("使用抖音官方正式版，无指定版本要求。实际功能以动态匹配结果为准。").setNegativeButton("关闭",null).setPositiveButton("抖音官网",(d,w)->openExternal("https://www.douyin.com/")).show();}
     private void openHostInfo(){if(!com.yagay.common.CommonModuleActions.appInfo(this,Options.TARGET))notifyUser("无法打开应用信息");}
     private void checkRoot(){
         if(rootOperationRunning)return;rootOperationRunning=true;rootStatus="正在检测…";refreshDashboard();

@@ -16,24 +16,22 @@ final class NativeBackgroundPolicy {
     private static final String API="com.ss.android.ugc.aweme.back_ground_play.api.IKeepBgPlayService";
     static void install(XposedInterface module,HostDexSearch dex,Context context,ClassLoader loader,SharedPreferences prefs){
         try {
-            if(context.getPackageManager().getPackageInfo(Options.TARGET,0).getLongVersionCode()!=Options.BUILD){
-                HookDiagnostics.record(4,"Native background policy: reference build mismatch; no override");return;
-            }
             Class<?> owner=Class.forName(OWNER,false,loader),api=Class.forName(API,false,loader);
             if(!api.isAssignableFrom(owner))throw new NoSuchMethodException("background service identity");
-            // LIZLLL is the reference-build availability gate. It is never hooked.
-            Method available=owner.getDeclaredMethod("LIZLLL");
-            if(!valid(available,owner))throw new NoSuchMethodException("availability gate");
-            available.setAccessible(true);
             var oldMatcher=MethodMatcher.create().declaredClass(OWNER).paramCount(0).returnType("boolean")
                 .addUsingString("enable_keep_bg_play",StringMatchType.Equals)
                 .addInvoke("Lcom/bytedance/keva/Keva;->getBoolean(Ljava/lang/String;Z)Z");
             var newMatcher=MethodMatcher.create().declaredClass(OWNER).paramCount(0).returnType("boolean")
                 .addUsingString("新的后台音频开关，结果: shouldKeepBgPlayNew: localSwitch = ",StringMatchType.Equals)
                 .addInvoke("Lcom/bytedance/keva/Keva;->getBoolean(Ljava/lang/String;Z)Z");
-            Method old=dex.unique(FindMethod.create().matcher(oldMatcher),loader,m->valid(m,owner)&&m.getName().equals("LIZJ"));
-            Method modern=dex.unique(FindMethod.create().matcher(newMatcher),loader,m->valid(m,owner)&&m.getName().equals("LJ"));
-            if(old.equals(modern)||available.equals(old)||available.equals(modern))throw new NoSuchMethodException("distinct native getters");
+            Method old=dex.unique(FindMethod.create().matcher(oldMatcher),loader,m->valid(m,owner));
+            Method modern=dex.unique(FindMethod.create().matcher(newMatcher),loader,m->valid(m,owner));
+            if(old.equals(modern))throw new NoSuchMethodException("distinct native getters");
+            // Require a common, uniquely identified typed service guard actually called by both getters.
+            // Its native result must remain true; never assume an obfuscated method name.
+            var a=guardCalls(dex,loader,old,owner,api);var b=guardCalls(dex,loader,modern,owner,api);a.retainAll(b);a.remove(old);a.remove(modern);
+            if(a.size()!=1)throw new NoSuchMethodException("ambiguous native availability guard");
+            Method available=a.iterator().next();available.setAccessible(true);
             for(Method target:new Method[]{old,modern}){
                 HookRegistry.contract(module,target,GuardedHook.wrap("NativeBackgroundPolicy-switch",chain->{
                     Object original=chain.proceed();
@@ -45,10 +43,20 @@ final class NativeBackgroundPolicy {
                     return true;
                 }),()->owner.getDeclaredMethod(target.getName()));
             }
-            HookDiagnostics.record(4,"Native background policy: two reference preference getters registered");
-        }catch(android.content.pm.PackageManager.NameNotFoundException|ReflectiveOperationException|RuntimeException|LinkageError e){
+            HookDiagnostics.record(4,"Native background policy: two dynamically resolved preference getters registered");
+        }catch(ReflectiveOperationException|RuntimeException|LinkageError e){
             HookDiagnostics.record(5,"Native background policy unavailable "+e.getClass().getSimpleName());
         }
+    }
+    private static java.util.Set<Method> guardCalls(HostDexSearch dex,ClassLoader loader,Method getter,Class<?> owner,Class<?> api)throws ReflectiveOperationException{
+        var query=FindMethod.create().matcher(MethodMatcher.create().declaredClass(owner.getName()).name(getter.getName()).paramCount(0).returnType("boolean"));
+        var matches=dex.findMethod(query);if(matches.size()!=1)throw new NoSuchMethodException("getter DEX identity");
+        var out=new java.util.LinkedHashSet<Method>();
+        for(var call:matches.get(0).getInvokes())try{
+            String name=call.getMethodName();Method method=owner.getDeclaredMethod(name);
+            if((call.getClassInstance(loader)==owner||call.getClassInstance(loader)==api)&&valid(method,owner)&&api.getMethod(name).getReturnType()==boolean.class)out.add(method);
+        }catch(ReflectiveOperationException|LinkageError ignored){}
+        return out;
     }
     private static boolean valid(Method m,Class<?> owner){
         return m.getDeclaringClass()==owner&&m.getParameterCount()==0&&m.getReturnType()==boolean.class&&!Modifier.isStatic(m.getModifiers())&&!Modifier.isAbstract(m.getModifiers());

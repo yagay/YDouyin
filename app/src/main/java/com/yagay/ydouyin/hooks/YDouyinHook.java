@@ -104,7 +104,7 @@ public final class YDouyinHook extends XposedModule {
             return;
         }
         try {
-            DiagnosticEvents.record("HOST build="+build+" reference="+Options.BUILD);
+            DiagnosticEvents.record("HOST build="+build+" mode=universal-dynamic");
             preferences = getRemotePreferences(Options.GROUP);
             DiagnosticEvents.record("HOST remote preferences connected");
             isolated("运行证据快照",()->HostRuntimeSnapshot.install(application,preferences,build));
@@ -164,7 +164,7 @@ public final class YDouyinHook extends XposedModule {
                     aweme.getMethod("isProductCard"), aweme.getMethod("isShoppingCardAweme"),
                     aweme.getMethod("getPromotionProductId"), aweme.getMethod("isImage"),
                     aweme.getField("desc"), aweme.getMethod("getStatistics"),
-                    serializedField(stats, "digg_count", build == Options.BUILD ? "d" : null), extendedRules(aweme), new MetadataFilter(aweme));
+                    serializedField(stats, "digg_count"), extendedRules(aweme), new MetadataFilter(aweme));
 
             Method primary = uniqueMethod(model, feed);
             install(primary, access, build,()->uniqueMethod(model,feed),true);
@@ -350,11 +350,11 @@ public final class YDouyinHook extends XposedModule {
         return candidates.get(0);
     }
 
-    private Field serializedField(Class<?> owner, String property, String knownName) {
+    private Field serializedField(Class<?> owner, String property) {
         Field match = null;
         try {
-            for (Field field : owner.getFields()) {
-                if (field.getType() != long.class || Modifier.isStatic(field.getModifiers())) continue;
+            for (Field field : owner.getDeclaredFields()) {
+                if (field.getType() != long.class && field.getType()!=Long.class || Modifier.isStatic(field.getModifiers())) continue;
                 for (Annotation annotation : field.getDeclaredAnnotations()) {
                     Class<? extends Annotation> type = annotation.annotationType();
                     if (!type.getName().equals("com.google.gson.annotations.SerializedName")) continue;
@@ -363,11 +363,7 @@ public final class YDouyinHook extends XposedModule {
                     match = field;
                 }
             }
-            if (match != null) return match;
-            if (knownName != null) {
-                Field field = owner.getField(knownName);
-                if (field.getType() == long.class && !Modifier.isStatic(field.getModifiers())) return field;
-            }
+            if (match != null) {match.setAccessible(true);return match;}
         } catch (ReflectiveOperationException | LinkageError error) {
             HookDiagnostics.log(this, Log.WARN, TAG, "无法解析点赞数字段");
         }

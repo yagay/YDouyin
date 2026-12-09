@@ -13,8 +13,6 @@ final class PreloadQualityHook {
     private static final String MODEL="com.ss.android.ugc.playerkit.simapicommon.model.SimVideoUrlModel";
     static void install(XposedInterface module,Context context,ClassLoader loader,SharedPreferences prefs){
         try{
-            long build=context.getPackageManager().getPackageInfo(Options.TARGET,0).getLongVersionCode();
-            if(build!=Options.BUILD)return;
             Class<?> owner=Class.forName(OWNER,false,loader),model=Class.forName(MODEL,false,loader);
             var candidates=new QualityCandidates(model.getDeclaredField("hitBitrate").getType());
             Method target=resolve(owner,model);
@@ -24,13 +22,16 @@ final class PreloadQualityHook {
                 return candidates.select(original,SettingsRegistry.choice(prefs,"playbackQuality"),"preload");
             }),()->resolve(owner,model));
             HookDiagnostics.record(4,"Native preload bitrate candidate contract registered");
-        }catch(android.content.pm.PackageManager.NameNotFoundException|ReflectiveOperationException|RuntimeException|LinkageError e){
+        }catch(ReflectiveOperationException|RuntimeException|LinkageError e){
             HookDiagnostics.record(5,"Native preload quality unavailable: "+e.getClass().getSimpleName());
         }
     }
     private static Method resolve(Class<?> owner,Class<?> model)throws NoSuchMethodException{
-        Method m=owner.getDeclaredMethod("LIZJ",model);
-        if(m.getReturnType()!=List.class||Modifier.isAbstract(m.getModifiers())||Modifier.isNative(m.getModifiers()))throw new NoSuchMethodException("preload list contract");
-        return m;
+        Method found=null;
+        for(Method m:owner.getDeclaredMethods()){
+            if(m.getReturnType()!=List.class||!java.util.Arrays.equals(m.getParameterTypes(),new Class<?>[]{model})||Modifier.isStatic(m.getModifiers())||Modifier.isAbstract(m.getModifiers())||Modifier.isNative(m.getModifiers())||m.isBridge()||m.isSynthetic())continue;
+            if(found!=null)throw new NoSuchMethodException("ambiguous preload list contract");found=m;
+        }
+        if(found==null)throw new NoSuchMethodException("preload list contract");found.setAccessible(true);return found;
     }
 }

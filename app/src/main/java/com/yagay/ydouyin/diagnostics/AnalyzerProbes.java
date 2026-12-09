@@ -8,7 +8,7 @@ final class AnalyzerProbes {
     record Spec(int group,String owner,String dex,boolean correlate,boolean scalarResult,int scalarArg) {
         boolean obfuscated(){return dex.substring(0,dex.indexOf('(')).matches("[A-Z][A-Z0-9]*");}
         String label(){return owner+"#"+dex;}
-        Method resolve(ClassLoader loader,long build,long knownBuild)throws ReflectiveOperationException {
+        Method resolve(ClassLoader loader)throws ReflectiveOperationException {
             Class<?> c=Class.forName(owner,false,loader);String name=dex.substring(0,dex.indexOf('(')), shape=dex.substring(dex.indexOf('('));
             Method exact=null, unique=null;int matches=0;
             for(Method m:c.getDeclaredMethods()){
@@ -17,7 +17,7 @@ final class AnalyzerProbes {
                 unique=m;matches++;
             }
             boolean obfuscated=obfuscated();
-            if(exact!=null&&(!obfuscated||build==knownBuild))return exact;
+            if(exact!=null&&!obfuscated)return exact;
             if(obfuscated&&matches==1)return unique;
             throw new NoSuchMethodException("missing or ambiguous contract");
         }

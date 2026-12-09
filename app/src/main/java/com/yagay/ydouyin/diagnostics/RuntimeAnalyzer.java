@@ -44,7 +44,7 @@ final class RuntimeAnalyzer {
     }
     private void start(boolean[] selected){
         if(!HostResources.active()||releaseUncertain||installing||stopping||trace!=null)return;
-        AnalyzerTrace session=new AnalyzerTrace(System.nanoTime(),build==Options.BUILD);trace=session;installing=true;completed="";before="";
+        AnalyzerTrace session=new AnalyzerTrace(System.nanoTime(),false);trace=session;installing=true;completed="";before="";
         ArrayList<String> topics=new ArrayList<>();for(int i=0;i<selected.length;i++)if(selected[i])topics.add(AnalyzerProbes.TOPICS[i]);selectedTopics=topics.toArray(new String[0]);selectedFlags=selected.clone();
         MAIN.removeCallbacks(timeout);MAIN.postDelayed(timeout,300_000);
         HookRegistry.scan(()->install(session,selected.clone()));
@@ -53,13 +53,13 @@ final class RuntimeAnalyzer {
         try{
             if(selected[9]||selected[10]||selected[11])before=runtimeSnapshot();
             int id=0;for(AnalyzerProbes.Spec spec:AnalyzerProbes.ALL){int probe=++id;if(!selected[spec.group()])continue;
-                // On an unknown build, an obfuscated structural match is metadata only, never scalar capture.
-                boolean allowScalar=build==Options.BUILD||!spec.obfuscated();
+                // An obfuscated structural match is metadata only, never scalar capture.
+                boolean allowScalar=!spec.obfuscated();
                 session.add(new AnalyzerTrace.Probe(probe,spec.group(),spec.label(),spec.correlate(),allowScalar&&spec.scalarResult(),allowScalar?spec.scalarArg():-1));
             }
             id=0;for(AnalyzerProbes.Spec spec:AnalyzerProbes.ALL){int probe=++id;if(!selected[spec.group()])continue;if(!session.running(System.nanoTime())||!HostResources.active()){session.status(probe,"not-attempted:session-ended");continue;}
                 try{
-                    var method=spec.resolve(loader,build,Options.BUILD);
+                    var method=spec.resolve(loader);
                     synchronized(lock){
                         if(!session.running(System.nanoTime())||!HostResources.active()){session.status(probe,"cancelled");continue;}
                         var handle=HookRegistry.external(module,method,GuardedHook.wrap("Analyzer/"+probe,chain->{
@@ -69,7 +69,7 @@ final class RuntimeAnalyzer {
                             try{result=chain.proceed();failed=false;return result;}
                             finally{try{session.end(probe,token,result,failed,System.nanoTime(),receiver);}catch(RuntimeException|LinkageError ignored){}}
                         }));leases.add(new Lease(probe,handle));
-                        session.status(probe,"registered:"+method.getName()+(spec.obfuscated()&&build!=Options.BUILD?":structural-candidate":""));
+                        session.status(probe,"registered:"+method.getName()+(spec.obfuscated()?":structural-candidate":""));
                     }
                 }catch(ReflectiveOperationException|RuntimeException|LinkageError e){session.status(probe,"unavailable:"+e.getClass().getSimpleName());}
             }
@@ -88,7 +88,7 @@ final class RuntimeAnalyzer {
     private void dispose(){MAIN.removeCallbacks(timeout);AnalyzerTrace t=trace;if(t!=null)t.stop();releaseLeases(t);trace=null;completed="";}
     private static String runtimeSnapshot(){return HostResources.summary()+HookRegistry.summary()+HostDexSearch.summary()+HostEvents.summary()+GuardedHook.summary();}
     private String makeReport(AnalyzerTrace session){
-        String metadata="Host build="+build+" Android API="+android.os.Build.VERSION.SDK_INT+" Process=main only (ListenMainProcessService runs in :push on 410401, not observed there)\nSelected="+String.join(" | ",selectedTopics)+"\nProbe release uncertain="+releaseUncertain+"\n";
+        String metadata="Host build="+build+" Android API="+android.os.Build.VERSION.SDK_INT+" Process=main only; other host processes not observed\nSelected="+String.join(" | ",selectedTopics)+"\nProbe release uncertain="+releaseUncertain+"\n";
         String evidence=selectedFlags[0]||selectedFlags[1]?QualityAudit.summary():"";
         if(selectedFlags[2]||selectedFlags[3])evidence+=NativeObservations.summary();
         if(selectedFlags[9]||selectedFlags[10]||selectedFlags[11])evidence+="\nBefore probe installation:\n"+before+"\nAfter probe release:\n"+runtimeSnapshot()+"\nCode reload not enabled; resource summaries are snapshots, not proof of full release.\n";
