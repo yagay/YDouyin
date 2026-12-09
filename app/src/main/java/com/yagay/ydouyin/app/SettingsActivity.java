@@ -54,7 +54,7 @@ public class SettingsActivity extends Activity {
             buildShell(state);ready=true;DiagnosticEvents.record("APP settings UI ready");safeConnect();
         }catch(RuntimeException|LinkageError failure){startupFailure(failure);}
     }
-    @Override protected void onResume(){super.onResume();if(ready){((YDouyinApp)getApplication()).observe(serviceObserver);safeConnect();}}
+    @Override protected void onResume(){super.onResume();if(ready){((YDouyinApp)getApplication()).observe(serviceObserver);safeConnect();applyWindowAppearance();}}
     @Override protected void onPause(){if(dashboard!=null)dashboard.flushDraft();listenPrefs(null);((YDouyinApp)getApplication()).removeObserver(serviceObserver);super.onPause();}
     @Override protected void onDestroy(){listenPrefs(null);((YDouyinApp)getApplication()).removeObserver(serviceObserver);super.onDestroy();}
     @Override protected void onSaveInstanceState(Bundle state){super.onSaveInstanceState(state);state.putInt("tab",tab);rememberOffsets();state.putIntArray("dashboard_scroll",offsets.clone());if(surface!=null)surface.saveState(state);}
@@ -119,7 +119,7 @@ public class SettingsActivity extends Activity {
     }
     private void applyWindowAppearance(){
         if(!ready||panelMode()||shell==null||!shell.isAttachedToWindow()||isFinishing()||isDestroyed())return;
-        theme().applySystemBars(getWindow(),shell);
+        if(dashboard!=null)dashboard.refreshSystemBars();
     }
     @Override public void onWindowFocusChanged(boolean hasFocus){super.onWindowFocusChanged(hasFocus);if(hasFocus)applyWindowAppearance();}
     void surfaceNavigation(boolean root){if(dashboard!=null)dashboard.externalFeatureRoot(root);}
