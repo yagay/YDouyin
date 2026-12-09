@@ -27,6 +27,7 @@ final class PlaybackSession {
     private static final SeekScale scale = new SeekScale();
     private static final HookFuse seekFuse = new HookFuse(3);
     private static long seekGeneration;
+    private static long nativeSeekObservedAt=-1;
     private static boolean moduleSeeking;
     private static Class<?> calibratedClass;
     private static android.content.SharedPreferences settings;
@@ -43,7 +44,7 @@ final class PlaybackSession {
     private static void release(){
         var committed=playback.getCurrent();if(committed!=null&&committed.getEngine().get()!=null)playback.end(committed.getEngine().get(),true);
         playback.cancel(playback.getPending());resumeCommands.cancel();clearMediaProjection();
-        seekGeneration++;scale.reset();panel.clear();sessionPlayer.clear();eventId=null;policyPlayer.clear();policyId=null;
+        seekGeneration++;nativeSeekObservedAt=-1;scale.reset();panel.clear();sessionPlayer.clear();eventId=null;policyPlayer.clear();policyId=null;
         loopId=null;loopA=loopB=loopDuration=-1;policyQueued=false;introAttempted=false;appliedSpeed=-1;lastPolicySeek=lastPolicyTick=0;calibratedClass=null;moduleSeeking=false;settings=null;seekMethod=null;backgroundPause=null;
     }
     private static boolean policyEnabled(){return settings!=null&&(SettingsRegistry.flag(settings,"watchHistory")||PlaybackPolicy.speed(SettingsRegistry.choice(settings,"defaultSpeed"))>0||SettingsRegistry.choice(settings,"skipIntro")!=0||loopB>=0);}
@@ -75,7 +76,7 @@ final class PlaybackSession {
             if(SettingsRegistry.flag(settings,"watchHistory")){Object p=panel.get();Object item=p==null?null:current.invoke(p);Object rawTitle=item==null?null:item.getClass().getField("desc").get(item);String title=rawTitle instanceof String text?text:"";WatchHistory.record(a.owner(),a.id(),title,a.position().currentMs(),a.position().durationMs());}
             int choice=SettingsRegistry.choice(settings,"defaultSpeed");float speed=PlaybackPolicy.speed(choice);
             if(choice!=appliedSpeed&&(speed==0||Boolean.TRUE.equals(a.player().getClass().getMethod("isPrepared").invoke(a.player())))){if(speed>0)a.player().getClass().getMethod("setSpeed",float.class).invoke(a.player(),speed);appliedSpeed=choice;}
-            if(!seekReady()||now-lastPolicySeek<2200||a.player().getClass()!=calibratedClass){policyFuse.success();return;}
+            if(!seekReady()||now-lastPolicySeek<2200||(nativeSeekObservedAt>=0&&now-nativeSeekObservedAt<2200)||a.player().getClass()!=calibratedClass){policyFuse.success();return;}
             long dest=-1;
             if(a.id().equals(loopId)&&loopDuration==a.position().durationMs())dest=PlaybackPolicy.loopTarget(loopA,loopB,loopDuration,a.position().currentMs());
             if(dest<0&&!introAttempted&&!(a.id().equals(loopId)&&PlaybackPolicy.validLoop(loopA,loopB,loopDuration))){
@@ -113,7 +114,7 @@ final class PlaybackSession {
                             resumeCommands.cancel();
                         }
                         if(sessionPlayer.get()!=player||panel.get()!=p||!id.equals(eventId)){
-                            seekGeneration++;clearMediaProjection();lastPolicySeek=0;
+                            seekGeneration++;nativeSeekObservedAt=-1;clearMediaProjection();lastPolicySeek=0;
                             loopId=null;loopA=loopB=loopDuration=-1;
                         }
                         panel=new WeakReference<>(p);sessionPlayer=new WeakReference<>(player);eventId=id;
@@ -156,7 +157,14 @@ final class PlaybackSession {
             HookRegistry.install(module,target,GuardedHook.wrap("PlaybackSession-2", chain -> {
                 Active before=null;float raw=0;long start=SystemClock.elapsedRealtime(),gen=0;
                 try{
-                    if(!moduleSeeking&&SettingsRegistry.flag(settings,"calibrateSeek")&&!seekFuse.open()&&Looper.myLooper()==Looper.getMainLooper()){
+                    if(!moduleSeeking&&callbacks.active()&&settings!=null&&Looper.myLooper()==Looper.getMainLooper()){
+                        Active nativeActive=active();
+                        if(nativeActive!=null&&nativeActive.player()==chain.getThisObject()){
+                            ++seekGeneration;nativeSeekObservedAt=SystemClock.elapsedRealtime();
+                            introAttempted=true;
+                        }
+                    }
+                    if(!moduleSeeking&&settings!=null&&SettingsRegistry.flag(settings,"calibrateSeek")&&!seekFuse.open()&&Looper.myLooper()==Looper.getMainLooper()){
                         before=active();
                         if(before!=null&&before.player()==chain.getThisObject()&&chain.getArg(0) instanceof Float f){raw=f;gen=++seekGeneration;}
                         else before=null;
