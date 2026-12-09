@@ -26,6 +26,8 @@ public final class DynamicCleanupSmokeTest {
         check(DynamicCleanupRules.key(Scene.POPUP,"com.ss.android.ugc.aweme.goldbooster.popup.BigRedPacketRegistry")!=null);
         check(DynamicCleanupRules.key(Scene.POPUP,"com.ss.android.ugc.aweme.payment.CouponRegistry")==null);
         check(DynamicCleanupRules.key(Scene.POPUP,"splash_ad_enter")!=null);
-        System.out.println("17 dynamic cleanup smoke checks passed");
+        check(DynamicCleanupRules.persistentDiscovery(Scene.PAGE)&&!DynamicCleanupRules.persistentDiscovery(Scene.SHARE));
+        check(DynamicCleanupRules.key(Scene.LONG_PRESS,"识别当前页面")==null);
+        System.out.println("19 dynamic cleanup smoke checks passed");
     }
 }

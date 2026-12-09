@@ -29,7 +29,7 @@ final class PromotionHooks {
                 Method target=resolve(bridge,loader,cache,index);
                 var spec=GuardedHook.wrap("Promotion-"+pref,()->{if(cache!=null)cache.remove(key);},chain->{
                     var scene=DynamicCleanupRules.Scene.POPUP;String id=REGISTRIES[index];
-                    if(SettingsRegistry.flag(prefs,"nativePanelCleanup"))DynamicCleanupRules.observe(scene,java.util.List.of(id));
+                    if(SettingsRegistry.flag(prefs,"nativePanelCleanup"))DynamicCleanup.observe(scene,java.util.List.of(id));
                     if(SettingsRegistry.flag(prefs,pref)||DynamicCleanupRules.selected(scene).contains(id)){DynamicCleanupRules.hit(scene,1);return false;}return chain.proceed();
                 });
                 HookRegistry.resolved(module,target,spec,()->{
@@ -39,6 +39,7 @@ final class PromotionHooks {
                 HookDiagnostics.log(module,Log.INFO,"YDouyin","推广任务入口已匹配："+LABELS[index]);
             }catch(ReflectiveOperationException|RuntimeException|LinkageError e){if(cache!=null)cache.remove(key);HookDiagnostics.log(module,Log.WARN,"YDouyin","推广任务入口未匹配："+LABELS[index],e);}
         }
+        DynamicPromotionDiscovery.install(module,bridge,loader,prefs,host);
     }
     private static Method resolve(HostDexSearch bridge,ClassLoader loader,MappingCache cache,int index)throws ReflectiveOperationException{
         String registry=REGISTRIES[index],pref=KEYS[index],label=LABELS[index],key="promotion-"+pref;

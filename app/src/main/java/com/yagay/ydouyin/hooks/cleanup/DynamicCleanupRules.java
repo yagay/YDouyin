@@ -50,11 +50,13 @@ final class DynamicCleanupRules {
         var set=FOUND.computeIfAbsent(scene,k->new LinkedHashSet<>());
         for(String value:values){String k=key(scene,value);if(k==null)continue;set.remove(k);set.add(k);if(set.size()>LIMIT)set.remove(set.iterator().next());}
     }
+    static synchronized List<String> discovered(Scene scene){return new ArrayList<>(FOUND.getOrDefault(scene,new LinkedHashSet<>()));}
+    static boolean persistentDiscovery(Scene scene){return scene.navigation()||scene==Scene.PAGE||scene==Scene.POPUP;}
     static synchronized List<String> choices(Scene scene){
         var all=new LinkedHashSet<String>(selected(scene));all.addAll(FOUND.getOrDefault(scene,new LinkedHashSet<>()));
         return new ArrayList<>(all);
     }
-    private static final Set<String> PROTECTED=Set.of("首页","推荐","设置","YDouyin 设置","动态清理管理","导出日志 ZIP","原生功能分析","功能运行状态","本进程停用","举报","取消","关闭","复制链接");
+    private static final Set<String> PROTECTED=Set.of("首页","推荐","设置","YDouyin 设置","动态清理管理","识别当前页面","导出日志 ZIP","原生功能分析","功能运行状态","本进程停用","举报","取消","关闭","复制链接");
     static String key(Scene scene,String value){
         if(value==null)return null;
         String s=value.trim();

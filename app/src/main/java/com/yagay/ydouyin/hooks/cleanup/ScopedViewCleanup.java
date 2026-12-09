@@ -33,7 +33,7 @@ final class ScopedViewCleanup implements Application.ActivityLifecycleCallbacks 
         if(value==null||!value.callbacks.active()){Toast.makeText(a,"页面识别未初始化",Toast.LENGTH_SHORT).show();return;}
         value.ensure(a);Session session=value.sessions.get(a);
         if(session!=null)session.scan();
-        DynamicCleanup.showScene(a,Scene.PAGE);
+        DynamicCleanup.showScene(a,Scene.PAGE,a.getClass().getName());
     }
     private boolean discovering(){return SettingsRegistry.flag(prefs,"nativePanelCleanup");}
     private void sync(){for(Activity a:new ArrayList<>(resumed))ensure(a);}
@@ -43,7 +43,7 @@ final class ScopedViewCleanup implements Application.ActivityLifecycleCallbacks 
         boolean enabled=DynamicCleanupRules.pageOwner(owner)&&(discovering()||DynamicCleanupRules.selected(Scene.PAGE).stream().anyMatch(k->DynamicCleanupRules.belongs(k,owner)));
         View root=enabled?a.findViewById(android.R.id.content):null;
         Session old=sessions.get(a);
-        if(old!=null&&(root==null||old.root!=root)){old.close();sessions.remove(a);old=null;}
+        if(old!=null&&(old.closed||root==null||old.root!=root)){old.close();sessions.remove(a);old=null;}
         if(root==null)return;
         if(old==null){old=new Session(root,owner);sessions.put(a,old);old.install();}
         old.dirty=true;root.invalidate();
@@ -98,7 +98,7 @@ final class ScopedViewCleanup implements Application.ActivityLifecycleCallbacks 
                 while(!nodes.isEmpty()){
                     if(++examined>1600){restoreAll();return;} // fail open on incomplete uniqueness evidence
                     View v=nodes.removeFirst();
-                    if(v!=root&&(critical(v)||v.getVisibility()!=View.VISIBLE&&!hidden.contains(v)))continue;
+                    if(v!=root&&(opaque(v)||v.getVisibility()!=View.VISIBLE&&!hidden.contains(v)))continue;
                     if(v!=root){
                         String key=identity(v);
                         if(key!=null&&safeSize(v)&&safeSubtree(v))candidates.computeIfAbsent(key,k->new ArrayList<>()).add(v);
@@ -108,7 +108,7 @@ final class ScopedViewCleanup implements Application.ActivityLifecycleCallbacks 
                 var wanted=Collections.newSetFromMap(new IdentityHashMap<View,Boolean>());
                 var observed=new ArrayList<String>();
                 candidates.forEach((k,views)->{if(views.size()==1){observed.add(k);if(selected.contains(k))wanted.add(views.get(0));}});
-                if(discovering())DynamicCleanupRules.observe(Scene.PAGE,observed);
+                if(discovering())DynamicCleanup.observe(Scene.PAGE,observed);
                 // Do not hide both an outer component and a descendant independently.
                 wanted.removeIf(v->{for(android.view.ViewParent p=v.getParent();p instanceof View x;p=x.getParent())if(wanted.contains(x))return true;return false;});
                 for(View old:new ArrayList<>(hidden))if(!wanted.contains(old))restore(old);
@@ -144,6 +144,11 @@ final class ScopedViewCleanup implements Application.ActivityLifecycleCallbacks 
                 if(x instanceof ViewGroup g)for(int i=0;i<g.getChildCount();i++)queue.addLast(g.getChildAt(i));
             }
             return true;
+        }
+        boolean opaque(View v){
+            if(v instanceof android.view.SurfaceView||v instanceof android.view.TextureView||v instanceof android.webkit.WebView||v instanceof android.widget.EditText)return true;
+            String n=v.getClass().getName().toLowerCase(Locale.ROOT);
+            return n.contains("lynx")||n.contains("compose")||n.contains("surface");
         }
         boolean critical(View v){
             if(v instanceof android.view.SurfaceView||v instanceof android.view.TextureView||v instanceof android.webkit.WebView||v instanceof android.widget.EditText||v instanceof android.widget.AdapterView)return true;

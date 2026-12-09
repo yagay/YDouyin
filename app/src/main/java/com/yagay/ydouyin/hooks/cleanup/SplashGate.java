@@ -14,7 +14,7 @@ final class SplashGate {
                 if(target.getReturnType()!=boolean.class)throw new NoSuchMethodException();
                 HookRegistry.contract(module,target,GuardedHook.wrap("SplashGate-1", chain -> {
                     var scene=DynamicCleanupRules.Scene.POPUP;String id=suffix.startsWith("Enter")?"splash_ad_enter":"splash_ad_foreground";
-                    if(SettingsRegistry.flag(prefs,"nativePanelCleanup"))DynamicCleanupRules.observe(scene,java.util.List.of(id));
+                    if(SettingsRegistry.flag(prefs,"nativePanelCleanup"))DynamicCleanup.observe(scene,java.util.List.of(id));
                     if(SettingsRegistry.flag(prefs,"hideSplashAds")||DynamicCleanupRules.selected(scene).contains(id)){DynamicCleanupRules.hit(scene,1);return false;}
                     return chain.proceed();
                 }),()->HostMethods.named(task,"canShowBySync",boolean.class,context));
