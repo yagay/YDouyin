@@ -121,7 +121,7 @@ final class SettingsCatalog {
         add(items,"alphaTopTab","首页顶部栏","",Page.CLEANUP,"首页导航",Kind.CHOICE,null);
         add(items,"alphaBottomTab","首页底部栏","",Page.CLEANUP,"首页导航",Kind.CHOICE,null);
         for(var opt:HomeTabRules.TOP)add(items,opt.key(),opt.label(),"需重新打开抖音",Page.CLEANUP,"首页导航",Kind.FLAG,null);for(var opt:HomeTabRules.BOTTOM)add(items,opt.key(),opt.label(),"需重新打开抖音",Page.CLEANUP,"首页导航",Kind.FLAG,null);
-        add(items,"nativePanelCleanup","动态清理管理入口","开启后从抖音视频长按菜单打开；仅发现实际出现的导航及菜单组件，规则在宿主本地保存",Page.CLEANUP,"菜单与消息角标",Kind.FLAG,null);
+        add(items,"nativePanelCleanup","动态清理管理入口","开启后从抖音视频长按菜单打开；发现实际出现的导航、原生模块、分享渠道、侧边栏、锚点及页面组件，规则在宿主本地保存",Page.CLEANUP,"菜单与消息角标",Kind.FLAG,null);
         add(items,"hideNoticeBadges","隐藏消息通知数字角标（指定原生控件）","",Page.CLEANUP,"菜单与消息角标",Kind.FLAG,null);
         add(items,"hideDuxBadges","隐藏 Dux 通用数字及圆点角标（候选，影响多个页面）","",Page.CLEANUP,"菜单与消息角标",Kind.FLAG,null);
         add(items,"cleanShareLink","复制分享链接时仅保留链接","",Page.CLEANUP,"菜单与消息角标",Kind.FLAG,null);

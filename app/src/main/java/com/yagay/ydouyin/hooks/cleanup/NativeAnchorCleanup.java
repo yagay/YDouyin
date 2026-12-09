@@ -36,14 +36,16 @@ final class NativeAnchorCleanup {
                 try{
                     Method m=data.getMethodInstance(loader);
                     if(service.isAssignableFrom(m.getDeclaringClass())&&!Modifier.isAbstract(m.getModifiers())&&!Modifier.isStatic(m.getModifiers())&&
-                        m.getReturnType()==boolean.class&&Arrays.equals(m.getParameterTypes(),gate.getParameterTypes())&&DynamicCleanupRules.anchorProvider(m.getDeclaringClass().getName()))targets.add(m);
+                        m.getReturnType()==boolean.class&&Arrays.equals(m.getParameterTypes(),gate.getParameterTypes()))targets.add(m);
                 }catch(ReflectiveOperationException|RuntimeException|LinkageError ignored){}
             }
             for(Method target:targets){
                 target.setAccessible(true);
                 HookRegistry.contract(module,target,GuardedHook.wrap("NativeAnchorCleanup-provider",chain->{
                     Object original=chain.proceed(),provider=chain.getThisObject(),item=chain.getArg(0),info=chain.getArg(1);
-                    if(!Boolean.TRUE.equals(original)||!service.isInstance(provider)||!video.isInstance(item)||!basic.isInstance(info))return original;
+                    if(!Boolean.TRUE.equals(original)||!service.isInstance(provider)||!video.isInstance(item)||!basic.isInstance(info)||!NativeCleanupDecision.enabled(prefs,Scene.ANCHOR))return original;
+                    // A named optional provider can inherit an obfuscated implementation; validate the actual receiver, not the declaration owner.
+                    if(!DynamicCleanupRules.anchorProvider(provider.getClass().getName()))return original;
                     int t=type.getInt(info),s=sub.getInt(info);
                     if(t<0||s<0||!Integer.valueOf(t).equals(providerType.invoke(provider)))return original;
                     Object raw=event.invoke(item);if(!(raw instanceof String page))return original;

@@ -56,6 +56,7 @@ final class NativeShareCleanup {
         java.util.function.Predicate<Method> check=m->valid(m,owner,type);
         Method target=cache==null?bridge.unique(FindMethod.create().matcher(matcher),loader,check):cache.resolveUnique(bridge,mapKey,matcher,check);
         HookRegistry.resolved(module,target,GuardedHook.wrap("NativeShareCleanup-"+scene.name(),chain->{
+            if(!NativeCleanupDecision.enabled(prefs,scene))return chain.proceed();
             Object item=chain.getArg(0);
             if(type.isInstance(item)&&keyMethod.invoke(item) instanceof String raw){
                 String id=DynamicCleanupRules.key(scene,raw);

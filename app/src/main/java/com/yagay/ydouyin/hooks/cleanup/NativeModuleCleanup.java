@@ -25,13 +25,13 @@ final class NativeModuleCleanup {
     static void install(XposedInterface module,ClassLoader loader,SharedPreferences prefs){
         try{
             Class<?> base=Class.forName(BASE,false,loader),model=Class.forName(MODEL,false,loader),manager=Class.forName(MANAGER,false,loader);
-            Class<?> menu=Class.forName(MENU,false,loader),root=Class.forName(ROOT,false,loader),video=Class.forName(VIDEO,false,loader);
-            if(!base.isAssignableFrom(menu)||!base.isAssignableFrom(root)||!model.isAssignableFrom(video))throw new NoSuchMethodException("module inheritance");
-            Method parent=base.getMethod("getParent"),children=base.getMethod("getSubModules"),event=video.getMethod("getEventType");
-            if(parent.getReturnType()!=base||children.getReturnType()!=List.class||event.getReturnType()!=String.class)throw new NoSuchMethodException("module metadata");
+            Method parent=base.getMethod("getParent"),children=base.getMethod("getSubModules");
+            if(parent.getReturnType()!=base||children.getReturnType()!=List.class)throw new NoSuchMethodException("module metadata");
+            MenuContract menu=menuContract(loader,base);
+            FeedContract feed=feedContract(loader,model);
             Method init=HostMethods.named(base,"init",void.class,Context.class,manager,base);
             if(!Modifier.isFinal(init.getModifiers()))throw new NoSuchMethodException("nonfinal initialization contract");
-            var discovery=new Discovery(module,prefs,base,model,menu,root,video,parent,children,event);
+            var discovery=new Discovery(module,prefs,base,model,menu,feed,parent,children);
             HookRegistry.contract(module,init,GuardedHook.wrap("NativeModuleCleanup-discover",chain->{
                 Object item=chain.getThisObject();
                 if(item!=null&&base.isInstance(item))discovery.observeType(item.getClass());
@@ -40,18 +40,36 @@ final class NativeModuleCleanup {
             HookDiagnostics.record(4,"NativeModuleCleanup generic Kiwi lifecycle registered");
         }catch(ReflectiveOperationException|RuntimeException|LinkageError e){HookDiagnostics.record(5,"NativeModuleCleanup lifecycle unavailable "+e.getClass().getSimpleName());}
     }
+    private record MenuContract(Class<?> type,Class<?> root){}
+    private record FeedContract(Class<?> type,Method event){}
+    private static MenuContract menuContract(ClassLoader loader,Class<?> base){
+        try{
+            Class<?> menu=Class.forName(MENU,false,loader),root=Class.forName(ROOT,false,loader);
+            if(base.isAssignableFrom(menu)&&base.isAssignableFrom(root))return new MenuContract(menu,root);
+        }catch(ReflectiveOperationException|RuntimeException|LinkageError e){HookDiagnostics.record(5,"NativeModuleCleanup menu contract unavailable "+e.getClass().getSimpleName());}
+        return null;
+    }
+    private static FeedContract feedContract(ClassLoader loader,Class<?> model){
+        try{
+            Class<?> video=Class.forName(VIDEO,false,loader);
+            Method event=video.getMethod("getEventType");
+            if(model.isAssignableFrom(video)&&event.getReturnType()==String.class)return new FeedContract(video,event);
+        }catch(ReflectiveOperationException|RuntimeException|LinkageError e){HookDiagnostics.record(5,"NativeModuleCleanup feed contract unavailable "+e.getClass().getSimpleName());}
+        return null;
+    }
     private static final class Discovery {
         final XposedInterface module;final SharedPreferences prefs;
-        final Class<?> base,model,menu,root,video;
-        final Method parent,children,event;
+        final Class<?> base,model;
+        final MenuContract menu;final FeedContract feed;
+        final Method parent,children;
         final Set<Class<?>> seen=new HashSet<>();
         final Set<Method> registered=new HashSet<>();
-        Discovery(XposedInterface module,SharedPreferences prefs,Class<?> base,Class<?> model,Class<?> menu,Class<?> root,Class<?> video,Method parent,Method children,Method event){
-            this.module=module;this.prefs=prefs;this.base=base;this.model=model;this.menu=menu;this.root=root;this.video=video;this.parent=parent;this.children=children;this.event=event;
+        Discovery(XposedInterface module,SharedPreferences prefs,Class<?> base,Class<?> model,MenuContract menu,FeedContract feed,Method parent,Method children){
+            this.module=module;this.prefs=prefs;this.base=base;this.model=model;this.menu=menu;this.feed=feed;this.parent=parent;this.children=children;
         }
         void observeType(Class<?> type){
             String name=type.getName();
-            if(!(menu.isAssignableFrom(type)&&DynamicCleanupRules.nativeMenu(name))&&!DynamicCleanupRules.feedModule(name)&&!DynamicCleanupRules.optionalKiwi(name))return;
+            if(!(menu!=null&&menu.type().isAssignableFrom(type)&&DynamicCleanupRules.nativeMenu(name))&&!(feed!=null&&DynamicCleanupRules.feedModule(name))&&!DynamicCleanupRules.optionalKiwi(name))return;
             synchronized(this){
                 if(seen.contains(type)||seen.size()>=CLASS_LIMIT||registered.size()>=METHOD_LIMIT||!HostResources.active())return;
                 seen.add(type);
@@ -65,10 +83,11 @@ final class NativeModuleCleanup {
                         Object data=chain.getArg(0);
                         String actual=item.getClass().getName();
                         if(!leaf(item,children))return original;
-                        if(menu.isInstance(item)&&DynamicCleanupRules.nativeMenu(actual)&&inRoot(item,parent,root))
+                        if(menu!=null&&menu.type().isInstance(item)&&DynamicCleanupRules.nativeMenu(actual)&&inRoot(item,parent,menu.root()))
                             return NativeCleanupDecision.hide(prefs,Scene.NATIVE_MENU,actual)?View.GONE:original;
-                        if(video.isInstance(data)&&DynamicCleanupRules.feedModule(actual)){
-                            Object route=event.invoke(data);
+                        if(feed!=null&&feed.type().isInstance(data)&&DynamicCleanupRules.feedModule(actual)){
+                            if(!safeChain(item,parent,base))return original;
+                            Object route=feed.event().invoke(data);
                             if(route instanceof String page&&NativeCleanupDecision.hide(prefs,Scene.FEED_MODULE,page+"|"+actual))return View.GONE;
                             return original;
                         }
@@ -98,6 +117,14 @@ final class NativeModuleCleanup {
         var seen=Collections.newSetFromMap(new IdentityHashMap<Object,Boolean>());
         for(int i=0;item!=null&&i<24&&seen.add(item);i++){if(root.isInstance(item))return true;item=parent.invoke(item);}
         return false;
+    }
+    private static boolean safeChain(Object item,Method parent,Class<?> base)throws ReflectiveOperationException{
+        var seen=Collections.newSetFromMap(new IdentityHashMap<Object,Boolean>());
+        for(int i=0;item!=null&&i<24&&seen.add(item);i++){
+            if(!base.isInstance(item)||!DynamicCleanupRules.safeKiwiAncestor(item.getClass().getName()))return false;
+            item=parent.invoke(item);
+        }
+        return item==null;
     }
     private static String scope(Object item,Method parent,Class<?> base)throws ReflectiveOperationException{
         var seen=Collections.newSetFromMap(new IdentityHashMap<Object,Boolean>());

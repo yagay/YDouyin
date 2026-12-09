@@ -15,11 +15,14 @@ final class NativeCleanupDecision {
         return false;
     }
     static boolean hide(SharedPreferences prefs,Scene scene,String identity){
-        if(!enabled(prefs,scene))return false;
+        if(!HostResources.active())return false;
+        boolean discover=SettingsRegistry.flag(prefs,"nativePanelCleanup");
+        var selected=DynamicCleanupRules.selected(scene);
+        if(!discover&&selected.isEmpty())return false;
         String key=DynamicCleanupRules.key(scene,identity);
         if(key==null)return false;
-        if(SettingsRegistry.flag(prefs,"nativePanelCleanup"))DynamicCleanup.observe(scene,List.of(key));
-        if(!DynamicCleanupRules.selected(scene).contains(key))return false;
+        if(discover)DynamicCleanup.observe(scene,List.of(key));
+        if(!selected.contains(key))return false;
         DynamicCleanupRules.hit(scene,1);return true;
     }
 }

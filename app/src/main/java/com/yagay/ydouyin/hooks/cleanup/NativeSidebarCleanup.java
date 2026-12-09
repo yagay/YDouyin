@@ -27,14 +27,13 @@ final class NativeSidebarCleanup {
             HookRegistry.install(module,ctor,GuardedHook.wrap("NativeSidebarCleanup-discover",chain->{
                 Object result=chain.proceed(),component=chain.getThisObject(),data=chain.getArg(0);
                 if(component==null||!config.isInstance(data))return result;
-                if(!SettingsRegistry.flag(prefs,"nativePanelCleanup")&&DynamicCleanupRules.selected(Scene.SIDEBAR).isEmpty())return result;
                 if(identity(data,id,type,home)==null)return result;
                 Method target=resolve(component.getClass(),gate.getName(),base);
                 synchronized(installed){
                     if(installed.contains(target)||installed.size()>=LIMIT)return result;
                     HookRegistry.contract(module,target,GuardedHook.wrap("NativeSidebarCleanup-visible",call->{
                         Object original=call.proceed();
-                        if(!Boolean.TRUE.equals(original)||!base.isInstance(call.getThisObject()))return original;
+                        if(!Boolean.TRUE.equals(original)||!base.isInstance(call.getThisObject())||!NativeCleanupDecision.enabled(prefs,Scene.SIDEBAR))return original;
                         Object state=getter.invoke(call.getThisObject());
                         if(!config.isInstance(state))return original;
                         String key=identity(state,id,type,home);

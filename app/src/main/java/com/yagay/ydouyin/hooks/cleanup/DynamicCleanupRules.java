@@ -117,7 +117,7 @@ final class DynamicCleanupRules {
     static boolean nativeMenu(String type){
         return type!=null&&type.length()<=180&&type.startsWith(AWEME+"feed.long_press_panel.modules.business.")
             &&type.substring(type.lastIndexOf('.')+1).matches("(?i)(?:LPP[A-Za-z0-9]+Module|LongPressPanel[A-Za-z0-9]+Module)")
-            &&!type.contains("$")&&!sensitive(type)&&!type.matches(".*(?:Root|BatchOperation|Config|TopModule|DefaultItem).*");
+            &&!type.contains("$")&&!sensitive(type)&&!type.matches(".*(?:Root|BatchOperation|Config|TopModule|DefaultItem|Setting|Settings).*");
     }
     private static final Set<String> FEED_EXACT=Set.of(
         "FeedAvatarModule","FeedCollectModule","FeedCommentModule","FeedDiggModule","FeedShareModule",
