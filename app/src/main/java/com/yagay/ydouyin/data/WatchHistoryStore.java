@@ -29,7 +29,7 @@ final class WatchHistoryStore {
     }}
     static void record(Context context,String id,String title,long ms,long duration){synchronized(LocalDataStore.class){
         if(!HostResources.active()||!PlaybackPolicy.validId(id)||duration<=0||ms<Math.min(3000,duration/2)||ms>duration)return;
-        try{var d=db(context);long now=System.currentTimeMillis();try(var cursor=d.rawQuery("SELECT last FROM watch WHERE id=?",new String[]{id})){if(cursor.moveToFirst()&&now-cursor.getLong(0)<15000)return;}
+        try{var d=db(context);long now=System.currentTimeMillis();try(var cursor=d.rawQuery("SELECT last FROM watch WHERE id=?",new String[]{id})){if(cursor.moveToFirst()){long age=now-cursor.getLong(0);if(age>=0&&age<15000)return;}}
             String name=title==null?"":title.trim();var row=new Row(id,name.substring(0,Math.min(160,name.length())),now,ms,duration);
             d.beginTransaction();try{d.replaceOrThrow("watch",null,values(row));d.execSQL("DELETE FROM watch WHERE id IN (SELECT id FROM watch ORDER BY last DESC,id LIMIT -1 OFFSET "+MAX+")");d.setTransactionSuccessful();}finally{d.endTransaction();}
         }catch(RuntimeException e){error(e);}

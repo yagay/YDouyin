@@ -8,8 +8,8 @@ final class GestureControl {
     private final long start,duration;
     private final int volume;
     GestureControl(float x,float y,float width,float height,float center,float threshold,long start,long duration,float brightness,int volume){
-        if(!Float.isFinite(x)||!Float.isFinite(y)||!Float.isFinite(width)||!Float.isFinite(height)||width<=0||height<=0||duration<=0)throw new IllegalArgumentException("gesture bounds");
-        this.x=x;this.y=y;this.width=width;this.height=height;this.center=center;this.threshold=Math.max(0,threshold);this.start=start;this.duration=duration;this.brightness=Float.isFinite(brightness)&&brightness>=0?brightness:.5f;this.volume=Math.max(0,volume);
+        if(!Float.isFinite(x)||!Float.isFinite(y)||!Float.isFinite(width)||!Float.isFinite(height)||!Float.isFinite(center)||!Float.isFinite(threshold)||width<=0||height<=0||duration<=0)throw new IllegalArgumentException("gesture bounds");
+        this.x=x;this.y=y;this.width=width;this.height=height;this.center=center;this.threshold=Math.max(0,threshold);this.start=start;this.duration=duration;this.brightness=Float.isFinite(brightness)&&brightness>=0?Math.min(1f,brightness):.5f;this.volume=Math.max(0,volume);
     }
     record Result(int mode,long seek,float brightness,int volume){}
     Result move(float px,float py,int maxVolume){

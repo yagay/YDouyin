@@ -93,6 +93,13 @@ final class PlaybackSession {
     record Position(long currentMs,long durationMs) {}
     static void install(XposedInterface module,ClassLoader loader,android.content.SharedPreferences prefs) {
         settings=prefs;hookModule=module;
+        callbacks.register(prefs,(changed,key)->{
+            if(key==null||"defaultSpeed".equals(key)||"skipIntro".equals(key)||"customIntroSeconds".equals(key)||"watchHistory".equals(key)||"calibrateSeek".equals(key)){
+                if(key==null||"calibrateSeek".equals(key)){seekGeneration++;if(!SettingsRegistry.flag(prefs,"calibrateSeek")){scale.reset();calibratedClass=null;loopId=null;loopA=loopB=loopDuration=-1;}}
+                if(key==null||"defaultSpeed".equals(key))appliedSpeed=-1;
+                queuePolicy();
+            }
+        });
         try {
             Class<?> type=Class.forName("com.ss.android.ugc.aweme.feed.panel.BaseListFragmentPanel",false,loader);
             Class<?> mgr=Class.forName("com.ss.android.ugc.aweme.video.IPlayerManager",false,loader);
@@ -115,6 +122,7 @@ final class PlaybackSession {
                         }
                         if(sessionPlayer.get()!=player||panel.get()!=p||!id.equals(eventId)){
                             seekGeneration++;nativeSeekObservedAt=-1;clearMediaProjection();lastPolicySeek=0;
+                            policyId=id;policyPlayer=new WeakReference<>(player);introAttempted=false;appliedSpeed=-1;
                             loopId=null;loopA=loopB=loopDuration=-1;
                         }
                         panel=new WeakReference<>(p);sessionPlayer=new WeakReference<>(player);eventId=id;

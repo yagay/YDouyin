@@ -14,7 +14,11 @@ final class BackgroundPause implements Application.ActivityLifecycleCallbacks {
     private PlaybackSession.ResumeTicket ticket;
     private final com.yagay.hook.CallbackEpoch generation=new com.yagay.hook.CallbackEpoch();
     BackgroundPause(SharedPreferences prefs){this.prefs=prefs;}
-    void install(Application app){callbacks.register(app,this);}
+    void install(Application app){callbacks.register(app,this);callbacks.register(prefs,(p,key)->{
+        if(key==null||"pauseWhenBackground".equals(key)||"resumeWhenForeground".equals(key)||"nativeKeepBackground".equals(key)){
+            if(!SettingsRegistry.flag(prefs,"pauseWhenBackground")||!SettingsRegistry.flag(prefs,"resumeWhenForeground")){generation.advance();ticket=null;}
+        }
+    });}
     @Override public void onActivityStarted(Activity a){}
     @Override public void onActivityStopped(Activity a){
         if(HostEvents.anyStarted(a.getApplication()))return;

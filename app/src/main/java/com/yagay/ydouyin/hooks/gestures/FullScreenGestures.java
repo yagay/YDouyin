@@ -36,6 +36,7 @@ final class FullScreenGestures {
                 }
                 return chain.proceed();
             }), ()->HostMethods.touch(loader));
+            HostResources.own("gestures/fullscreen",gesture::reset);
             HookDiagnostics.record(4,"双指全屏手势入口已匹配");
         }catch(ReflectiveOperationException|RuntimeException|LinkageError e){HookDiagnostics.record(5,"双指全屏手势入口不可用");}
     }
