@@ -5,7 +5,7 @@ import java.util.*;
 /** Exact, scene-qualified rules; no old-build tables or wildcard text matches. */
 final class DynamicCleanupRules {
     enum Scene {
-        TOP("顶部导航"), BOTTOM("底部导航"), LONG_PRESS("视频长按菜单"), SHARE("分享菜单"), PAGE("页面动态组件"), POPUP("推广弹窗任务"), NATIVE_MENU("长按菜单 · 原生模块"), FEED_MODULE("视频控件 · 原生模块"), SHARE_ACTION("分享 · 原生操作"), SHARE_CHANNEL("分享 · 原生渠道"), SIDEBAR("侧边栏 · 原生业务"), ANCHOR("视频锚点 · 原生业务"), KIWI_COMPONENT("页面 · 原生 Kiwi 组件"), SEARCH_ENTRANCE("搜索 · 原生入口"), PROFILE_CARD("个人主页 · 功能卡片"), COMMENT_MODULE("评论 · 原生组件"), IM_COMPONENT("消息 · 原生组件"), LIVE_WIDGET("直播 · 原生挂件"), SEARCH_CARD("搜索 · 混合业务卡片");
+        TOP("顶部导航"), BOTTOM("底部导航"), LONG_PRESS("视频长按菜单"), SHARE("分享菜单"), PAGE("页面动态组件"), POPUP("推广弹窗任务"), NATIVE_MENU("长按菜单 · 原生模块"), FEED_MODULE("视频控件 · 原生模块"), SHARE_ACTION("分享 · 原生操作"), SHARE_CHANNEL("分享 · 原生渠道"), SIDEBAR("侧边栏 · 原生业务"), ANCHOR("视频锚点 · 原生业务"), KIWI_COMPONENT("页面 · 原生 Kiwi 组件"), SEARCH_ENTRANCE("搜索 · 原生入口"), PROFILE_CARD("个人主页 · 功能卡片"), COMMENT_MODULE("评论 · 原生组件"), IM_COMPONENT("消息 · 原生组件"), LIVE_WIDGET("直播 · 原生挂件"), SEARCH_CARD("搜索 · 混合业务卡片"), SIDEBAR_COMPONENT("侧边栏 · 原生组件");
         final String title;
         Scene(String title){this.title=title;}
         boolean navigation(){return this==TOP||this==BOTTOM;}
@@ -103,6 +103,7 @@ final class DynamicCleanupRules {
             return parts.length==2&&parts[0].matches("[a-zA-Z0-9_]{1,64}")&&feedModule(parts[1])?s:null;
         }
         if(scene==Scene.SHARE_ACTION||scene==Scene.SHARE_CHANNEL)return shareKey(s)?s:null;
+        if(scene==Scene.SIDEBAR_COMPONENT){String[] p=s.split("\\|",-1);return p.length==2&&Set.of("home","profile").contains(p[0])&&sidebarComponent(p[1])?s:null;}
         if(scene==Scene.SIDEBAR){
             String[] p=s.split("\\|",-1);
             return p.length==3&&(p[0].equals("home")||p[0].equals("profile"))&&sidebarBusiness(p[1],p[2])?s:null;
@@ -133,7 +134,22 @@ final class DynamicCleanupRules {
         "FeedVideoMusicBlockModule","FeedCommonPrioritySearchBarModule","FeedNormalSearchBarModule",
         "FeedPoiDouHotTagModule","FeedPoiRatingInfoModule","FeedPoiUserRateModule","FeedPoiSpuCardModule",
         "FeedPoiCommentCardModule","FeedPoiKeyUserGuideCardModule","FeedBottomShareCompleteModule","FeedC2InternalGuideModule","FeedTitleModule","DetailPagePanelAnchorModule");
+    private static String simple(String type){return type.substring(type.lastIndexOf('.')+1);}
+    private static boolean exactFamily(String type,String prefix,Set<String> names){return type!=null&&type.startsWith(AWEME+prefix)&&!type.contains("$")&&!sensitive(type)&&names.contains(simple(type));}
+    private static final Set<String> GROUP_ENTRANCES=Set.of("FeedEnterGroupEntranceModule","FeedEnterFormatEntranceModule");
+    private static final Set<String> PLAYLET_ENTRANCES=Set.of("FeedPlayletRecommendEntranceModule","PlayletRecommendUIModule");
+    private static final Set<String> FISSION_LEAVES=Set.of("BottomShareButtonUIModule","PendantBottomUIModule","PendantClickUIModule","PendantFirstGuideUIModule","PendantTopUIModule","SloganUIModule");
+    private static final Set<String> STAGGER_LEAVES=Set.of("StaggerCardQuestionnaireModule","StaggerCardQuestionnaireV2Module","StaggerCardRecommendReasonModule","StaggerCardUserTagModule","StaggerCardRecommendModule","StaggerCardRecommendForUnQuickCardModule");
+    static boolean exactKiwi(String type){
+        return exactFamily(type,"share_fission.feed.quick.root.",FISSION_LEAVES)||
+            exactFamily(type,"discover.mixfeed.viewholder.stagger.quick.module.",STAGGER_LEAVES)||
+            exactFamily(type,"search.ai.specificbiz.bizmodule.mix.searchfloat.",Set.of("SearchAiBottomEntranceUiModule"))||
+            exactFamily(type,"search.general.cot.bar.",Set.of("SearchAiBarEntranceUiModule"))||
+            exactFamily(type,"feed.detail_page_panel.quick.double_column.module.playlet.",Set.of("PlayletRecommendDescModule"));
+    }
     static boolean feedModule(String type){
+        if(exactFamily(type,"im.feed.group.module.",GROUP_ENTRANCES)||exactFamily(type,"playlet.feed.",PLAYLET_ENTRANCES)||
+            exactFamily(type,"search.entrance.visual.pause_tag.",Set.of("FeedSearchTagModule")))return true;
         if(type==null||!type.startsWith(AWEME+"feed.")||type.contains("$")||sensitive(type))return false;
         String simple=type.substring(type.lastIndexOf('.')+1);
         return FEED_EXACT.contains(simple)||!kiwiBlocked(type)&&
@@ -149,17 +165,21 @@ final class DynamicCleanupRules {
     static String kiwiScene(String type){
         if(type==null||!type.startsWith(AWEME)||type.length()>180||type.contains("$")||sensitive(type))return null;
         String rest=type.substring(AWEME.length());
+        if(rest.startsWith("discover.mixfeed.viewholder.stagger.")||rest.startsWith("base.card."))return "search";
+        if(rest.startsWith("share_fission.feed.quick.root."))return "share_fission";
+        if(rest.startsWith("feed.detail_page_panel."))return "detail_panel";
         for(String p:List.of("search","comment","profile","im","live"))if(rest.startsWith(p+"."))return p;
         return null;
     }
     static boolean optionalKiwi(String type){
+        if(exactKiwi(type))return true;
         if(kiwiScene(type)==null||kiwiBlocked(type))return false;
         String simple=type.substring(type.lastIndexOf('.')+1);
         return simple.matches("[A-Za-z0-9]*(?:Banner|RecommendCard|Promotion|Coupon|GuideCard|Shortcut|NativeAnchor|CardAnchor|HotSearch|RelatedSearch|SearchSuggest|GameEntry|MallEntry|AiEntry|WelfareEntry)Module");
     }
     static String kiwiKey(String owner,String type){
         String scene=kiwiScene(type);
-        return scene!=null&&scene.equals(kiwiScene(owner))&&optionalKiwi(type)&&!owner.equals(type)?owner+"|"+type:null;
+        return scene!=null&&scene.equals(kiwiScene(owner))&&optionalKiwi(type)&&(!owner.equals(type)||exactKiwi(type))?owner+"|"+type:null;
     }
     static boolean searchCard(String route,String feed,String card,String name){
         if(!Set.of("mix_video","mix_cell").contains(route)||feed==null||!feed.matches("[0-9]{1,9}")||card==null||!card.matches("[0-9]{1,9}")||name==null||!name.matches("[A-Za-z][A-Za-z0-9_.-]{1,79}")||sensitive(name))return false;
@@ -179,14 +199,25 @@ final class DynamicCleanupRules {
         if(!Set.of("ALL_FUNCTION_LAYOUT_DISPLAY","ALL_SERVICE_LAYOUT_DISPLAY").contains(scene)||id==null||!id.matches("[A-Za-z][A-Za-z0-9_.-]{1,79}")||type==null||!type.matches("[0-9]{1,9}")||sensitive(id))return false;
         String n=id.toLowerCase(Locale.ROOT);
         return !n.matches(".*(?:setting|help|personal_info|protection|notification|customer|edit|manage|more|all_function|all_service).*")&&
-            n.matches(".*(?:activity|coupon|game|shop|mall|order|wallet|douplus|promotion|recommend|microapp|miniapp|mini_app|playlet|cinema|coin|welfare|benefit|ringtone|musician|creator|invite|listen|collect|watch_later|watchlater|history|weather|enterprise|free_card|paid_content|asset_info).*");
+            n.matches(".*(?:activity|coupon|game|shop|mall|order|wallet|douplus|promotion|recommend|microapp|miniapp|mini_app|playlet|cinema|coin|welfare|benefit|ringtone|musician|creator|invite|listen|collect|watch_later|watchlater|history|weather|enterprise|free_card|paid_content|asset_info|self_help_ad|selfhelpad|advertising|partner|hotspot|very_hot|veryhot|recent_user|recentuser|visited_user|trip|travel|offline|cache).*");
     }
     static boolean commentModule(String type){
+        if(exactFamily(type,"comment.keyboard.refactor.quickcomment.",Set.of("QuickEmojiCommentModule"))||
+            exactFamily(type,"comment.ui.page.easteregg.",Set.of("CommentEasterEggModule"))||
+            exactFamily(type,"comment.commentlist.listcontainer.justsaw.",Set.of("CommentJustSawModule"))||
+            exactFamily(type,"comment.commentlist.inputcontainer.inputbar.aiclone.",Set.of("CommentAiCloneSwitchModule"))||
+            exactFamily(type,"comment.ui.component.",Set.of("BottomShareModule"))||
+            exactFamily(type,"social.gif.",Set.of("QuickGifWidget")))return true;
         if(type==null||type.length()>180||type.contains("$")||sensitive(type)||!(type.startsWith(AWEME+"comment.")||type.startsWith(AWEME+"search.entrance.")&&type.contains(".comment.")))return false;
         String simple=type.substring(type.lastIndexOf('.')+1);
         return !kiwiBlocked(type)&&simple.matches("[A-Za-z0-9]*(?:Anchor|ProfileAnchor|PageSearch|GuideCard|RecommendCard|Promotion|Coupon|SearchSuggest)Module");
     }
     static boolean imComponent(String type){
+        if(exactFamily(type,"im.business.chat.feature.b2c.pigeondaren.",Set.of("PigeonDarenTipUI","SinglePigeonDarenTipUI","PigeonGuideTopBarUI"))||
+            exactFamily(type,"im.business.chat.feature.b2c.topbar.",Set.of("B2CGuideTipTopBarUI"))||
+            exactFamily(type,"im.business.chat.feature.gagasstrangera2a.",Set.of("GagasStrangerA2AGuideCardUI"))||
+            exactFamily(type,"im.business.chat.feature.emojihorizontal.",Set.of("AutoGreetingEmojiBarUI","GroupGreetingEmojiBarUI","AutoEmojiUI"))||
+            exactFamily(type,"im.business.chat.feature.aichat.",Set.of("GuideUI")))return true;
         if(type==null||type.length()>180||!type.startsWith(AWEME+"im.")||type.contains("$")||sensitive(type))return false;
         String n=type.toLowerCase(Locale.ROOT),simple=type.substring(type.lastIndexOf('.')+1);
         return !n.matches(".*(?:msgcell|/cell/|\\.cell\\.|conversationlist|sessionlist|security|warning|permission|pushbanner|noticepush|enableim|titlebar|topbar|composer|inputbox|inputpanel|container|toolbar|navigation).*")&&
@@ -196,8 +227,17 @@ final class DynamicCleanupRules {
         if(type==null||type.length()>180||type.contains("$")||sensitive(type)||
             !(type.startsWith("com.bytedance.android.livesdk.chatroom.")||type.startsWith("com.bytedance.android.live.room.discovery.")||type.startsWith("com.bytedance.android.live.liveinteract.banner.")))return false;
         String simple=type.substring(type.lastIndexOf('.')+1),n=type.toLowerCase(Locale.ROOT);
+        if(Set.of("LiveCommerceTipsWidget","LiveHotSpotWidget","SimpleRankEntranceWidget","LiveHashtagWidget","CommonGuideWidget").contains(simple))return true;
         return !n.matches(".*(?:broadcast|preview|replay|player|gesture|control|container|composite|manager|service|dialog|gift|recharge|paid|linkmic|anchorstate|safety|security|permission|comment|chatinput|close|toolbar).*")&&
             simple.matches("[A-Za-z0-9]*(?:Banner(?:Kmp)?|RecommendSwipe|FollowGuide|GameSuggestion|WelfareProject(?:BottomRight)?Card|PromotionCard|CouponCard|GuideCard)Widget");
+    }
+    private static final Set<String> SIDEBAR_LEAVES=Set.of("ProfileDouShopRecommendComponent","ProfileSelfHelpAdComponent","ProfileLocalPromotionComponent",
+        "ProfileDouPlusComponent","CoinCenterSideBarCellComponent","ProfilePublicBenefitComponent","ProfileFreeCardComponent","ProfileCreatorCenterComponent","ProfileSideBarCcmComponent",
+        "ProfileEnterpriseComponent","ProfileInviteCodeComponent","ProfilePartnerListComponent","ProfileMyVeryHotComponent","RecentlyUsersComponent","WeatherDiffViewCellComponent",
+        "HostTripSideBarComponent","ProfileListenVideoComponent","ProfileOfflineModeComponent","ProfileCacheComponent","ProfileTreasureSchoolComponent","ProfileCommunityBuildingComponent",
+        "RecentlyUseAppsComponent","ProfileMicroAppListComponent","ProfileOpenServiceComponent");
+    static boolean sidebarComponent(String type){
+        return exactFamily(type,"sidebar.",SIDEBAR_LEAVES)||exactFamily(type,"miniapp_impl.sidebar.",SIDEBAR_LEAVES);
     }
     static boolean sidebarBusiness(String id,String type){
         if(id==null||type==null||!id.matches("[a-zA-Z][a-zA-Z0-9_.-]{0,79}")||!type.matches("[a-zA-Z][a-zA-Z0-9_.-]{0,79}"))return false;

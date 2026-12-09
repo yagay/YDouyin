@@ -42,10 +42,13 @@ final class NativeOwnedViewCleanup {
         String name=v.getClass().getName().toLowerCase(Locale.ROOT);
         return !name.contains("recyclerview")&&!name.contains("viewpager")&&!name.contains("player");
     }
-    private static boolean safeTree(View root){
+    private static boolean safeTree(View root,Scene scene,String key){
+        boolean optionalList=scene==Scene.COMMENT_MODULE&&(key.endsWith(".QuickGifWidget")||key.endsWith(".QuickEmojiCommentModule"));
         var pending=new ArrayDeque<View>();pending.add(root);int count=0;
         while(!pending.isEmpty()){
-            View v=pending.removeFirst();if(++count>96||!eligible(v))return false;
+            View v=pending.removeFirst();if(++count>96)return false;
+            if(optionalList&&v.getClass().getName().toLowerCase(Locale.ROOT).contains("recyclerview"))continue;
+            if(!eligible(v))return false;
             // A business-owned Compose/Lynx root is permitted as an opaque leaf, never inspect its semantic tree.
             String n=v.getClass().getName().toLowerCase(Locale.ROOT);
             if(n.contains("lynx")||n.contains("compose")||v instanceof android.webkit.WebView)continue;
@@ -62,7 +65,7 @@ final class NativeOwnedViewCleanup {
             try{
                 boolean selected=NativeCleanupDecision.selected(prefs,scene,key);
                 boolean discover=SettingsRegistry.flag(prefs,"nativePanelCleanup");
-                if(v.getVisibility()==View.VISIBLE&&discover&&safeTree(v))DynamicCleanup.observe(scene,List.of(key));
+                if(v.getVisibility()==View.VISIBLE&&discover&&safeTree(v,scene,key))DynamicCleanup.observe(scene,List.of(key));
                 if(!selected||!HostResources.active()){unbind();restore(v);return;}
                 if(v.isAttachedToWindow()){
                     var current=v.getViewTreeObserver();
@@ -77,7 +80,7 @@ final class NativeOwnedViewCleanup {
             View v=ref.get();if(v==null||closed)return true;
             try{
                 if(!HostResources.active()||!NativeCleanupDecision.selected(prefs,scene,key)){unbind();restore(v);return true;}
-                if(dirty){dirty=false;lastSafe=safeTree(v);}
+                if(dirty){dirty=false;lastSafe=safeTree(v,scene,key);}
                 if(!lastSafe){restore(v);return true;}
                 if(v.getVisibility()==View.VISIBLE){v.setVisibility(View.GONE);hidden=true;DynamicCleanupRules.hit(scene,1);
                     if(!cancelled){cancelled=true;return false;}}

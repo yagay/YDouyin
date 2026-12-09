@@ -133,9 +133,9 @@ final class NativeModuleCleanup {
             if(!base.isInstance(node))return null;
             String name=node.getClass().getName();
             if(!DynamicCleanupRules.safeKiwiAncestor(name))return null;
-            if(node!=item&&DynamicCleanupRules.kiwiScene(name)!=null)outer=name;
+            if(node!=item&&Objects.equals(DynamicCleanupRules.kiwiScene(name),DynamicCleanupRules.kiwiScene(item.getClass().getName())))outer=name;
             node=parent.invoke(node);
-            if(node==null)return outer;
+            if(node==null)return outer!=null?outer:DynamicCleanupRules.exactKiwi(item.getClass().getName())?item.getClass().getName():null;
         }
         return null;
     }

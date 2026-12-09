@@ -61,3 +61,6 @@ The standalone feature page uses CommonCatalogHost directly, with native Boolean
 
 ## Fixed cleanup catalog expansion
 63 independent default-off options expose the existing native contracts in the standalone and host settings catalog. Exact class names for APK-observed components and scoped optional business-ID families feed the same native selection decision as dynamic rules. Existing report/security/input/playback protection and native lifecycle checks stay intact. No requirement to discover before using fixed options. Native visibility/model gates re-evaluate on the next original bind or rebuild. Owned views refresh on configuration changes. No global view scan or raw text match added. Dynamic rules remain separate.
+
+## Further optional component coverage
+58 additional default-off fixed options, including verified out-of-package Kiwi leaves, exact optional UI2/Rips/LiveWidget classes and a separate sidebar component route. Only existing verified business boundaries are extended; no raw message or comment filtering, no disabling safety prompts, no whole player/root deletion. Comment GIF uses a typed widget lifecycle; JustSaw waits for lazy view inflation via attached layout events. Search/profile semantic ID families remain runtime-dependent.

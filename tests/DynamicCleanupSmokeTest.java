@@ -92,6 +92,18 @@ public final class DynamicCleanupSmokeTest {
         check(!DynamicCleanupRules.nativeMenu("com.ss.android.ugc.aweme.search.entrance.visual.lpp.LPPUnknownModule"));
         check(!SettingsMetadata.cleanupOption("hideProfileGames").matches("ALL_FUNCTION_LAYOUT_DISPLAY|history|12"));
         check(SettingsMetadata.cleanupOption("hideProfileGames").matches("ALL_FUNCTION_LAYOUT_DISPLAY|game_entry|12"));
+        check(DynamicCleanupRules.feedModule("com.ss.android.ugc.aweme.im.feed.group.module.FeedEnterGroupEntranceModule"));
+        check(!DynamicCleanupRules.feedModule("com.ss.android.ugc.aweme.im.feed.group.module.FeedEnterGroupEntranceModuleFake"));
+        check(DynamicCleanupRules.optionalKiwi("com.ss.android.ugc.aweme.discover.mixfeed.viewholder.stagger.quick.module.StaggerCardRecommendReasonModule"));
+        check(!DynamicCleanupRules.optionalKiwi("com.ss.android.ugc.aweme.share_fission.feed.quick.root.top_guide.back.BackUIModule"));
+        check(DynamicCleanupRules.commentModule("com.ss.android.ugc.aweme.social.gif.QuickGifWidget"));
+        check(DynamicCleanupRules.commentModule("com.ss.android.ugc.aweme.comment.keyboard.refactor.quickcomment.QuickEmojiCommentModule"));
+        check(!DynamicCleanupRules.commentModule("com.ss.android.ugc.aweme.comment.keyboard.refactor.emojipanel.EmojiTabPanelModule"));
+        check(DynamicCleanupRules.imComponent("com.ss.android.ugc.aweme.im.business.chat.feature.b2c.pigeondaren.topbar.PigeonGuideTopBarUI"));
+        check(!DynamicCleanupRules.imComponent("com.ss.android.ugc.aweme.im.business.chat.feature.safetywarning.redirecttraffic.RedirectTrafficTipsUI"));
+        check(DynamicCleanupRules.liveWidget("com.bytedance.android.live.room.discovery.widget.SimpleRankEntranceWidget"));
+        check(DynamicCleanupRules.key(Scene.SIDEBAR_COMPONENT,"profile|com.ss.android.ugc.aweme.sidebar.component.ProfileSelfHelpAdComponent")!=null);
+        check(DynamicCleanupRules.key(Scene.SIDEBAR_COMPONENT,"profile|com.ss.android.ugc.aweme.sidebar.component.ProfileManageTimeComponent")==null);
         System.out.println("dynamic cleanup native framework, hybrid and pagination safety checks passed");
     }
 }

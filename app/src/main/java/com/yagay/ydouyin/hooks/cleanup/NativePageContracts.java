@@ -16,6 +16,7 @@ final class NativePageContracts {
         isolated("search",()->search(module,loader,prefs));
         isolated("profile",()->profile(module,bridge,loader,prefs));
         isolated("comment",()->comment(module,bridge,loader,prefs));
+        isolated("comment GIF widget",()->commentGif(module,loader,prefs));
         isolated("im",()->im(module,loader,prefs));
         isolated("live",()->live(module,bridge,loader,prefs));
     }
@@ -87,6 +88,7 @@ final class NativePageContracts {
                 // UI2 bind argument is a shared page root. Derive the module's unique outer child
                 // from fields populated by the native binder; never hide the shared argument.
                 View own=ownedChild(item,shared,base);
+                if(own==null&&item.getClass().getSimpleName().equals("CommentJustSawModule"))watchLateComment(item,shared,base,prefs);
                 if(own!=null)NativeOwnedViewCleanup.track(own,Scene.COMMENT_MODULE,item.getClass().getName(),prefs);
                 return original;
             }),()->HostMethods.named(target.getDeclaringClass(),bind.getName(),void.class,View.class));
@@ -102,6 +104,20 @@ final class NativePageContracts {
             field.setAccessible(true);
             if(field.get(item) instanceof View v&&v!=shared&&under(v,shared))candidates.add(v);
         }
+        // These exact APK classes populate a dedicated field via a resource lookup.
+        // JustSaw.h is the shared comment list container: never treat that field as owned.
+        String simple=item.getClass().getSimpleName();
+        if(simple.equals("CommentJustSawModule")){
+            View chosen=null;
+            for(View v:candidates)if(v.getClass().getName().equals("androidx.constraintlayout.widget.ConstraintLayout")&&v.getId()!=View.NO_ID&&shared.findViewById(v.getId())==v){
+                if(chosen!=null)return null;chosen=v;
+            }
+            return chosen;
+        }
+        if(candidates.size()==1&&Set.of("CommentAiCloneSwitchModule","QuickEmojiCommentModule","CommentEasterEggModule").contains(simple)){
+            View v=candidates.iterator().next();
+            if(v.getId()!=View.NO_ID&&shared.findViewById(v.getId())==v)return v;
+        }
         if(candidates.size()<2)return null;
         View selected=null;
         for(View v:candidates){
@@ -111,6 +127,48 @@ final class NativePageContracts {
             if(containsAll){if(selected!=null)return null;selected=v;}
         }
         return selected;
+    }
+    private static final Map<View,ViewTreeObserver.OnGlobalLayoutListener> LATE_COMMENT=new WeakHashMap<>();
+    private static void watchLateComment(Object item,View shared,Class<?> base,SharedPreferences prefs){
+        if(LATE_COMMENT.containsKey(shared)||LATE_COMMENT.size()>=32)return;
+        var ref=new java.lang.ref.WeakReference<>(item);var rootRef=new java.lang.ref.WeakReference<>(shared);
+        class Watch implements ViewTreeObserver.OnGlobalLayoutListener,View.OnAttachStateChangeListener{
+            void close(View root){
+                var observer=root.getViewTreeObserver();if(observer.isAlive())observer.removeOnGlobalLayoutListener(this);
+                root.removeOnAttachStateChangeListener(this);LATE_COMMENT.remove(root);
+            }
+            @Override public void onGlobalLayout(){
+                View root=rootRef.get();Object module=ref.get();
+                if(root==null)return;
+                if(module==null||!HostResources.active()){close(root);return;}
+                try{View own=ownedChild(module,root,base);if(own!=null){NativeOwnedViewCleanup.track(own,Scene.COMMENT_MODULE,module.getClass().getName(),prefs);close(root);}}
+                catch(ReflectiveOperationException|RuntimeException|LinkageError e){close(root);}
+            }
+            public void onViewAttachedToWindow(View v){}
+            public void onViewDetachedFromWindow(View v){close(v);}
+        }
+        Watch watch=new Watch();LATE_COMMENT.put(shared,watch);
+        shared.addOnAttachStateChangeListener(watch);shared.getViewTreeObserver().addOnGlobalLayoutListener(watch);
+    }
+    private static void commentGif(XposedInterface module,ClassLoader loader,SharedPreferences prefs)throws ReflectiveOperationException{
+        Class<?> widget=Class.forName("com.bytedance.widget.Widget",false,loader),gif=Class.forName(P+"social.gif.QuickGifWidget",false,loader);
+        if(!widget.isAssignableFrom(gif))throw new NoSuchMethodException("GIF widget inheritance");
+        Field content=null,parent=null;
+        for(Field field:widget.getDeclaredFields()){
+            if(Modifier.isStatic(field.getModifiers()))continue;
+            if(field.getType()==View.class){if(content!=null)throw new NoSuchFieldException("widget content");content=field;}
+            if(field.getType()==ViewGroup.class){if(parent!=null)throw new NoSuchFieldException("widget container");parent=field;}
+        }
+        if(content==null||parent==null)throw new NoSuchFieldException("widget view identity");
+        final Field viewField=content,containerField=parent;viewField.setAccessible(true);containerField.setAccessible(true);
+        Method target=HostMethods.named(widget,"create$widget_release",void.class);
+        if(!Modifier.isFinal(target.getModifiers()))throw new NoSuchMethodException("widget create contract");
+        HookRegistry.contract(module,target,GuardedHook.wrap("NativePageContracts-commentGif",chain->{
+            Object original=chain.proceed(),item=chain.getThisObject();
+            if(gif.isInstance(item)&&viewField.get(item) instanceof View v&&containerField.get(item) instanceof ViewGroup group&&v!=group&&under(v,group))
+                NativeOwnedViewCleanup.track(v,Scene.COMMENT_MODULE,item.getClass().getName(),prefs);
+            return original;
+        }),()->HostMethods.named(widget,"create$widget_release",void.class));
     }
     private static boolean under(View child,View root){
         for(View v=child;v!=null;){if(v==root)return true;ViewParent p=v.getParent();v=p instanceof View parent?parent:null;}return false;

@@ -202,6 +202,7 @@ final class DynamicCleanup {
         if(s==Scene.PROFILE_CARD){String[] p=key.split("\\|",-1);if(p.length==3)return p[1]+"\n"+p[0]+" / "+p[2];}
         if(s==Scene.SEARCH_CARD){String[] p=key.split("\\|",-1);if(p.length==4)return p[3]+"\n"+p[0]+" / "+p[1]+":"+p[2];}
         if(s==Scene.KIWI_COMPONENT){String[] p=key.split("\\|",-1);if(p.length==2)return p[1].substring(p[1].lastIndexOf('.')+1)+"\n"+p[0].substring(p[0].lastIndexOf('.')+1);}
+        if(s==Scene.SIDEBAR_COMPONENT){String[] p=key.split("\\|",-1);if(p.length==2)return p[1].substring(p[1].lastIndexOf('.')+1)+"\n"+(p[0].equals("home")?"首页侧边栏":"个人侧边栏");}
         if(s==Scene.SIDEBAR){String[] p=key.split("\\|",-1);if(p.length==3)return p[1]+"\n"+(p[0].equals("home")?"首页侧边栏":"个人侧边栏")+" / "+p[2];}
         if(s==Scene.ANCHOR){String[] p=key.split("\\|",-1);if(p.length==4)return p[3].substring(p[3].lastIndexOf('.')+1)+"\n"+p[0]+" / "+p[1]+":"+p[2];}
         if(s==Scene.FEED_MODULE){String[] p=key.split("\\|",-1);if(p.length==2)return p[1].substring(p[1].lastIndexOf('.')+1)+"\n"+p[0];}

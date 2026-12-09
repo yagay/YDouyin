@@ -27,15 +27,17 @@ final class NativeSidebarCleanup {
             HookRegistry.install(module,ctor,GuardedHook.wrap("NativeSidebarCleanup-discover",chain->{
                 Object result=chain.proceed(),component=chain.getThisObject(),data=chain.getArg(0);
                 if(component==null||!config.isInstance(data))return result;
-                if(identity(data,id,type,home)==null)return result;
+                if(identity(data,id,type,home)==null&&componentIdentity(component,data,home)==null)return result;
                 Method target=resolve(component.getClass(),gate.getName(),base);
                 synchronized(installed){
                     if(installed.contains(target)||installed.size()>=LIMIT)return result;
                     HookRegistry.contract(module,target,GuardedHook.wrap("NativeSidebarCleanup-visible",call->{
                         Object original=call.proceed();
-                        if(!Boolean.TRUE.equals(original)||!base.isInstance(call.getThisObject())||!NativeCleanupDecision.enabled(prefs,Scene.SIDEBAR))return original;
+                        if(!Boolean.TRUE.equals(original)||!base.isInstance(call.getThisObject())||!NativeCleanupDecision.enabled(prefs,Scene.SIDEBAR,Scene.SIDEBAR_COMPONENT))return original;
                         Object state=getter.invoke(call.getThisObject());
                         if(!config.isInstance(state))return original;
+                        String componentKey=componentIdentity(call.getThisObject(),state,home);
+                        if(componentKey!=null&&NativeCleanupDecision.hide(prefs,Scene.SIDEBAR_COMPONENT,componentKey))return false;
                         String key=identity(state,id,type,home);
                         if(key==null)return original;
                         if(NativeCleanupDecision.hide(prefs,Scene.SIDEBAR,key))return false;
@@ -47,6 +49,10 @@ final class NativeSidebarCleanup {
             }));
             HookDiagnostics.record(4,"NativeSidebarCleanup structural discovery registered");
         }catch(ReflectiveOperationException|RuntimeException|LinkageError e){HookDiagnostics.record(5,"NativeSidebarCleanup unavailable "+e.getClass().getSimpleName());}
+    }
+    private static String componentIdentity(Object component,Object state,Method home)throws ReflectiveOperationException{
+        Object route=home.invoke(state);
+        return route instanceof Boolean h?DynamicCleanupRules.key(Scene.SIDEBAR_COMPONENT,(h?"home":"profile")+"|"+component.getClass().getName()):null;
     }
     private static String identity(Object state,Method id,Method type,Method home)throws ReflectiveOperationException{
         Object a=id.invoke(state),b=type.invoke(state),c=home.invoke(state);

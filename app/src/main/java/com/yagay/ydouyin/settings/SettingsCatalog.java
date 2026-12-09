@@ -29,6 +29,7 @@ final class SettingsCatalog {
         case "首页导航"->new GroupInfo("顶部及底部导航清理","panel-bottom");
         case "菜单与消息角标"->new GroupInfo("原生菜单、通知角标、分享链接","grid");
         case "原生长按菜单"->new GroupInfo("固定清理与动态原生业务识别","grid");
+        case "视频运营与引导"->new GroupInfo("视频分享裂变、活动及推广引导","grid");
         case "视频底部与引导"->new GroupInfo("固定清理与动态原生业务识别","grid");
         case "视频业务锚点"->new GroupInfo("固定清理与动态原生业务识别","grid");
         case "评论区清理"->new GroupInfo("固定清理与动态原生业务识别","grid");

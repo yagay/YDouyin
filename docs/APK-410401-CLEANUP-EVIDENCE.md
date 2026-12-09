@@ -128,3 +128,66 @@ Re-read the original APK class-definition inventory (573033 definitions, 53 DEX)
 - 隐藏搜同款与视频截图搜索: `NATIVE_MENU` / `LPPSearchPictureModule,LPPSearchVideoSnapshotModule`
 
 Confirmed names exist in the class definition index; the leaf and typed native gate still determine eligibility. New dynamic promotion contracts are registered during the existing DEX startup scan, not a background poll. Their fixed flag goes through the same native decision.
+
+## Further verified 410401 classes and routes
+
+Class-definition ancestry re-read from the original 53 DEX files (573033 entries). Video group/format entrances and playlet/paused search tag are Kiwi modules outside feed.*; share-fission leaf modules have a dedicated root hierarchy and the TopGuide container includes a BackUIModule, which is deliberately protected. Discover stagger cards and SearchAi entrance classes derive SearchBaseUIModule -> QUIModule; DetailPagePanel playlet description derives DetailPagePanelAbsModule. Comments: UI2 quick emoji binder resolves a dedicated ViewGroup (resource 0x7f0a56b6); EasterEgg binds its own ViewGroup (0x7f0a4249); AiClone resolves a DuxImageView (0x7f0a0658); JustSaw stores a ViewStub (0x7f0a641c) and a shared comment list container which must never be hidden. QuickGifWidget derives BaseCommentJediWidget -> com.bytedance.widget.Widget, with separate View and ViewGroup fields; final create$widget_release is the widget lifecycle boundary. IM PigeonDaren and B2C guide top bars are actual RipsUI subclasses. RedirectTrafficTipsUI lives under safetywarning, deliberately protected. LiveHotSpot, SimpleRankEntrance, LiveHashtag and LiveCommerceTips have LiveWidget ancestry. Sidebar named classes inherit BaseSideBarCellComponent; new route qualifies by actual type and home/profile config, even if server IDs are opaque.
+
+- 隐藏进群入口: `FEED_MODULE` / class / `FeedEnterGroupEntranceModule`
+- 隐藏互动格式入口: `FEED_MODULE` / class / `FeedEnterFormatEntranceModule`
+- 隐藏分享裂变底部按钮: `KIWI_COMPONENT` / class / `BottomShareButtonUIModule`
+- 隐藏分享裂变挂件和引导: `KIWI_COMPONENT` / class / `PendantBottomUIModule,PendantClickUIModule,PendantFirstGuideUIModule,PendantTopUIModule,SloganUIModule`
+- 隐藏视频短剧推荐入口: `FEED_MODULE` / class / `FeedPlayletRecommendEntranceModule,PlayletRecommendUIModule`
+- 隐藏暂停搜同款标签: `FEED_MODULE` / class / `FeedSearchTagModule`
+- 隐藏视频详情推荐短剧文案: `KIWI_COMPONENT` / class / `PlayletRecommendDescModule`
+- 隐藏评论 GIF 表情推荐: `COMMENT_MODULE` / class / `QuickGifWidget`
+- 隐藏评论彩蛋组件: `COMMENT_MODULE` / class / `CommentEasterEggModule`
+- 隐藏评论刚刚看过提示: `COMMENT_MODULE` / class / `CommentJustSawModule`
+- 隐藏评论快捷表情推荐: `COMMENT_MODULE` / class / `QuickEmojiCommentModule`
+- 隐藏评论底部分享入口: `COMMENT_MODULE` / class / `BottomShareModule`
+- 隐藏评论 AI 分身入口: `COMMENT_MODULE` / class / `CommentAiCloneSwitchModule`
+- 隐藏搜索 AI 顶部入口: `KIWI_COMPONENT` / class / `SearchAiBarEntranceUiModule`
+- 隐藏搜索 AI 底部悬浮入口: `KIWI_COMPONENT` / class / `SearchAiBottomEntranceUiModule`
+- 隐藏搜索结果调查问卷: `KIWI_COMPONENT` / class / `StaggerCardQuestionnaireModule,StaggerCardQuestionnaireV2Module`
+- 隐藏搜索结果推荐理由: `KIWI_COMPONENT` / class / `StaggerCardRecommendReasonModule`
+- 隐藏搜索结果用户标签: `KIWI_COMPONENT` / class / `StaggerCardUserTagModule`
+- 隐藏搜索结果推荐标记: `KIWI_COMPONENT` / class / `StaggerCardRecommendModule,StaggerCardRecommendForUnQuickCardModule`
+- 隐藏商家达人推广提示: `IM_COMPONENT` / class / `PigeonDarenTipUI,SinglePigeonDarenTipUI`
+- 隐藏商家会话引导: `IM_COMPONENT` / class / `PigeonGuideTopBarUI,B2CGuideTipTopBarUI`
+- 隐藏陌生人互动引导: `IM_COMPONENT` / class / `GagasStrangerA2AGuideCardUI`
+- 隐藏自动问候与群聊表情推荐: `IM_COMPONENT` / class / `AutoGreetingEmojiBarUI,GroupGreetingEmojiBarUI,AutoEmojiUI`
+- 隐藏私信 AI 聊天引导: `IM_COMPONENT` / class / `GuideUI`
+- 隐藏直播购物提示: `LIVE_WIDGET` / class / `LiveCommerceTipsWidget`
+- 隐藏直播热点榜单: `LIVE_WIDGET` / class / `LiveHotSpotWidget`
+- 隐藏直播排行榜入口: `LIVE_WIDGET` / class / `SimpleRankEntranceWidget`
+- 隐藏直播热门话题标签: `LIVE_WIDGET` / class / `LiveHashtagWidget`
+- 隐藏直播普通操作引导: `LIVE_WIDGET` / class / `CommonGuideWidget`
+- 隐藏侧边栏抖店推荐: `SIDEBAR_COMPONENT` / class / `ProfileDouShopRecommendComponent`
+- 隐藏侧边栏自助广告: `SIDEBAR_COMPONENT` / class / `ProfileSelfHelpAdComponent`
+- 隐藏侧边栏本地推广: `SIDEBAR_COMPONENT` / class / `ProfileLocalPromotionComponent`
+- 隐藏侧边栏抖加推广: `SIDEBAR_COMPONENT` / class / `ProfileDouPlusComponent`
+- 隐藏侧边栏金币中心: `SIDEBAR_COMPONENT` / class / `CoinCenterSideBarCellComponent`
+- 隐藏侧边栏公益与福利卡: `SIDEBAR_COMPONENT` / class / `ProfilePublicBenefitComponent,ProfileFreeCardComponent`
+- 隐藏侧边栏创作者中心: `SIDEBAR_COMPONENT` / class / `ProfileCreatorCenterComponent,ProfileSideBarCcmComponent`
+- 隐藏侧边栏企业服务: `SIDEBAR_COMPONENT` / class / `ProfileEnterpriseComponent`
+- 隐藏侧边栏邀请码: `SIDEBAR_COMPONENT` / class / `ProfileInviteCodeComponent`
+- 隐藏侧边栏伙伴列表: `SIDEBAR_COMPONENT` / class / `ProfilePartnerListComponent`
+- 隐藏侧边栏我的热点: `SIDEBAR_COMPONENT` / class / `ProfileMyVeryHotComponent`
+- 隐藏侧边栏最近浏览用户: `SIDEBAR_COMPONENT` / class / `RecentlyUsersComponent`
+- 隐藏侧边栏天气: `SIDEBAR_COMPONENT` / class / `WeatherDiffViewCellComponent`
+- 隐藏侧边栏出行服务: `SIDEBAR_COMPONENT` / class / `HostTripSideBarComponent`
+- 隐藏侧边栏听视频: `SIDEBAR_COMPONENT` / class / `ProfileListenVideoComponent`
+- 隐藏侧边栏离线模式及缓存入口: `SIDEBAR_COMPONENT` / class / `ProfileOfflineModeComponent,ProfileCacheComponent`
+- 隐藏侧边栏宝藏学校: `SIDEBAR_COMPONENT` / class / `ProfileTreasureSchoolComponent`
+- 隐藏侧边栏社区建设入口: `SIDEBAR_COMPONENT` / class / `ProfileCommunityBuildingComponent`
+- 隐藏侧边栏最近使用小程序: `SIDEBAR_COMPONENT` / class / `RecentlyUseAppsComponent,ProfileMicroAppListComponent`
+- 隐藏侧边栏开放服务入口: `SIDEBAR_COMPONENT` / class / `ProfileOpenServiceComponent`
+- 隐藏个人主页创作者服务卡: `PROFILE_CARD` / token / `creator`
+- 隐藏个人主页企业服务卡: `PROFILE_CARD` / token / `enterprise`
+- 隐藏个人主页邀请、伙伴卡: `PROFILE_CARD` / token / `invite,partner`
+- 隐藏个人主页金币中心卡: `PROFILE_CARD` / token / `coin`
+- 隐藏个人主页自助广告卡: `PROFILE_CARD` / token / `self_help_ad,advertising`
+- 隐藏个人主页热点卡: `PROFILE_CARD` / token / `hotspot,very_hot`
+- 隐藏个人主页天气、出行卡: `PROFILE_CARD` / token / `weather,trip,travel`
+- 隐藏个人主页听视频及离线卡: `PROFILE_CARD` / token / `listen,offline,cache`
+- 隐藏个人主页最近浏览用户卡: `PROFILE_CARD` / token / `recent_user,visited_user`

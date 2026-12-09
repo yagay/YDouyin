@@ -14,11 +14,11 @@ final class DiagnosticFeatures {
             case "NATIVE_MENU","FEED_MODULE","KIWI_COMPONENT"->"NativeModuleCleanup-visibility";
             case "SEARCH_ENTRANCE"->"NativePageContracts-search";
             case "PROFILE_CARD"->"NativePageContracts-profile";
-            case "COMMENT_MODULE"->"NativePageContracts-comment";
+            case "COMMENT_MODULE"->key.equals("hideCommentGif")?"NativePageContracts-commentGif":"NativePageContracts-comment";
             case "IM_COMPONENT"->"NativePageContracts-im";
             case "LIVE_WIDGET"->"NativePageContracts-live";
             case "SEARCH_CARD"->"NativeSearchCardCleanup-setData";
-            case "SIDEBAR"->"NativeSidebarCleanup-visible";
+            case "SIDEBAR","SIDEBAR_COMPONENT"->"NativeSidebarCleanup-visible";
             case "ANCHOR"->"NativeAnchorCleanup-provider";
             case "SHARE_ACTION"->"NativeShareCleanup-SHARE_ACTION";
             case "SHARE_CHANNEL"->"NativeShareCleanup-SHARE_CHANNEL";
