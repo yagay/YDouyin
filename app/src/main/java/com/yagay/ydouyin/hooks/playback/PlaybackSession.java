@@ -44,7 +44,7 @@ final class PlaybackSession {
         var committed=playback.getCurrent();if(committed!=null&&committed.getEngine().get()!=null)playback.end(committed.getEngine().get(),true);
         playback.cancel(playback.getPending());resumeCommands.cancel();clearMediaProjection();
         seekGeneration++;scale.reset();panel.clear();sessionPlayer.clear();eventId=null;policyPlayer.clear();policyId=null;
-        loopId=null;loopA=loopB=loopDuration=-1;policyQueued=false;settings=null;seekMethod=null;backgroundPause=null;
+        loopId=null;loopA=loopB=loopDuration=-1;policyQueued=false;introAttempted=false;appliedSpeed=-1;lastPolicySeek=lastPolicyTick=0;calibratedClass=null;moduleSeeking=false;settings=null;seekMethod=null;backgroundPause=null;
     }
     private static boolean policyEnabled(){return settings!=null&&(SettingsRegistry.flag(settings,"watchHistory")||PlaybackPolicy.speed(SettingsRegistry.choice(settings,"defaultSpeed"))>0||SettingsRegistry.choice(settings,"skipIntro")!=0||loopB>=0);}
     private static final Runnable POLICY_TICK=()->{policyQueued=false;policyTick();try{if(active()!=null)queuePolicy();}catch(ReflectiveOperationException|RuntimeException|LinkageError e){if(policyFuse.failure())HookDiagnostics.record(5,"播放策略轮询停用");}};
@@ -79,7 +79,13 @@ final class PlaybackSession {
             if(!seekReady()||now-lastPolicySeek<2200||a.player().getClass()!=calibratedClass)return;
             long dest=-1;
             if(a.id().equals(loopId)&&loopDuration==a.position().durationMs())dest=PlaybackPolicy.loopTarget(loopA,loopB,loopDuration,a.position().currentMs());
-            if(dest<0&&!introAttempted&&!(a.id().equals(loopId)&&PlaybackPolicy.validLoop(loopA,loopB,loopDuration))){introAttempted=true;dest=PlaybackPolicy.intro(SettingsRegistry.choice(settings,"skipIntro"),SettingsFields.number(settings,"customIntroSeconds"),a.position().durationMs(),a.position().currentMs());}
+            if(dest<0&&!introAttempted&&!(a.id().equals(loopId)&&PlaybackPolicy.validLoop(loopA,loopB,loopDuration))){
+                int introChoice=SettingsRegistry.choice(settings,"skipIntro");
+                if(introChoice!=0){
+                    dest=PlaybackPolicy.intro(introChoice,SettingsFields.number(settings,"customIntroSeconds"),a.position().durationMs(),a.position().currentMs());
+                    if(dest>=0||a.position().currentMs()>=2000)introAttempted=true;
+                }
+            }
             if(dest>=0){lastPolicySeek=now;requestSeek(a.owner(),a.id(),dest,a.position().durationMs());}
         }catch(ReflectiveOperationException|RuntimeException|LinkageError e){if(policyFuse.failure())HookDiagnostics.record(5,"播放策略连续异常，已停用: "+e.getClass().getSimpleName());}
     }
