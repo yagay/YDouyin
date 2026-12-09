@@ -73,7 +73,9 @@
       "missingParents(",
       "parentsReady(",
       "detail(",
-      "interactive("
+      "interactive(",
+      "evaluate(",
+      "aggregate("
     ],
     "com.yagay.xhongguo.ui.CommonSettingsBindings": [
       "getUpdating(",
@@ -119,11 +121,15 @@
     ],
     "com.yagay.common.CommonConfigPlan": [
       "nextRevision(",
-      "mirror("
+      "mirror(",
+      "changedKeys(",
+      "decode(",
+      "usable("
     ],
     "com.yagay.common.CommonReleaseValidation": [
       "validAsset(",
-      "githubHost("
+      "githubHost(",
+      "verifyArchive("
     ],
     "com.yagay.common.CommonUpdateTransport": [
       "connection(",
@@ -148,7 +154,44 @@
       "supports(",
       "setTypedValue(",
       "seedTypedValue(",
-      "rememberPosition("
+      "rememberPosition(",
+      "setDependencies(",
+      "setAvailability(",
+      "useDashboardLayout(",
+      "dashboardHome(",
+      "categorySection(",
+      "cleanupKeys(",
+      "directGroup(",
+      "pageDirectGroup(",
+      "subcategory(",
+      "updateDashboardStatus(",
+      "defaultFavorites(",
+      "featureMeta(",
+      "currentPage(",
+      "openCategory(",
+      "searchableAction(",
+      "valueFormatter(",
+      "syncExternal(",
+      "isSaving(",
+      "onCategoryReset(",
+      "categoryKeys(",
+      "featureEvidence(",
+      "refreshEvidence(",
+      "reportSaveFailure(",
+      "setEditingEnabled(",
+      "requireEditing(",
+      "compactDashboard(",
+      "registeredSettingKeys(",
+      "pageSection(",
+      "unreachableSettingKeys(",
+      "setWriteGuard(",
+      "onRetrySave(",
+      "checkboxKeys(",
+      "attachExternalFeature(",
+      "externalFeatureRoot(",
+      "onRouteChanged(",
+      "dashboardOffset(",
+      "restoreDashboardOffset("
     ],
     "com.yagay.common.CommonDiagnosticCheckpoint": [
       "start(",
@@ -176,6 +219,38 @@
       "snapshot(",
       "apply(",
       "reset("
+    ],
+    "com.yagay.xhongguo.ui.CommonSettingsPanel": [
+      "attach(",
+      "reloadPreferences("
+    ],
+    "com.yagay.common.CommonAtomicText": [
+      "write(",
+      "read("
+    ],
+    "com.yagay.common.CommonModuleNotification": [
+      "activityIntent(",
+      "post(",
+      "cancel("
+    ],
+    "com.yagay.xhongguo.ui.CommonDetailDialogs": [
+      "details(",
+      "confirm(",
+      "choose(",
+      "order("
+    ],
+    "com.yagay.common.CommonReleaseCheck": [
+      "compare(",
+      "check("
+    ],
+    "com.yagay.xhongguo.ui.CommonCatalogPresentation": [
+      "checkbox(",
+      "detail(",
+      "icon("
+    ],
+    "com.yagay.xhongguo.ui.CommonDashboardPages": [
+      "status(",
+      "tools("
     ]
   },
   "hook": {
@@ -528,6 +603,62 @@
     ],
     "com.yagay.hook.CommonSelectionPlan": [
       "apply("
+    ],
+    "com.yagay.hook.CommonRootCommand": [
+      "run(",
+      "authorized(",
+      "stopPackage(",
+      "validPackage("
+    ],
+    "com.yagay.hook.CommonDiagnosticText": [
+      "redact(",
+      "fileTail("
+    ],
+    "com.yagay.hook.ScanLocalIndex": [
+      "direct(",
+      "labels(",
+      "walk(",
+      "children(",
+      "nextPhase(",
+      "structureChanged(",
+      "memo(",
+      "indexed("
+    ],
+    "com.yagay.hook.CommonSyncQueue": [
+      "request(",
+      "begin(",
+      "complete(",
+      "pending(",
+      "busy("
+    ],
+    "com.yagay.hook.ScopedReveal": [
+      "revealed(",
+      "toggle(",
+      "clear(",
+      "revision("
+    ],
+    "com.yagay.hook.CommonMenuInventory": [
+      "observe(",
+      "restore(",
+      "title(",
+      "entries(",
+      "mergeLabels(",
+      "acknowledgeLabels("
+    ],
+    "com.yagay.hook.CommonFeatureReport": [
+      "parse("
+    ],
+    "com.yagay.hook.CommonFirstFrameBudget": [
+      "allowDraw(",
+      "reset("
+    ],
+    "com.yagay.hook.CommonVisibilityGuard": [
+      "watch(",
+      "unwatch("
+    ],
+    "com.yagay.hook.CommonEarlyConfig": [
+      "flag(",
+      "text("
     ]
   }
 }
