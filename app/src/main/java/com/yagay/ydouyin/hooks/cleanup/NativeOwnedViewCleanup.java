@@ -17,15 +17,17 @@ final class NativeOwnedViewCleanup {
     static void track(View view,Scene scene,String key,SharedPreferences prefs){
         if(view==null||Looper.myLooper()!=Looper.getMainLooper()||!HostResources.active())return;
         if(DynamicCleanupRules.key(scene,key)==null)return;
+        if(scene==Scene.FEED_MODULE&&!safeTree(view,scene,key))return;
         if(!owned){
             owned=true;callbacks=new RuntimeCallbacks("NativeOwnedViewCleanup",NativeOwnedViewCleanup::closeAll);
-            callbacks.register(prefs,(p,k)->{if(k==null||k.equals("nativePanelCleanup")||SettingsMetadata.cleanupOption(k)!=null)refresh();});
+            callbacks.register(prefs,(p,k)->{if(k==null||k.equals("nativePanelCleanup")||k.equals("restoreControlsWhenPaused")||k.equals("controlAlpha")||k.startsWith("alpha")||SettingsMetadata.cleanupOption(k)!=null)refresh();});
         }
         Entry old=LIVE.get(view);
         if(old!=null&&(old.closed||!old.key.equals(key)||old.scene!=scene)){old.close();LIVE.remove(view);old=null;}
         if(old==null){
             if(LIVE.size()>=LIMIT)return;
             old=new Entry(view,scene,key,prefs);LIVE.put(view,old);view.addOnAttachStateChangeListener(old);
+            if(scene==Scene.FEED_MODULE&&NativeCleanupDecision.selectedOwned(prefs,scene,key))FeedAppearance.releaseWithin(view);
         }
         old.sync();
     }
@@ -36,6 +38,15 @@ final class NativeOwnedViewCleanup {
     static void closeAll(){
         for(Entry e:new ArrayList<>(LIVE.values()))try{e.close();}catch(RuntimeException|LinkageError error){HostResources.releaseFailed("native component",error);}
         LIVE.clear();
+    }
+    static boolean ownsFeedView(View v){
+        if(Looper.myLooper()!=Looper.getMainLooper())return false;
+        for(int i=0;v!=null&&i<16;i++){
+            Entry entry=LIVE.get(v);
+            if(entry!=null&&entry.scene==Scene.FEED_MODULE&&!entry.closed&&NativeCleanupDecision.selectedOwned(entry.prefs,entry.scene,entry.key))return true;
+            v=v.getParent() instanceof View parent?parent:null;
+        }
+        return false;
     }
     static boolean eligible(View v){
         if(v==null||v instanceof android.view.SurfaceView||v instanceof android.view.TextureView||v instanceof android.widget.EditText||v instanceof android.widget.AdapterView)return false;
@@ -65,10 +76,10 @@ final class NativeOwnedViewCleanup {
         void sync(){
             View v=ref.get();if(v==null||closed)return;
             try{
-                boolean selected=NativeCleanupDecision.selectedKnown(prefs,scene,key);
+                boolean selected=NativeCleanupDecision.selectedOwned(prefs,scene,key);
                 boolean discover=SettingsRegistry.flag(prefs,"nativePanelCleanup");
                 if(v.getVisibility()==View.VISIBLE&&discover&&safeTree(v,scene,key))DynamicCleanup.observe(scene,List.of(key));
-                if(!selected||!HostResources.active()){unbind();restore(v);return;}
+                if(!selected||!HostResources.active()||scene==Scene.FEED_MODULE&&FeedAppearance.restoreOwnedFeed(v)){unbind();restore(v);return;}
                 if(v.isAttachedToWindow()){
                     var current=v.getViewTreeObserver();
                     if(observer!=current){unbind();if(current.isAlive()){observer=current;observer.addOnPreDrawListener(this);observer.addOnGlobalLayoutListener(this);}}
@@ -81,7 +92,7 @@ final class NativeOwnedViewCleanup {
         @Override public boolean onPreDraw(){
             View v=ref.get();if(v==null||closed)return true;
             try{
-                if(!HostResources.active()||!NativeCleanupDecision.selectedKnown(prefs,scene,key)){unbind();restore(v);return true;}
+                if(!HostResources.active()||!NativeCleanupDecision.selectedOwned(prefs,scene,key)||scene==Scene.FEED_MODULE&&FeedAppearance.restoreOwnedFeed(v)){unbind();restore(v);return true;}
                 if(dirty){dirty=false;lastSafe=safeTree(v,scene,key);}
                 if(!lastSafe){restore(v);return true;}
                 if(v.getVisibility()==View.VISIBLE){v.setVisibility(View.GONE);hidden=true;NativeCleanupDecision.applied(prefs,scene,key);

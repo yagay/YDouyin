@@ -204,7 +204,7 @@ final class SettingsCatalog {
         add(items,"cleanModeDanmaku","清屏时保留已开启的弹幕","",Page.DISPLAY,"弹幕与清屏",Kind.FLAG,null);
         add(items,"rainbowDanmaku","纯文字弹幕逐字彩虹色（候选，重新加载弹幕生效）","",Page.DISPLAY,"弹幕与清屏",Kind.FLAG,null);
         add(items,"controlAlpha","右侧控件统一可见度","0–100；点赞、评论、收藏、分享按整组控制；100 为抖音默认",Page.CLEANUP,"播放器控件",Kind.FIELD,null);
-        add(items,"restoreControlsWhenPaused","当前播放未运行时恢复右侧控件（候选）","",Page.CLEANUP,"播放器控件",Kind.FLAG,null);
+        add(items,"restoreControlsWhenPaused","暂停时恢复播放器控件（候选）","推荐流已确认的独立控件支持可逆恢复；首次切换建议重新进入播放页；未知状态不会推断为暂停",Page.CLEANUP,"播放器控件",Kind.FLAG,null);
         add(items,"alphaLike","点赞","同时控制图标与数字",Page.CLEANUP,"播放器控件",Kind.CHOICE,null);
         add(items,"alphaComment","评论","同时控制图标与数字",Page.CLEANUP,"播放器控件",Kind.CHOICE,null);
         add(items,"alphaShare","分享","同时控制图标与数字",Page.CLEANUP,"播放器控件",Kind.CHOICE,null);

@@ -14,7 +14,7 @@ final class NativeCleanupDecision {
         if(SettingsRegistry.flag(prefs,"nativePanelCleanup"))return true;
         for(Scene s:scenes){
             if(!DynamicCleanupRules.selected(s).isEmpty())return true;
-            if(s==Scene.FEED_MODULE)for(String key:SettingsMetadata.CONTROL_KEYS)if(SettingsRegistry.legacyCountKey(key)!=null&&SettingsRegistry.nativeControlHidden(prefs,key))return true;
+            if(s==Scene.FEED_MODULE)for(String key:SettingsMetadata.CONTROL_KEYS)if(SettingsRegistry.legacyCountKey(key)!=null&&SettingsRegistry.controlRequestedHidden(prefs,key))return true;
             for(var option:SettingsMetadata.cleanupOptions(s.name()))if(SettingsRegistry.flag(prefs,option.key()))return true;
             if(s==Scene.NATIVE_MENU&&(SettingsRegistry.flag(prefs,"hideMenuPromote")||SettingsRegistry.flag(prefs,"hideMenuDuet")||SettingsRegistry.flag(prefs,"hideMenuQRCode")))return true;
         }
@@ -40,6 +40,11 @@ final class NativeCleanupDecision {
         String legacy=legacyKey(scene,key);
         return legacy!=null&&SettingsRegistry.flag(prefs,legacy);
     }
+    static boolean selectedOwned(SharedPreferences prefs,Scene scene,String key){
+        if(scene!=Scene.FEED_MODULE)return selectedKnown(prefs,scene,key);
+        return HostResources.active()&&SettingsRegistry.flag(prefs,"restoreControlsWhenPaused")&&
+            (selectedKnown(prefs,scene,key)||SettingsRegistry.controlRequestedHidden(prefs,SettingsRegistry.controlKeyForModule(key)));
+    }
     private static String legacyKey(Scene scene,String key){
         if(scene!=Scene.NATIVE_MENU)return null;
         String name=key.substring(key.lastIndexOf('.')+1);
@@ -54,7 +59,7 @@ final class NativeCleanupDecision {
     static void applied(SharedPreferences prefs,Scene scene,String identity){
         String key=DynamicCleanupRules.key(scene,identity);if(key==null)return;
         DynamicCleanupRules.hit(scene,1);
-        if(scene==Scene.FEED_MODULE){String control=SettingsRegistry.controlKeyForModule(key);if(SettingsRegistry.nativeControlHidden(prefs,control))APPLIED.computeIfAbsent(control,k->new LongAdder()).increment();}
+        if(scene==Scene.FEED_MODULE){String control=SettingsRegistry.controlKeyForModule(key);if(SettingsRegistry.controlRequestedHidden(prefs,control))APPLIED.computeIfAbsent(control,k->new LongAdder()).increment();}
         for(var option:SettingsMetadata.cleanupOptions(scene.name()))
             if(SettingsRegistry.flag(prefs,option.key())&&option.matches(key))APPLIED.computeIfAbsent(SettingsMetadata.canonicalFlag(option.key()),k->new LongAdder()).increment();
         String legacy=legacyKey(scene,key);

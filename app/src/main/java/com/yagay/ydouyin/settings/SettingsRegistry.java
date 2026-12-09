@@ -88,8 +88,9 @@ final class SettingsRegistry {
         int selected=choice(p,key);
         return switch(selected){case 1->100;case 2->75;case 3->50;case 4->25;case 5->0;default->SettingsFields.number(p,"controlAlpha");};
     }
+    static boolean controlRequestedHidden(SharedPreferences p,String key){return key!=null&&controlOpacity(p,key)==0;}
     static boolean nativeControlHidden(SharedPreferences p,String key){
-        return key!=null&&!flag(p,"restoreControlsWhenPaused")&&controlOpacity(p,key)==0;
+        return !flag(p,"restoreControlsWhenPaused")&&controlRequestedHidden(p,key);
     }
     static void assertBindings(Set<String> flags,Set<String> choices){if(!flagKeys().equals(flags)||!choiceKeys().equals(choices))throw new IllegalStateException("Settings UI/schema mismatch");}
 }

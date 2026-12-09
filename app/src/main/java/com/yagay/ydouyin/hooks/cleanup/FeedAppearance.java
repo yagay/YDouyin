@@ -46,7 +46,7 @@ final class FeedAppearance implements Application.ActivityLifecycleCallbacks {
         if(!SettingsRegistry.flag(prefs,"restoreControlsWhenPaused")||active.isEmpty()){playing=null;return;}
         Boolean state=null;
         for(Activity a:active.keySet())if(a.hasWindowFocus()){state=PlaybackSession.isPlaying(a);break;}
-        if(!java.util.Objects.equals(playing,state)){playing=state;refreshControls();}
+        if(!java.util.Objects.equals(playing,state)){playing=state;NativeOwnedViewCleanup.refresh();refreshControls();}
         PlaybackPulse.schedule(callbacks,this,600);
     }};
     private void restartPausePoll(){PlaybackPulse.cancel(pausePoll);playing=null;if(callbacks.active()&&SettingsRegistry.flag(prefs,"restoreControlsWhenPaused")&&!active.isEmpty())PlaybackPulse.schedule(callbacks,pausePoll,0);}
@@ -142,10 +142,33 @@ final class FeedAppearance implements Application.ActivityLifecycleCallbacks {
         if(instance==null||!isFeedHome(activity)||Looper.myLooper()!=Looper.getMainLooper())return false;
         if(Boolean.TRUE.equals(instance.cleanSessions.get(activity)))instance.cleanSessions.remove(activity);
         else instance.cleanSessions.put(activity,true);
-        instance.refreshControls();
+        NativeOwnedViewCleanup.refresh();instance.refreshControls();
         return true;
     }
     static boolean isSessionClean(Activity activity){return installed!=null&&Boolean.TRUE.equals(installed.cleanSessions.get(activity));}
+    private static Activity viewActivity(View view){
+        android.content.Context context=view.getContext();
+        for(int depth=0;depth<12;depth++){
+            if(context instanceof Activity a)return a;
+            if(!(context instanceof android.content.ContextWrapper wrapper)||wrapper.getBaseContext()==context)break;
+            context=wrapper.getBaseContext();
+        }
+        return null;
+    }
+    static boolean restoreOwnedFeed(View view){
+        FeedAppearance i=installed;Activity a=viewActivity(view);
+        return i!=null&&a!=null&&i.active.containsKey(a)&&a.hasWindowFocus()&&Boolean.FALSE.equals(i.playing)&&!i.sessionClean(view);
+    }
+    static void releaseWithin(View root){
+        FeedAppearance i=installed;if(i==null)return;
+        for(View v:i.controls.keys().toArray(new View[0])){
+            View node=v;
+            for(int depth=0;node!=null&&depth<16;depth++){
+                if(node==root){i.restoreOpacity(v);break;}
+                node=node.getParent() instanceof View parent?parent:null;
+            }
+        }
+    }
     private boolean sessionClean(View view){
         android.content.Context context=view.getContext();
         for(int depth=0;depth<12;depth++){
@@ -182,7 +205,7 @@ final class FeedAppearance implements Application.ActivityLifecycleCallbacks {
         boolean temporary=sessionClean(view),paused=!isBar(view)&&SettingsRegistry.flag(prefs,"restoreControlsWhenPaused")&&Boolean.FALSE.equals(playing);
         int configured=temporary?0:paused?100:configured(key);
         restoreOpacity(view);
-        if(configured<0||configured>=100)return;
+        if(NativeOwnedViewCleanup.ownsFeedView(view)||configured<0||configured>=100)return;
         boolean paired=SettingsRegistry.legacyCountKey(key==null?"":key)!=null;
         // Do not create a floating number or orphaned icon. Native modules are
         // the primary full-row gate; the fallback must prove a paired layout.

@@ -39,24 +39,29 @@ final class NativeModuleCleanup {
             }),()->HostMethods.named(base,"init",void.class,Context.class,manager,base));
             // Some exact optional modules inherit default visibility and attach through direct UI
             // initialization. Use the final typed view setter as a scoped owned-root fallback.
-            installOwnedLeaves(module,prefs,base,parent,children);
+            installOwnedLeaves(module,prefs,base,parent,children,discovery);
             HookDiagnostics.record(4,"NativeModuleCleanup generic Kiwi lifecycle registered");
         }catch(ReflectiveOperationException|RuntimeException|LinkageError e){HookDiagnostics.record(5,"NativeModuleCleanup lifecycle unavailable "+e.getClass().getSimpleName());}
     }
-    private static void installOwnedLeaves(XposedInterface module,SharedPreferences prefs,Class<?> base,Method parent,Method children){
+    private static void installOwnedLeaves(XposedInterface module,SharedPreferences prefs,Class<?> base,Method parent,Method children,Discovery discovery){
         try{
             Method setter=HostMethods.named(base,"setView",void.class,View.class),getter=base.getMethod("getView");
             if(!Modifier.isFinal(setter.getModifiers())||!Modifier.isFinal(getter.getModifiers())||getter.getReturnType()!=View.class)throw new NoSuchMethodException("Kiwi owned view");
             HookRegistry.contract(module,setter,GuardedHook.wrap("NativeModuleCleanup-owned",chain->{
                 Object original=chain.proceed(),item=chain.getThisObject();
-                if(item==null||!DynamicCleanupRules.exactKiwi(item.getClass().getName())||
-                    !(chain.getArg(0) instanceof View v)||getter.invoke(item)!=v||!leaf(item,children))return original;
+                if(item==null||!(chain.getArg(0) instanceof View v)||getter.invoke(item)!=v||!leaf(item,children))return original;
+                String feedKey=discovery.feedKeys.get(item);
+                if(feedKey!=null&&SettingsRegistry.flag(prefs,"restoreControlsWhenPaused")){
+                    discovery.trackFeed(item,v,feedKey,getter);return original;
+                }
+                if(!DynamicCleanupRules.exactKiwi(item.getClass().getName()))return original;
                 Object outer=parent.invoke(item);
                 if(outer!=null&&getter.invoke(outer)==v)return original;
                 String owner=scope(item,parent,base),identity=DynamicCleanupRules.kiwiKey(owner,item.getClass().getName());
                 if(identity!=null)NativeOwnedViewCleanup.track(v,Scene.KIWI_COMPONENT,identity,prefs);
                 return original;
             }),()->HostMethods.named(base,"setView",void.class,View.class));
+            discovery.ownedGetter=getter;
         }catch(ReflectiveOperationException|RuntimeException|LinkageError e){HookDiagnostics.record(5,"NativeModuleCleanup owned leaves unavailable "+e.getClass().getSimpleName());}
     }
     private record MenuContract(Class<?> type,Class<?> root){}
@@ -83,6 +88,16 @@ final class NativeModuleCleanup {
         final Method parent,children;
         final Set<Class<?>> seen=new HashSet<>();
         final Set<Method> registered=new HashSet<>();
+        final com.yagay.hook.WeakIdentityStore<Object,String> feedKeys=new com.yagay.hook.WeakIdentityStore<>();
+        volatile Method ownedGetter;
+        void trackFeed(Object item,View view,String key,Method getter)throws ReflectiveOperationException{
+            if(android.os.Looper.myLooper()!=android.os.Looper.getMainLooper()||!key.startsWith("homepage_hot|")||
+                !safeChain(item,parent,base)||!leaf(item,children)||getter.invoke(item)!=view)return;
+            // Never hide a root shared by another module or its ancestors.
+            Object outer=parent.invoke(item);
+            for(int depth=0;outer!=null&&depth<24;depth++,outer=parent.invoke(outer))if(getter.invoke(outer)==view)return;
+            NativeOwnedViewCleanup.track(view,Scene.FEED_MODULE,key,prefs);
+        }
         Discovery(XposedInterface module,SharedPreferences prefs,Class<?> base,Class<?> model,MenuContract menu,FeedContract feed,Method parent,Method children){
             this.module=module;this.prefs=prefs;this.base=base;this.model=model;this.menu=menu;this.feed=feed;this.parent=parent;this.children=children;
         }
@@ -97,8 +112,11 @@ final class NativeModuleCleanup {
                     if(registered.contains(target))return;
                     HookRegistry.contract(module,target,GuardedHook.wrap("NativeModuleCleanup-visibility",chain->{
                         Object original=chain.proceed(),item=chain.getThisObject();
-                        if(!(original instanceof Integer visibility)||visibility!=View.VISIBLE||item==null||!base.isInstance(item))return original;
-                        if(!NativeCleanupDecision.enabled(prefs,Scene.NATIVE_MENU,Scene.FEED_MODULE,Scene.KIWI_COMPONENT))return original;
+                        if(!(original instanceof Integer visibility)||item==null||!base.isInstance(item))return original;
+                        // Invalidate the remembered bind when the host recycles a module.
+                        feedKeys.remove(item);
+                        if(visibility!=View.VISIBLE)return original;
+                        if(!NativeCleanupDecision.enabled(prefs,Scene.NATIVE_MENU,Scene.FEED_MODULE,Scene.KIWI_COMPONENT)&&!SettingsRegistry.flag(prefs,"restoreControlsWhenPaused"))return original;
                         Object data=chain.getArg(0);
                         String actual=item.getClass().getName();
                         if(!leaf(item,children))return original;
@@ -107,7 +125,19 @@ final class NativeModuleCleanup {
                         if(feed!=null&&feed.type().isInstance(data)&&DynamicCleanupRules.feedModule(actual)){
                             if(!safeChain(item,parent,base))return original;
                             Object route=feed.event().invoke(data);
-                            if(route instanceof String page&&NativeCleanupDecision.hide(prefs,Scene.FEED_MODULE,page+"|"+actual))return View.GONE;
+                            if(!(route instanceof String page))return original;
+                            String key=DynamicCleanupRules.key(Scene.FEED_MODULE,page+"|"+actual);
+                            if(key==null)return original;
+                            Method getter=ownedGetter;
+                            if(page.equals("homepage_hot")&&getter!=null&&SettingsRegistry.flag(prefs,"restoreControlsWhenPaused")){
+                                // Preserve native construction; reversible ownership controls GONE instead.
+                                if(android.os.Looper.myLooper()==android.os.Looper.getMainLooper()){
+                                    feedKeys.put(item,key);feedKeys.trimOldest(320);
+                                    if(getter.invoke(item) instanceof View v)trackFeed(item,v,key,getter);
+                                }
+                                return original;
+                            }
+                            if(NativeCleanupDecision.hide(prefs,Scene.FEED_MODULE,key))return View.GONE;
                             return original;
                         }
                         if(!model.isInstance(data)||!DynamicCleanupRules.optionalKiwi(actual))return original;
