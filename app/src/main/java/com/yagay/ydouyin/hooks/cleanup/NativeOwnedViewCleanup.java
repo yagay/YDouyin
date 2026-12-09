@@ -25,7 +25,10 @@ final class NativeOwnedViewCleanup {
         Entry old=LIVE.get(view);
         if(old!=null&&(old.closed||!old.key.equals(key)||old.scene!=scene)){old.close();LIVE.remove(view);old=null;}
         if(old==null){
-            if(LIVE.size()>=LIMIT)return;
+            if(LIVE.size()>=LIMIT){
+                for(var entry:new ArrayList<>(LIVE.entrySet())){View candidate=entry.getKey();Entry record=entry.getValue();if(record.closed||candidate==null||!candidate.isAttachedToWindow()){record.close();LIVE.remove(candidate);if(LIVE.size()<LIMIT)break;}}
+                if(LIVE.size()>=LIMIT){DynamicCleanupRules.skip(scene);return;}
+            }
             old=new Entry(view,scene,key,prefs);LIVE.put(view,old);view.addOnAttachStateChangeListener(old);
 
         }
@@ -38,6 +41,11 @@ final class NativeOwnedViewCleanup {
     static void closeAll(){
         for(Entry e:new ArrayList<>(LIVE.values()))try{e.close();}catch(RuntimeException|LinkageError error){HostResources.releaseFailed("native component",error);}
         LIVE.clear();
+    }
+    static void releaseModuleView(View v){
+        if(Looper.myLooper()!=Looper.getMainLooper())return;
+        Entry old=LIVE.get(v);
+        if(old!=null&&(old.scene==Scene.FEED_MODULE||old.scene==Scene.KIWI_COMPONENT)){old.close();LIVE.remove(v);}
     }
     static void releaseFeedView(View v){
         if(Looper.myLooper()!=Looper.getMainLooper())return;
@@ -103,7 +111,7 @@ final class NativeOwnedViewCleanup {
             try{
                 if(!HostResources.active()||!NativeCleanupDecision.selectedOwned(prefs,scene,key)||scene==Scene.FEED_MODULE&&FeedAppearance.restoreOwnedFeed(v)){unbind();restore(v);return true;}
                 if(dirty){dirty=false;lastSafe=safeTree(v,scene,key);}
-                if(!lastSafe){restore(v);return true;}
+                if(!lastSafe){restore(v);DynamicCleanupRules.skip(scene);return true;}
                 if(v.getVisibility()==View.VISIBLE){v.setVisibility(View.GONE);hidden=true;NativeCleanupDecision.applied(prefs,scene,key);
                     if(!cancelled){cancelled=true;return false;}}
                 cancelled=false;fuse.success();return true;

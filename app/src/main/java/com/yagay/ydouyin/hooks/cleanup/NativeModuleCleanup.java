@@ -50,14 +50,14 @@ final class NativeModuleCleanup {
             HookRegistry.contract(module,setter,GuardedHook.wrap("NativeModuleCleanup-owned",chain->{
                 Object item=chain.getThisObject();
                 String feedKey=discovery.feedKeys.get(item);
-                if(feedKey!=null&&android.os.Looper.myLooper()==android.os.Looper.getMainLooper()&&getter.invoke(item) instanceof View old&&old!=chain.getArg(0))
-                    NativeOwnedViewCleanup.releaseFeedView(old);
+                if(item!=null&&android.os.Looper.myLooper()==android.os.Looper.getMainLooper()&&getter.invoke(item) instanceof View old&&old!=chain.getArg(0))
+                    NativeOwnedViewCleanup.releaseModuleView(old);
                 Object original=chain.proceed();
                 if(item==null||!(chain.getArg(0) instanceof View v)||getter.invoke(item)!=v||!leaf(item,children))return original;
                 if(feedKey!=null&&SettingsRegistry.flag(prefs,"restoreControlsWhenPaused")){
                     discovery.trackFeed(item,v,feedKey,getter);return original;
                 }
-                if(!DynamicCleanupRules.optionalKiwi(item.getClass().getName()))return original;
+                if(!DynamicCleanupRules.optionalKiwi(item.getClass().getName())||!safeChain(item,parent,base))return original;
                 Object outer=parent.invoke(item);
                 for(int depth=0;outer!=null&&depth<24;depth++,outer=parent.invoke(outer))if(getter.invoke(outer)==v)return original;
                 if(outer!=null)return original;
@@ -105,6 +105,7 @@ final class NativeModuleCleanup {
             // Never hide a root shared by another module or its ancestors.
             Object outer=parent.invoke(item);
             for(int depth=0;outer!=null&&depth<24;depth++,outer=parent.invoke(outer))if(getter.invoke(outer)==view)return;
+            if(outer!=null)return;
             NativeOwnedViewCleanup.track(view,Scene.FEED_MODULE,key,prefs);
         }
         Discovery(XposedInterface module,SharedPreferences prefs,Class<?> base,Class<?> model,MenuContract menu,FeedContract feed,Method parent,Method children){
@@ -115,10 +116,9 @@ final class NativeModuleCleanup {
             if(!(menu!=null&&menu.type().isAssignableFrom(type)&&DynamicCleanupRules.nativeMenu(name))&&!(feed!=null&&DynamicCleanupRules.feedModule(name))&&!DynamicCleanupRules.optionalKiwi(name))return;
             synchronized(this){
                 if(seen.contains(type)||seen.size()>=CLASS_LIMIT||registered.size()>=METHOD_LIMIT||!HostResources.active())return;
-                seen.add(type);
                 try{
                     Method target=resolve(type,base,model);
-                    if(registered.contains(target))return;
+                    if(registered.contains(target)){seen.add(type);return;}
                     HookRegistry.contract(module,target,GuardedHook.wrap("NativeModuleCleanup-visibility",chain->{
                         Object original=chain.proceed(),item=chain.getThisObject();
                         if(!(original instanceof Integer visibility)||item==null||!base.isInstance(item))return original;
@@ -157,7 +157,7 @@ final class NativeModuleCleanup {
                         if(identity!=null&&NativeCleanupDecision.hide(prefs,Scene.KIWI_COMPONENT,identity))return View.GONE;
                         return original;
                     }),()->resolve(target.getDeclaringClass(),base,model));
-                    registered.add(target);
+                    registered.add(target);seen.add(type);
                     HookDiagnostics.record(4,"NativeModuleCleanup registered native visibility method count="+registered.size());
                 }catch(ReflectiveOperationException|RuntimeException|LinkageError e){
                     HookDiagnostics.record(5,"NativeModuleCleanup class discovery rejected "+e.getClass().getSimpleName());

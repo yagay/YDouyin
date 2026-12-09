@@ -59,7 +59,7 @@ final class DynamicCleanup {
         if(store==null||!HostResources.active())return false;
         var valid=DynamicCleanupRules.sanitize(s,values);
         store.edit().putStringSet(s.name(),new HashSet<>(valid)).apply();
-        DynamicCleanupRules.select(s,valid);if(s==Scene.PAGE)ScopedViewCleanup.refresh();if(s==Scene.COMMENT_MODULE||s==Scene.IM_COMPONENT||s==Scene.LIVE_WIDGET||s==Scene.KIWI_COMPONENT)NativeOwnedViewCleanup.refresh();if(s==Scene.LONG_PRESS||s==Scene.SHARE)MenuCleanup.refreshAll();return true;
+        DynamicCleanupRules.select(s,valid);if(s==Scene.PAGE)ScopedViewCleanup.refresh();if(s==Scene.COMMENT_MODULE||s==Scene.IM_COMPONENT||s==Scene.LIVE_WIDGET||s==Scene.KIWI_COMPONENT||s==Scene.FEED_MODULE)NativeOwnedViewCleanup.refresh();if(s==Scene.LONG_PRESS||s==Scene.SHARE)MenuCleanup.refreshAll();return true;
     }
     static void show(Activity a){
         if(a.isFinishing()||a.isDestroyed()||!HostResources.active())return;
@@ -146,7 +146,7 @@ final class DynamicCleanup {
             })
             .setNegativeButton("取消",null)
             .setPositiveButton("保存",(d,w)->{
-                if(save(s,staged))Toast.makeText(a,s.navigation()?"已保存，重新加载导航后生效":s==Scene.PAGE?"已保存，按当前原生资源身份刷新":s==Scene.POPUP?"已保存，下一次已识别推广任务检查生效":"已保存，下次打开菜单生效；固定规则不变",Toast.LENGTH_SHORT).show();
+                if(save(s,staged))Toast.makeText(a,s.navigation()?"已保存，重新加载导航后生效":s==Scene.PAGE?"已保存，按当前原生资源身份刷新":s==Scene.POPUP?"已保存，下一次已识别推广任务检查生效":s==Scene.FEED_MODULE||s==Scene.KIWI_COMPONENT||s==Scene.COMMENT_MODULE||s==Scene.IM_COMPONENT||s==Scene.LIVE_WIDGET?"已保存，已绑定组件刷新，其他组件下次原生绑定生效":"已保存，下次原生列表或菜单加载生效；固定规则不变",Toast.LENGTH_SHORT).show();
             }).show();
     }
     private static synchronized boolean restoreProfile(Map<Scene,Set<String>> incoming){
