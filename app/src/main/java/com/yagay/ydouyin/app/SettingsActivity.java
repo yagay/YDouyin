@@ -34,11 +34,7 @@ public class SettingsActivity extends Activity {
     private CommonDashboardPages.StatusSlots statusSlots;
     private CompoundButton master;
     private SharedPreferences listenedPrefs;
-    private final SharedPreferences.OnSharedPreferenceChangeListener dashboardPrefs=(p,k)->runOnUiThread(()->{
-        if(!ready||isFinishing()||isDestroyed())return;
-        if(surface!=null)surface.connectionChanged();
-        refreshDashboard();
-    });
+    private final SharedPreferences.OnSharedPreferenceChangeListener dashboardPrefs=(p,k)->runOnUiThread(this::onDashboardPreferenceChanged);
     private SettingsSurface surface;
     private int tab;
     private boolean ready;
@@ -142,6 +138,11 @@ public class SettingsActivity extends Activity {
         }catch(Exception ignored){}
     }
     private String moduleVersion(){try{PackageInfo i=getPackageManager().getPackageInfo(getPackageName(),0);return i.versionName+" ("+i.getLongVersionCode()+")";}catch(Exception e){return "未知";}}
+    private void onDashboardPreferenceChanged(){
+        if(!ready||isFinishing()||isDestroyed())return;
+        if(surface!=null)surface.connectionChanged();
+        refreshDashboard();
+    }
     private void listenPrefs(SharedPreferences next){
         if(listenedPrefs==next)return;
         if(listenedPrefs!=null)try{listenedPrefs.unregisterOnSharedPreferenceChangeListener(dashboardPrefs);}catch(RuntimeException|LinkageError ignored){}
