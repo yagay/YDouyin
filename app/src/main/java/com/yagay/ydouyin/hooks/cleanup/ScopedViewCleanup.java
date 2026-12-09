@@ -32,8 +32,8 @@ final class ScopedViewCleanup implements Application.ActivityLifecycleCallbacks 
         var value=instance;
         if(value==null||!value.callbacks.active()){Toast.makeText(a,"页面识别未初始化",Toast.LENGTH_SHORT).show();return;}
         value.ensure(a);Session session=value.sessions.get(a);
-        if(session!=null)session.scan();
-        DynamicCleanup.showScene(a,Scene.PAGE,a.getClass().getName());
+        if(session!=null){session.scan();DynamicCleanup.showPageScopes(a,a.getClass().getName(),session.observedScopes);}
+        else DynamicCleanup.showScene(a,Scene.PAGE,a.getClass().getName());
     }
     private boolean discovering(){return SettingsRegistry.flag(prefs,"nativePanelCleanup");}
     private void sync(){for(Activity a:new ArrayList<>(resumed))ensure(a);}
@@ -62,6 +62,7 @@ final class ScopedViewCleanup implements Application.ActivityLifecycleCallbacks 
         final View root;final String owner;
         final java.lang.ref.WeakReference<Activity> activity;
         FragmentCleanupScope.Snapshot scopes;
+        Set<String> observedScopes=Set.of();
         final Set<View> hidden=Collections.newSetFromMap(new WeakHashMap<>());
         final HookFuse fuse=new HookFuse(3);
         ViewTreeObserver observer;
@@ -96,24 +97,28 @@ final class ScopedViewCleanup implements Application.ActivityLifecycleCallbacks 
                 if(!discovering()&&selected.stream().noneMatch(k->DynamicCleanupRules.belongs(k,owner))){restoreAll();return;}
                 Activity a=activity.get();if(a==null){restoreAll();return;}
                 scopes=FragmentCleanupScope.capture(a,root);
-                if(scopes.uncertain()){restoreAll();return;}
+                if(scopes.uncertain()){observedScopes=Set.of();CleanupStructureEvidence.uncertain();restoreAll();return;}
                 var nodes=new ArrayDeque<View>();nodes.add(root);
                 var candidates=new LinkedHashMap<String,List<View>>();
-                int examined=0;
+                int examined=0,hybrid=0,duplicates=0;
                 while(!nodes.isEmpty()){
-                    if(++examined>1600){restoreAll();return;} // fail open on incomplete uniqueness evidence
+                    if(++examined>1600){CleanupStructureEvidence.budget();observedScopes=Set.of();restoreAll();return;} // fail open on incomplete uniqueness evidence
                     View v=nodes.removeFirst();
-                    if(v!=root&&(opaque(v)||v.getVisibility()!=View.VISIBLE&&!hidden.contains(v)))continue;
+                    if(v!=root&&(v.getVisibility()!=View.VISIBLE&&!hidden.contains(v)))continue;
+                    if(v!=root&&opaque(v)){if(hybrid(v))hybrid++;continue;}
                     if(v!=root){
                         String key=identity(v);
                         if(key!=null&&safeSize(v)&&safeSubtree(v))candidates.computeIfAbsent(key,k->new ArrayList<>()).add(v);
                     }
-                    if(v instanceof ViewGroup g)for(int i=0;i<g.getChildCount();i++)nodes.addLast(g.getChildAt(i));
+                    if(v instanceof ViewGroup g){if(examined+nodes.size()+g.getChildCount()>1600){CleanupStructureEvidence.budget();observedScopes=Set.of();restoreAll();return;}for(int i=0;i<g.getChildCount();i++)nodes.addLast(g.getChildAt(i));}
                 }
                 var wanted=Collections.newSetFromMap(new IdentityHashMap<View,Boolean>());
                 var observed=new ArrayList<String>();
                 candidates.forEach((k,views)->{if(views.size()==1){observed.add(k);if(selected.contains(k))wanted.add(views.get(0));}});
-                if(discovering())DynamicCleanup.observe(Scene.PAGE,observed);
+                for(var entry:candidates.values())if(entry.size()!=1)duplicates++;
+                var scopeSet=new LinkedHashSet<String>();for(String key:observed){String s=DynamicCleanupRules.scopeOf(key);if(s!=null)scopeSet.add(s);}
+                observedScopes=Set.copyOf(scopeSet);
+                if(discovering()){DynamicCleanup.observe(Scene.PAGE,observed);CleanupStructureEvidence.observe(observed,examined,hybrid,duplicates);}
                 // Do not hide both an outer component and a descendant independently.
                 wanted.removeIf(v->{for(android.view.ViewParent p=v.getParent();p instanceof View x;p=x.getParent())if(wanted.contains(x))return true;return false;});
                 for(View old:new ArrayList<>(hidden))if(!wanted.contains(old))restore(old);
@@ -125,10 +130,10 @@ final class ScopedViewCleanup implements Application.ActivityLifecycleCallbacks 
         }
         String identity(View v){
             String resource=resource(v);
-            if(!DynamicCleanupRules.optionalResource(resource))return null;
+            if(!DynamicCleanupRules.optionalResource(resource)||scopes==null||scopes.boundary(v))return null;
             String parent=null;
             for(android.view.ViewParent p=v.getParent();p instanceof View x&&x!=root;p=x.getParent()){parent=resource(x);if(parent!=null)break;}
-            String scope=scopes==null?null:scopes.owner(v,owner);
+            String scope=scopes.owner(v,owner);
             if(scope==null)return null;
             return DynamicCleanupRules.pageKey(scope,resource,parent==null?"content":parent,v.getClass().getName());
         }
@@ -146,12 +151,14 @@ final class ScopedViewCleanup implements Application.ActivityLifecycleCallbacks 
         }
         boolean safeSubtree(View v){
             var queue=new ArrayDeque<View>();queue.add(v);int n=0;
+            String scope=scopes==null?null:scopes.owner(v,owner);if(scope==null)return false;
             while(!queue.isEmpty()){
-                View x=queue.removeFirst();if(++n>48||critical(x))return false;
-                if(x instanceof ViewGroup g)for(int i=0;i<g.getChildCount();i++)queue.addLast(g.getChildAt(i));
+                View x=queue.removeFirst();if(++n>48||critical(x)||scopes.boundary(x)||!scope.equals(scopes.owner(x,owner))||DynamicCleanupRules.protectedResource(resource(x)))return false;
+                if(x instanceof ViewGroup g){if(n+queue.size()+g.getChildCount()>48)return false;for(int i=0;i<g.getChildCount();i++)queue.addLast(g.getChildAt(i));}
             }
             return true;
         }
+        boolean hybrid(View v){String n=v.getClass().getName().toLowerCase(Locale.ROOT);return n.contains("lynx")||n.contains("compose");}
         boolean opaque(View v){
             if(v instanceof android.view.SurfaceView||v instanceof android.view.TextureView||v instanceof android.webkit.WebView||v instanceof android.widget.EditText)return true;
             String n=v.getClass().getName().toLowerCase(Locale.ROOT);

@@ -69,6 +69,14 @@ final class DynamicCleanup {
             .setNeutralButton("备份与恢复",(d,w)->showBackup(a))
             .setNegativeButton("关闭",null).show();
     }
+    static void showPageScopes(Activity a,String owner,Set<String> liveScopes){
+        if(liveScopes.isEmpty()){showScene(a,Scene.PAGE,owner);return;}
+        var scopes=new ArrayList<>(liveScopes);Collections.sort(scopes);
+        var names=new ArrayList<String>();names.add("本 Activity 全部历史候选");
+        for(String scope:scopes){String label=scope.substring(scope.lastIndexOf('.')+1);names.add(label+" · 当前发现");}
+        new ManagedDialog(a).setTitle("当前页面组件范围").setItems(names.toArray(new String[0]),(d,i)->showScene(a,Scene.PAGE,i==0?owner:scopes.get(i-1)))
+            .setNegativeButton("关闭",null).show();
+    }
     static void showScene(Activity a,Scene s){showScene(a,s,null);}
     static void showScene(Activity a,Scene s,String owner){
         var list=new ArrayList<>(choices(s));
@@ -118,7 +126,7 @@ final class DynamicCleanup {
         });
         show.setOnClickListener(v->{staged.removeAll(visible);refresh.run();});
         refresh.run();
-        new ManagedDialog(a).setTitle(s.title+(owner!=null?" · 当前 Activity":"")+"（勾选隐藏）").setView(layout)
+        new ManagedDialog(a).setTitle(s.title+(owner!=null?" · "+owner.substring(owner.lastIndexOf('.')+1):"")+"（勾选隐藏）").setView(layout)
             .setNeutralButton("恢复本范围",(d,w)->{
                 var next=new LinkedHashSet<String>(selected(s));if(owner==null)next.clear();else next.removeIf(k->DynamicCleanupRules.belongs(k,owner));
                 if(save(s,next))Toast.makeText(a,"已恢复动态规则；固定清理不变",Toast.LENGTH_SHORT).show();

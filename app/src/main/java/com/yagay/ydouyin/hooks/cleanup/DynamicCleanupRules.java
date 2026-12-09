@@ -20,10 +20,16 @@ final class DynamicCleanupRules {
     }
     private static final Set<String> OPTIONAL=Set.of("anchor","banner","promotion","coupon","redpacket","red_packet","guide","bubble","badge","hot_search","related_search","search_suggest","follow_button","follow_btn","follow_icon","ad_card","advert","shop_card","goods_card","task_entry","game_entry","mall_entry","ai_entry","live_entry","activity_entry","poi_entry","miniapp","mini_app","shortcut","benefit","welfare","rank_entry","top_search","guess_search","share_recommend","friend_recommend");
     private static final Set<String> CRITICAL=Set.of("root","recycler","pager","surface","video_player","input","login","password","security","verify","permission","privacy","report","navigation","titlebar","toolbar","confirm","payment","checkout","conversation_list","message_list","chat_input","settings");
+    static boolean protectedResource(String name){
+        if(name==null)return false;
+        String normalized="_"+name.replaceAll("([a-z0-9])([A-Z])","$1_$2").toLowerCase(Locale.ROOT)+"_";
+        for(String token:CRITICAL)if(normalized.contains("_"+token+"_"))return true;
+        return false;
+    }
     static boolean optionalResource(String name){
         if(name==null||!name.matches("[A-Za-z0-9_]{3,100}"))return false;
         String normalized="_"+name.replaceAll("([a-z0-9])([A-Z])","$1_$2").toLowerCase(Locale.ROOT)+"_";
-        for(String token:CRITICAL)if(normalized.contains("_"+token+"_"))return false;
+        if(protectedResource(name))return false;
         for(String token:OPTIONAL)if(normalized.contains("_"+token+"_"))return true;
         return false;
     }
@@ -44,6 +50,7 @@ final class DynamicCleanupRules {
         if(!scopeOwner(owner)||!optionalResource(resource)||parent==null||!parent.matches("[A-Za-z0-9_]{1,100}")||type==null||!type.matches("[A-Za-z0-9_.$]{1,160}"))return null;
         return owner+"|"+resource+"|"+parent+"|"+type;
     }
+    static String scopeOf(String key){int separator=key==null?-1:key.indexOf('|');return separator>0?key.substring(0,separator):null;}
     static boolean belongs(String key,String owner){return key!=null&&owner!=null&&(key.startsWith(owner+"|")||key.startsWith(owner+"#"));}
     static boolean popupRegistry(String name){
         if(name==null||!name.startsWith("com.ss.android.ugc.aweme.")||!name.matches("[A-Za-z0-9_.$]{1,180}"))return false;

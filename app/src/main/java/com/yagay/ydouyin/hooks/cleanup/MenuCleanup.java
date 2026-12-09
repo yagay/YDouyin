@@ -102,8 +102,21 @@ final class MenuCleanup implements ViewTreeObserver.OnGlobalLayoutListener, View
         var dynamic=DynamicCleanup.selected(scene);
         boolean discover=SettingsRegistry.flag(prefs,"nativePanelCleanup");
         if(wanted.isEmpty()&&dynamic.isEmpty()&&!discover)return;
-        var nodes=com.yagay.hook.BoundedTree.depthFirst(root,600,18,MenuCleanup::children,
-            v->!moduleRow(v)&&(v.getVisibility()!=View.GONE||hidden.owns(v,MENU_OWNER)));
+        // A truncated scan cannot prove uniqueness. Fail open instead of hiding one of several identical labels.
+        var nodes=new ArrayList<View>();
+        record Node(View view,int depth){}
+        var pending=new java.util.ArrayDeque<Node>();pending.add(new Node(root,0));
+        int visited=0;
+        while(!pending.isEmpty()){
+            Node item=pending.removeFirst();View v=item.view();
+            if(++visited>600)return;
+            if(moduleRow(v)||v.getVisibility()==View.GONE&&!hidden.owns(v,MENU_OWNER))continue;
+            nodes.add(v);
+            if(v instanceof ViewGroup g){
+                if(g.getChildCount()>0&&(item.depth()>=18||visited+pending.size()+g.getChildCount()>600))return;
+                for(int i=0;i<g.getChildCount();i++)pending.add(new Node(g.getChildAt(i),item.depth()+1));
+            }
+        }
         var byLabel=new java.util.LinkedHashMap<String,Set<View>>();
         for(View v:nodes)if(v instanceof TextView text && !moduleRow(v)) {
             String label=text.getText().toString().trim();

@@ -12,12 +12,17 @@ final class FragmentCleanupScope {
     private static final String BLOCKED="";
     record Snapshot(Map<View,String> roots,boolean uncertain){
         String owner(View v,String activity){
+            String nearest=null;
             for(View x=v;x!=null;){
-                if(roots.containsKey(x)){String name=roots.get(x);return BLOCKED.equals(name)?null:DynamicCleanupRules.fragmentScope(activity,name);}
+                if(roots.containsKey(x)){
+                    String name=roots.get(x);if(BLOCKED.equals(name))return null;
+                    if(nearest==null)nearest=name;
+                }
                 ViewParent p=x.getParent();x=p instanceof View parent?parent:null;
             }
-            return DynamicCleanupRules.sharedActivity(activity)?null:activity;
+            return nearest!=null?DynamicCleanupRules.fragmentScope(activity,nearest):DynamicCleanupRules.sharedActivity(activity)?null:activity;
         }
+        boolean boundary(View v){return roots.containsKey(v);}
     }
     static Snapshot capture(Activity activity,View content){
         var roots=new IdentityHashMap<View,String>();
@@ -25,7 +30,7 @@ final class FragmentCleanupScope {
             java.lang.reflect.Method getter;
             try{getter=activity.getClass().getMethod("getSupportFragmentManager");}
             catch(NoSuchMethodException absent){return new Snapshot(roots,DynamicCleanupRules.sharedActivity(activity.getClass().getName()));}
-            Object manager=getter.invoke(activity);
+            getter.setAccessible(true);Object manager=getter.invoke(activity);
             var seen=Collections.newSetFromMap(new IdentityHashMap<Object,Boolean>());
             int[] budget={96};
             if(!visit(manager,content,roots,seen,budget,0))return new Snapshot(Map.of(),true);
@@ -34,22 +39,25 @@ final class FragmentCleanupScope {
     }
     private static boolean visit(Object manager,View content,Map<View,String> roots,Set<Object> seen,int[] budget,int depth)throws ReflectiveOperationException{
         if(manager==null||depth>8||!seen.add(manager))return false;
-        Object result=manager.getClass().getMethod("getFragments").invoke(manager);
+        Object result=call(manager,"getFragments");
         if(!(result instanceof List<?> list))return false;
         for(Object fragment:list){
             if(--budget[0]<0)return false;if(fragment==null)continue;
             var type=fragment.getClass();
-            Object raw=type.getMethod("getView").invoke(fragment);
+            Object raw=call(fragment,"getView");
             if(!(raw instanceof View root)||!root.isAttachedToWindow()||!under(root,content))continue;
-            boolean active=Boolean.TRUE.equals(type.getMethod("isResumed").invoke(fragment))&&Boolean.TRUE.equals(type.getMethod("isVisible").invoke(fragment));
+            boolean active=Boolean.TRUE.equals(call(fragment,"isResumed"))&&Boolean.TRUE.equals(call(fragment,"isVisible"));
             String name=active&&DynamicCleanupRules.pageOwner(type.getName())?type.getName():BLOCKED;
             String previous=roots.putIfAbsent(root,name);
             if(previous!=null)roots.put(root,BLOCKED);
-            if(!active)continue;
-            Object child=type.getMethod("getChildFragmentManager").invoke(fragment);
+            if(!active||BLOCKED.equals(name))continue;
+            Object child=call(fragment,"getChildFragmentManager");
             if(!visit(child,content,roots,seen,budget,depth+1))return false;
         }
         return true;
+    }
+    private static Object call(Object receiver,String name)throws ReflectiveOperationException{
+        var method=receiver.getClass().getMethod(name);method.setAccessible(true);return method.invoke(receiver);
     }
     private static boolean under(View child,View root){
         for(View x=child;x!=null;){if(x==root)return true;ViewParent p=x.getParent();x=p instanceof View parent?parent:null;}return false;

@@ -41,6 +41,8 @@ public final class DynamicCleanupSmokeTest {
         check(DynamicCleanupCodec.decode(safe,410402).pageSkipped());
         check(DynamicCleanupCodec.decode(DynamicCleanupCodec.encode(410401,profile,true),410401).values().get(Scene.SHARE).contains("测试菜单"));
         try{DynamicCleanupCodec.decode("invalid",410401);throw new AssertionError("invalid accepted");}catch(IllegalArgumentException expected){}
+        check(DynamicCleanupRules.protectedResource("payment_confirm")&&!DynamicCleanupRules.optionalResource("payment_coupon_banner"));
+        check(fragment.equals(DynamicCleanupRules.scopeOf(DynamicCleanupRules.pageKey(fragment,"coupon_banner","content","android.view.View"))));
         System.out.println("dynamic cleanup scope and backup smoke checks passed");
     }
 }
