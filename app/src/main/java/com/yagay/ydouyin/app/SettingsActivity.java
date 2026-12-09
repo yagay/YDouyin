@@ -66,7 +66,7 @@ public class SettingsActivity extends Activity {
             if(!panelMode()&&state==null)entry().handle(getIntent());
         }catch(RuntimeException|LinkageError failure){startupFailure(failure);}
     }
-    @Override protected void onResume(){super.onResume();if(ready){((YDouyinApp)getApplication()).observe(serviceObserver);safeConnect();applyWindowAppearance();if(!panelMode()){readTarget();loadTransferredEvidence();refreshDashboard();entry().refresh(false);}}}
+    @Override protected void onResume(){super.onResume();if(ready){((YDouyinApp)getApplication()).observe(serviceObserver);safeConnect();applyWindowAppearance();if(!panelMode()){readTarget();loadTransferredEvidence();refreshDashboard();autoReadRuntimeEvidence();entry().refresh(false);}}}
     @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(ready&&!panelMode()){safeConnect();entry().handle(intent);}}
     @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results){super.onRequestPermissionsResult(code,permissions,results);if(!panelMode())entry().permissionResult(code,results);}
     @Override protected void onPause(){dashboardHandler.removeCallbacks(dashboardRefresh);if(dashboard!=null)dashboard.flushDraft();listenPrefs(null);((YDouyinApp)getApplication()).removeObserver(serviceObserver);super.onPause();}
@@ -294,7 +294,7 @@ public class SettingsActivity extends Activity {
         if(!masterSaving&&preferences!=null)dashboard.syncExternal(currentSettings(),Map.of());
         boolean observed=runtimeEvidence!=null&&runtimeEvidence.build()==targetBuild;
         if(!observed)runtimeEvidence=null;
-        String runtimeStatus=observed?"有历史运行快照 · "+new java.text.SimpleDateFormat("MM-dd HH:mm:ss",Locale.getDefault()).format(new Date(runtimeEvidence.time())):preferences==null?"等待 LSPosed 连接":"Hook 待验证";
+        String runtimeStatus=observed?"有历史运行快照 · "+new java.text.SimpleDateFormat("MM-dd HH:mm:ss",Locale.getDefault()).format(new Date(runtimeEvidence.time())):preferences==null?"等待 LSPosed 连接":"尚未读取宿主运行证据";
         dashboard.updateDashboardClient(new CommonCatalogHost.DashboardClient("抖音",Options.TARGET,targetInstalled,targetSummary,compatibility),runtimeStatus,preferences!=null,observed);
         var cards=statusSlots.getCards();var client=statusSlots.getClient();client.removeAllViews();
         cards.clientSummary(client,"抖音",Options.TARGET,targetInstalled,targetSummary,compatibility,observed?runtimeStatus:connectionSummary,preferences!=null,observed);
@@ -350,26 +350,21 @@ public class SettingsActivity extends Activity {
         CommonDetailDialogs.details(theme().shared,"抖音功能检测","此页仅展示独立模块可读取的配置。未取得宿主快照，不能标记已注册、已观察或生效。",rows,true);
     }
     private void loadTransferredEvidence(){var saved=RuntimeEvidenceProvider.read(this);if(saved!=null&&(runtimeEvidence==null||saved.time()>=runtimeEvidence.time()))runtimeEvidence=saved;}
+    private void autoReadRuntimeEvidence(){
+        if(!targetInstalled||evidenceReading||!getSharedPreferences("diagnostic_export",MODE_PRIVATE).getBoolean("auto_root",false))return;
+        readRuntimeEvidence(false,false);
+    }
+    private void readRuntimeEvidence(boolean open,boolean notify){
+        if(evidenceReading||!targetInstalled)return;evidenceReading=true;long build=targetBuild;
+        new Thread(()->{var result=RootRuntimeEvidence.read(this);runOnUiThread(()->{evidenceReading=false;if(isDestroyed()||isFinishing())return;readTarget();if(build!=targetBuild)return;var value=result.snapshot();if(value!=null&&(runtimeEvidence==null||value.time()>=runtimeEvidence.time()))runtimeEvidence=value;refreshDashboard();if(value==null&&notify)notifyUser("未读取到宿主快照，请在抖音长按菜单打开 YDouyin 设置");else if(value!=null&&open)showFeatureStatus();});},"YDouyin-evidence-read").start();
+    }
     private void requestRuntimeEvidence(boolean open){
         loadTransferredEvidence();refreshDashboard();
         if(runtimeEvidence!=null&&runtimeEvidence.build()==targetBuild){if(open)showFeatureStatus();else notifyUser("已读取最近一次宿主证据");return;}
         if(evidenceReading||!targetInstalled)return;
         theme().dialog().setTitle("读取宿主运行证据").setMessage("需要 Root 授权，只读取当前用户抖音的结构化诊断快照。先打开抖音并返回本模块以生成记录。不会读取内容或账号数据。")
             .setNegativeButton("取消",null).setPositiveButton("读取",(d,w)->{
-                if(evidenceReading)return;evidenceReading=true;
-                long build=targetBuild;String directory;
-                try{directory=getPackageManager().getApplicationInfo(Options.TARGET,0).dataDir;}
-                catch(Exception e){evidenceReading=false;notifyUser("无法读取宿主路径");return;}
-                new Thread(()->{
-                    var result=com.yagay.hook.CommonRuntimeSnapshot.readRoot(directory,Options.TARGET,build,SettingsCatalog.all().stream().map(SettingsCatalog.Item::key).toList());
-                    runOnUiThread(()->{
-                        evidenceReading=false;if(isDestroyed()||isFinishing())return;
-                        readTarget();if(build!=targetBuild)return;
-                        runtimeEvidence=result;refreshDashboard();
-                        if(result==null)notifyUser("未取得有效快照，请检查 Root 或先打开抖音");
-                        else if(open)showFeatureStatus();
-                    });
-                },"YDouyin-evidence-read").start();
+                readRuntimeEvidence(open,true);
             }).show();
     }
     private static CommonDashboardPages.Action action(String title,String summary,String icon,boolean danger,Runnable callback){

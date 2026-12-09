@@ -99,7 +99,7 @@ public final class DiagnosticExportActivity extends Activity {
         new Thread(()->{
             var disk=ProcessDiagnostics.collectHostRoot(this);
             if("ROOT GRANTED".equals(disk.get("root/status.txt"))){disk.put("logcat/module.txt",readRoot());disk.putAll(HostDiagnosticCollector.collect(this));}
-            runOnUiThread(()->{if(isFinishing()||isDestroyed())return;sections.putAll(disk);collecting=false;notice.setText("完整采集结束，请检查报告后保存。缺失来源会在 status/ 中说明。");render();});
+            runOnUiThread(()->{if(isFinishing()||isDestroyed())return;sections.putAll(disk);if(disk.containsKey("features/host-root.txt"))sections.put("HOST_RUNTIME.txt","Historical root snapshot (not live):\n"+disk.get("features/host-root.txt"));collecting=false;notice.setText("完整采集结束，请检查报告后保存。缺失来源会在 status/ 中说明。");render();});
         },"YDouyin-DiagnosticRoot").start();
     }
     private static String readRoot(){
