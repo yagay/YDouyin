@@ -172,7 +172,13 @@ public final class YDouyinHook extends XposedModule {
                 HookRegistry.contract(this,target,GuardedHook.wrap("YDouyinHook-2", chain -> {
                     Object result = chain.proceed();
                     HomeTabRules current = homeTabs;
-                    return current != null && result instanceof List<?> tabs ? current.filter(tabs) : result;
+                    if(current==null||!(result instanceof List<?> tabs))return result;
+                    Object filtered=current.filter(tabs);
+                    if(SettingsRegistry.flag(preferences,"nativePanelCleanup")){
+                        DynamicCleanup.observe(DynamicCleanupRules.Scene.TOP,List.of());
+                        DynamicCleanup.observe(DynamicCleanupRules.Scene.BOTTOM,List.of());
+                    }
+                    return filtered;
                 }),()->{Method declared=contract.getDeclaredMethod(method.getName());if(!isStringList(declared))throw new NoSuchMethodException();return HostMethods.named(implementation,declared.getName(),List.class);});
                 installed++;
             }

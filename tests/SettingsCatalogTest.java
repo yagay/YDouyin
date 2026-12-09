@@ -23,7 +23,7 @@ public final class SettingsCatalogTest {
         check(flags.equals(SettingsRegistry.flagKeys()),"flag coverage");
         check(choices.equals(SettingsRegistry.choiceKeys()),"choice coverage");
         check(fields.equals(new HashSet<>(SettingsFields.ALL.stream().map(SettingsFields.Spec::key).toList())),"field coverage");
-        check(flags.size()==87&&choices.size()==23&&fields.size()==12,"preserve all original settings and add dynamic cleanup entry");
+        check(flags.size()==91&&choices.size()==23&&fields.size()==12,"preserve all original settings and add dynamic cleanup entry");
         check(SettingsRegistry.flagDefault("moduleEnabled"),"master preserves previous behavior");
         check(SettingsRegistry.flagDefault("nativePanelSettings"),"native panel default preserved");
         check(!SettingsRegistry.flagDefault("enabled"),"filter default preserved");

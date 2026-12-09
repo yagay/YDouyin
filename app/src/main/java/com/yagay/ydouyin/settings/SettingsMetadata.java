@@ -4,7 +4,7 @@ package com.yagay.ydouyin;
 final class SettingsMetadata {
     private SettingsMetadata() {}
     static final String[] ZONES = {"TopLeft", "TopRight", "BottomLeft", "BottomRight"};
-    static final String[] CONTROL_ALPHA_LABELS = {"跟随统一设置", "100%（原样）", "75%", "50%", "25%", "隐藏图标"};
+    static final String[] CONTROL_ALPHA_LABELS = {"跟随统一设置", "100%（原样）", "75%", "50%", "25%", "隐藏控件（优先整行）", "仅隐藏图标"};
     static final String[] BAR_KEYS = {"alphaTopTab", "alphaBottomTab"};
     static final String[] BAR_LABELS = {"首页顶部栏", "首页底部栏"};
     static final String[] BAR_ALPHA_LABELS = {"跟随抖音", "100%（原样）", "75%", "50%", "25%", "隐藏"};

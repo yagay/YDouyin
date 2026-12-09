@@ -32,7 +32,7 @@ final class FeedAppearance implements Application.ActivityLifecycleCallbacks {
     static final String[] BAR_ALPHA_LABELS = SettingsMetadata.BAR_ALPHA_LABELS;
     static final String[] CONTROL_KEYS = SettingsMetadata.CONTROL_KEYS;
     static final String[] CONTROL_LABELS = SettingsMetadata.CONTROL_LABELS;
-    private static final int[] ALPHA_VALUES = {-1, 100, 75, 50, 25, 0};
+    private static final int[] ALPHA_VALUES = {-1, 100, 75, 50, 25, 0, 0};
 
     private static FeedAppearance installed;
     private final WeakHashMap<Activity,Boolean> cleanSessions=new WeakHashMap<>();
@@ -53,7 +53,7 @@ final class FeedAppearance implements Application.ActivityLifecycleCallbacks {
 
     private final SharedPreferences.OnSharedPreferenceChangeListener listener = (ignored, key) -> {
         if (key == null || key.equals("controlAlpha") || key.equals("hideStatusBar")
-                || key.equals("hideNavigationBar") || key.startsWith("alpha") || key.equals("restoreControlsWhenPaused")) main.post(()->{restartPausePoll();refresh();});
+                || key.equals("hideNavigationBar") || key.startsWith("alpha") || key.equals("restoreControlsWhenPaused") || key.endsWith("ControlCount")) main.post(()->{restartPausePoll();refresh();});
     };
 
     FeedAppearance(SharedPreferences prefs) {
@@ -93,25 +93,27 @@ final class FeedAppearance implements Application.ActivityLifecycleCallbacks {
         controls.put(view, new ControlState());
         var attachment=new View.OnAttachStateChangeListener() {
             @Override public void onViewAttachedToWindow(View attached) {
-                main.post(() -> applyOpacity(attached));
+                main.post(() -> firstDraw(attached));
             }
             @Override public void onViewDetachedFromWindow(View detached) {
-                callbacks.run(()->restoreOpacity(detached));
+                callbacks.run(()->{cancelFirstDraw(detached);restoreOpacity(detached);});
             }
         };
         controls.get(view).listener=attachment;
         view.addOnAttachStateChangeListener(attachment);
-        if (view.isAttachedToWindow()) applyOpacity(view);
+        if (view.isAttachedToWindow()) firstDraw(view);
     }
 
     private static final class ControlState {
         View.OnAttachStateChangeListener listener;
         Float originalAlpha, appliedAlpha;
         int hiddenVisibility=-1;
-        java.lang.ref.WeakReference<View> hiddenTarget;
+        java.lang.ref.WeakReference<View> hiddenTarget,countTarget;
+        android.view.ViewTreeObserver.OnPreDrawListener first;
+        android.view.ViewTreeObserver firstObserver;
     }
 
-    private int configured(View view) {
+    private static String keyFor(View view) {
         String key = null;
         for (Class<?> type = view.getClass(); type != null; type = type.getSuperclass()) {
             String name = type.getName();
@@ -124,6 +126,9 @@ final class FeedAppearance implements Application.ActivityLifecycleCallbacks {
             else if(name.equals(BOTTOM))key=BAR_KEYS[1];
             if (key != null) break;
         }
+        return key;
+    }
+    private int configured(String key) {
         int selected = key == null ? 0 : SettingsRegistry.choice(prefs,key);
         return selected > 0 && selected < ALPHA_VALUES.length ? ALPHA_VALUES[selected] : (key!=null&&(key.equals(BAR_KEYS[0])||key.equals(BAR_KEYS[1]))?100:SettingsFields.number(prefs,"controlAlpha"));
     }
@@ -150,11 +155,45 @@ final class FeedAppearance implements Application.ActivityLifecycleCallbacks {
         }
         return false;
     }
+    private void firstDraw(View view){
+        if(!callbacks.active()||!view.isAttachedToWindow())return;
+        ControlState state=controls.get(view);
+        if(state==null||state.first!=null)return;
+        var observer=view.getViewTreeObserver();
+        if(!observer.isAlive()){applyOpacity(view);return;}
+        state.firstObserver=observer;
+        state.first=()->{
+            cancelFirstDraw(view);
+            callbacks.run(()->applyOpacity(view));
+            return !view.isLayoutRequested()||!callbacks.active();
+        };
+        observer.addOnPreDrawListener(state.first);view.invalidate();
+    }
+    private void cancelFirstDraw(View view){
+        ControlState state=controls.get(view);if(state==null||state.first==null)return;
+        var listener=state.first;var previous=state.firstObserver;state.first=null;state.firstObserver=null;
+        if(previous!=null&&previous.isAlive())previous.removeOnPreDrawListener(listener);
+        var current=view.getViewTreeObserver();if(current!=previous&&current.isAlive())current.removeOnPreDrawListener(listener);
+    }
+    private static String countKey(String key){
+        if(key==null)return null;
+        return switch(key){case "alphaLike"->"hideLikeControlCount";case "alphaComment"->"hideCommentControlCount";case "alphaShare"->"hideShareControlCount";case "alphaCollect"->"hideCollectControlCount";default->null;};
+    }
     private void applyOpacity(View view) {
         ControlState state = controls.get(view);
         if (state == null) return;
-        int configured = sessionClean(view) ? 0 : !isBar(view) && SettingsRegistry.flag(prefs,"restoreControlsWhenPaused") && Boolean.FALSE.equals(playing) ? 100 : configured(view);
+        String key=keyFor(view);
+        boolean temporary=sessionClean(view),paused=!isBar(view)&&SettingsRegistry.flag(prefs,"restoreControlsWhenPaused")&&Boolean.FALSE.equals(playing);
+        int configured=temporary?0:paused?100:configured(key);
+        int choice=key==null?0:SettingsRegistry.choice(prefs,key);
         restoreOpacity(view);
+        String countKey=countKey(key);
+        if(!temporary&&!paused&&countKey!=null&&SettingsRegistry.flag(prefs,countKey)){
+            View count=compactCount(view);
+            if(count!=null&&count.getVisibility()==View.VISIBLE){
+                count.setVisibility(View.GONE);state.countTarget=new java.lang.ref.WeakReference<>(count);
+            }
+        }
         if (configured < 0 || configured >= 100) return;
         state.originalAlpha = view.getAlpha();
         state.appliedAlpha = state.originalAlpha * configured / 100f;
@@ -164,7 +203,7 @@ final class FeedAppearance implements Application.ActivityLifecycleCallbacks {
             int visibility=View.INVISIBLE;
             // Collapse only a verified small linear row consisting of this icon and a count.
             // Do not collapse entire navigation bars, native render containers or temporary clean mode.
-            if(!isBar(view)&&!sessionClean(view)){
+            if(!isBar(view)&&!temporary&&choice!=6){
                 View row=compactControlRow(view);
                 if(row!=null){target=row;visibility=View.GONE;}
                 else if(view.getParent() instanceof android.widget.LinearLayout)visibility=View.GONE;
@@ -184,21 +223,26 @@ final class FeedAppearance implements Application.ActivityLifecycleCallbacks {
                 && com.yagay.hook.ReversibleValue.owns(view.getAlpha(),state.appliedAlpha)) view.setAlpha(state.originalAlpha);
         View target=state.hiddenTarget==null?null:state.hiddenTarget.get();
         if(target!=null&&state.hiddenVisibility>=0&&com.yagay.hook.ReversibleValue.owns(target.getVisibility(),state.hiddenVisibility))target.setVisibility(View.VISIBLE);
-        state.originalAlpha = null; state.appliedAlpha = null; state.hiddenTarget=null;state.hiddenVisibility=-1;
+        View count=state.countTarget==null?null:state.countTarget.get();
+        if(count!=null&&count.getVisibility()==View.GONE)count.setVisibility(View.VISIBLE);
+        state.countTarget=null;state.originalAlpha = null; state.appliedAlpha = null; state.hiddenTarget=null;state.hiddenVisibility=-1;
     }
 
     private static View compactControlRow(View icon){
-        if(!(icon.getParent() instanceof android.widget.LinearLayout row)||!(row.getParent() instanceof android.widget.LinearLayout))return null;
-        if(row.getChildCount()!=2||row.getWidth()<=0||row.getHeight()<=0)return null;
+        return compactCount(icon)!=null&&icon.getParent() instanceof android.widget.LinearLayout row&&row.getParent() instanceof android.widget.LinearLayout?row:null;
+    }
+    private static View compactCount(View icon){
+        if(!(icon.getParent() instanceof android.widget.LinearLayout row)||row.getChildCount()!=2)return null;
         View other=row.getChildAt(0)==icon?row.getChildAt(1):row.getChildAt(0);
         if(!(other instanceof android.widget.TextView text)||other.isClickable()||other.isLongClickable())return null;
         CharSequence raw=text.getText();if(raw==null||!raw.toString().trim().matches("[0-9０-９.,+万亿wWkK]+"))return null;
-        return row;
+        return other;
     }
 
     private void refreshControls() {
         for (View view : controls.keys().toArray(new View[0])) {
-            if (view.isAttachedToWindow()) applyOpacity(view);
+            ControlState state=controls.get(view);
+            if (view.isAttachedToWindow()&&state!=null&&state.first==null) applyOpacity(view);
         }
     }
     private void refresh() {
@@ -280,7 +324,7 @@ final class FeedAppearance implements Application.ActivityLifecycleCallbacks {
         cleanSessions.clear();
         for(Activity a:active.keySet().toArray(new Activity[0]))try{onActivityPaused(a);}catch(RuntimeException|LinkageError e){HookDiagnostics.record(Log.WARN,"系统栏恢复失败");}
         for(View v:controls.keys().toArray(new View[0])){
-            try{restoreOpacity(v);}catch(RuntimeException|LinkageError e){HookDiagnostics.record(Log.WARN,"控件恢复失败");}
+            try{cancelFirstDraw(v);restoreOpacity(v);}catch(RuntimeException|LinkageError e){HookDiagnostics.record(Log.WARN,"控件恢复失败");}
             try{ControlState s=controls.get(v);if(s!=null&&s.listener!=null)v.removeOnAttachStateChangeListener(s.listener);}catch(RuntimeException|LinkageError e){HookDiagnostics.record(Log.WARN,"控件监听解绑失败");}
         }
         controls.clear();active.clear();if(installed==this)installed=null;

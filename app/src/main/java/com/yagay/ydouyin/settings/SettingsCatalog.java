@@ -114,6 +114,10 @@ final class SettingsCatalog {
         add(items,"alphaShare","分享图标","",Page.CLEANUP,"播放器控件",Kind.CHOICE,null);
         add(items,"alphaCollect","收藏图标","",Page.CLEANUP,"播放器控件",Kind.CHOICE,null);
         add(items,"alphaMusic","音乐封面","",Page.CLEANUP,"播放器控件",Kind.CHOICE,null);
+        add(items,"hideLikeControlCount","隐藏点赞数量","仅确认的独立数字标签",Page.CLEANUP,"播放器控件",Kind.FLAG,null);
+        add(items,"hideCommentControlCount","隐藏评论数量","仅确认的独立数字标签",Page.CLEANUP,"播放器控件",Kind.FLAG,null);
+        add(items,"hideShareControlCount","隐藏分享数量","仅确认的独立数字标签",Page.CLEANUP,"播放器控件",Kind.FLAG,null);
+        add(items,"hideCollectControlCount","隐藏收藏数量","仅确认的独立数字标签",Page.CLEANUP,"播放器控件",Kind.FLAG,null);
         add(items,"alphaTopTab","首页顶部栏","",Page.CLEANUP,"首页导航",Kind.CHOICE,null);
         add(items,"alphaBottomTab","首页底部栏","",Page.CLEANUP,"首页导航",Kind.CHOICE,null);
         for(var opt:HomeTabRules.TOP)add(items,opt.key(),opt.label(),"需重新打开抖音",Page.CLEANUP,"首页导航",Kind.FLAG,null);for(var opt:HomeTabRules.BOTTOM)add(items,opt.key(),opt.label(),"需重新打开抖音",Page.CLEANUP,"首页导航",Kind.FLAG,null);
