@@ -114,6 +114,7 @@ final class HostLongPress {
     }
 
     private static void openSettings(Activity activity) {
+        HostRuntimeSnapshot.flush(activity);
         try {
             activity.startActivity(new Intent().setClassName("com.yagay.ydouyin","com.yagay.ydouyin.PanelSettingsActivity"));
         } catch (android.content.ActivityNotFoundException unavailable) {

@@ -13,6 +13,7 @@ import java.util.concurrent.atomic.AtomicLong;
 
 /** Event-driven private host snapshot, no periodic task, network transfer or exported writer. */
 final class HostRuntimeSnapshot implements Application.ActivityLifecycleCallbacks{
+    private static volatile HostRuntimeSnapshot installed;
     private final Application application;
     private final SharedPreferences preferences;
     private final long build;
@@ -21,20 +22,25 @@ final class HostRuntimeSnapshot implements Application.ActivityLifecycleCallback
     static void install(Application a,SharedPreferences p,long build){
         if(p==null)return;
         var snapshot=new HostRuntimeSnapshot(a,p,build);
+        installed=snapshot;
         a.registerActivityLifecycleCallbacks(snapshot);
-        HostResources.own("runtime-evidence-snapshot",()->a.unregisterActivityLifecycleCallbacks(snapshot));
+        HostResources.own("runtime-evidence-snapshot",()->{installed=null;a.unregisterActivityLifecycleCallbacks(snapshot);});
     }
+    static void flush(Activity a){var snapshot=installed;if(snapshot!=null&&HostResources.active()&&a.getApplication()==snapshot.application){snapshot.write(true);}}
     private void capture(){
         long now=SystemClock.elapsedRealtime(),previous=last.get();
         if(now-previous<1000||!last.compareAndSet(previous,now))return;
-        HookRegistry.scan(()->{
+        HookRegistry.scan(()->write(false));
+    }
+    private synchronized void write(boolean transfer){
+            if(!HostResources.active())return;
             FileOutputStream out=null;AtomicFile file=null;
             try{
                 String data=com.yagay.hook.CommonRuntimeSnapshot.encode(Options.TARGET,build,System.currentTimeMillis(),DiagnosticFeatures.runtimeRows(preferences));
                 file=new AtomicFile(new File(application.getFilesDir(),"ycommon-runtime-v1.txt"));
                 out=file.startWrite();out.write(data.getBytes(StandardCharsets.UTF_8));file.finishWrite(out);out=null;
+                if(transfer)RuntimeEvidenceProvider.publish(application,data);
             }catch(Exception|LinkageError e){if(file!=null&&out!=null)file.failWrite(out);HookDiagnostics.record(5,"Runtime snapshot unavailable "+e.getClass().getSimpleName());}
-        });
     }
     public void onActivityResumed(Activity a){capture();}
     public void onActivityPaused(Activity a){capture();}

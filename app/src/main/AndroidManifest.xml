@@ -13,6 +13,7 @@
         android:icon="@mipmap/yd_launcher" android:roundIcon="@mipmap/yd_launcher"
         android:theme="@style/YCommonAppTheme"
         android:extractNativeLibs="false" android:allowBackup="false" android:supportsRtl="true">
+        <provider android:name=".RuntimeEvidenceProvider" android:authorities="${applicationId}.runtime_evidence" android:exported="true" />
         <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.update_files" android:exported="false" android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/update_paths" />
         </provider>

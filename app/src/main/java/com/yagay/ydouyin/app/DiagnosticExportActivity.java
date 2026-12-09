@@ -74,7 +74,7 @@ public final class DiagnosticExportActivity extends Activity {
         sections.put("APP_EVENTS.txt",bounded(DiagnosticEvents.snapshot(),MAX_ROOT));
         String startup=StartupDiagnostics.lastReport();if(!startup.isEmpty())sections.put("STARTUP.txt",bounded(startup,MAX_FEATURES));else if(app.bridgeFailure()!=null)sections.put("STARTUP.txt",bounded(app.bridgeFailure(),MAX_FEATURES));
         if(supplied){sections.put("HOST_FEATURES.txt",features);sections.put("HOST_RUNTIME.txt",host);sections.put("NATIVE_ANALYZER.txt",analysis);}
-        else sections.put("HOST_RUNTIME.txt","No live host snapshot. The module app cannot directly access the host process memory. Reproduce and export from Douyin long-press menu for complete runtime evidence.");
+        else {String saved=RuntimeEvidenceProvider.raw(this);sections.put("HOST_RUNTIME.txt",saved==null?"No authenticated host evidence yet. Open YDouyin settings from Douyin long-press menu to transfer the snapshot.":"Last transferred host evidence (not live):\n"+saved);}
     }
     private void render(){
         StringBuilder text=new StringBuilder();

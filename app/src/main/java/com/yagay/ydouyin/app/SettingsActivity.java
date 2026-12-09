@@ -66,7 +66,7 @@ public class SettingsActivity extends Activity {
             if(!panelMode()&&state==null)entry().handle(getIntent());
         }catch(RuntimeException|LinkageError failure){startupFailure(failure);}
     }
-    @Override protected void onResume(){super.onResume();if(ready){((YDouyinApp)getApplication()).observe(serviceObserver);safeConnect();applyWindowAppearance();if(!panelMode())entry().refresh(false);}}
+    @Override protected void onResume(){super.onResume();if(ready){((YDouyinApp)getApplication()).observe(serviceObserver);safeConnect();applyWindowAppearance();if(!panelMode()){readTarget();loadTransferredEvidence();refreshDashboard();entry().refresh(false);}}}
     @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(ready&&!panelMode()){safeConnect();entry().handle(intent);}}
     @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results){super.onRequestPermissionsResult(code,permissions,results);if(!panelMode())entry().permissionResult(code,results);}
     @Override protected void onPause(){dashboardHandler.removeCallbacks(dashboardRefresh);if(dashboard!=null)dashboard.flushDraft();listenPrefs(null);((YDouyinApp)getApplication()).removeObserver(serviceObserver);super.onPause();}
@@ -107,7 +107,7 @@ public class SettingsActivity extends Activity {
         host.defaultFavorites(List.of("nativePanelCleanup","diagnostics"));
         host.onCategoryReset(id->resetFeatureCategory(id));
         int icon=getApplicationInfo().icon!=0?getApplicationInfo().icon:android.R.drawable.ic_menu_manage;
-        host.detailedDashboardHome("Y抖音","模块 "+moduleVersion(),icon,preferences==null?"等待 LSPosed 连接":"Hook 待验证",preferences!=null,
+        host.detailedDashboardHome("Y抖音","模块 "+moduleVersion(),icon,preferences==null?"等待 LSPosed 连接":"尚未收到宿主证据",preferences!=null,
             new CommonCatalogHost.DashboardClient("抖音",Options.TARGET,targetInstalled,targetSummary,compatibility),REFERENCE,
             this::openDouyin,this::restartDouyin,this::shareDiagnostics,this::safeConnect,this::openReleases,updater().statusText());
         master=host.toggle(host.content(0),"moduleEnabled","模块总开关","首次启用需要重启宿主",
@@ -120,12 +120,12 @@ public class SettingsActivity extends Activity {
         statusSlots=CommonDashboardPages.status(t.shared,host.content(2),rootStatus,this::checkRoot,
             moduleVersion(),REFERENCE,"Hook 注册不等于实际生效；其他版本仅动态匹配，未确认能力保留原生行为。",
             List.of(action("功能检测详情","查看逐项配置及证据边界","status",false,this::showFeatureStatus),
-                action("读取宿主运行证据","需要 Root · 仅读取结构化快照","file",false,()->requestRuntimeEvidence(false)),
+                action("读取宿主运行证据","优先读取已同步证据 · Root 备用","file",false,()->requestRuntimeEvidence(false)),
                 action("动态清理与原生分析","在抖音长按菜单查看宿主运行证据","scan",false,this::openDiagnosticSettings)),
             List.of(action("导出诊断日志","用于核对运行与失效原因","export",false,this::shareDiagnostics)));
         var evidenceGroups=new ArrayList<CommonDashboardCards.EvidenceGroup>();
         for(String group:List.of("模块与配置","播放与原生接口","系统媒体与后台播放","界面与原生菜单","广告与内容过滤","动态清理与业务发现"))
-            evidenceGroups.add(new CommonDashboardCards.EvidenceGroup(group,List.of(new CommonDetailDialogs.Detail("待检测","尚无宿主运行快照","请在抖音视频长按菜单中运行功能状态或原生分析并导出日志"))));
+            evidenceGroups.add(new CommonDashboardCards.EvidenceGroup(group,List.of(new CommonDetailDialogs.Detail("待检测","尚未收到当前版本宿主证据","请在抖音长按菜单打开 YDouyin 设置以同步证据"))));
         statusSlots.getCards().evidenceGroups(statusSlots.getEvidence(),evidenceGroups,evidenceExpansion);
         renderTools();
         shell=host.getView();
@@ -349,7 +349,10 @@ public class SettingsActivity extends Activity {
         }
         CommonDetailDialogs.details(theme().shared,"抖音功能检测","此页仅展示独立模块可读取的配置。未取得宿主快照，不能标记已注册、已观察或生效。",rows,true);
     }
+    private void loadTransferredEvidence(){var saved=RuntimeEvidenceProvider.read(this);if(saved!=null&&(runtimeEvidence==null||saved.time()>=runtimeEvidence.time()))runtimeEvidence=saved;}
     private void requestRuntimeEvidence(boolean open){
+        loadTransferredEvidence();refreshDashboard();
+        if(runtimeEvidence!=null&&runtimeEvidence.build()==targetBuild){if(open)showFeatureStatus();else notifyUser("已读取最近一次宿主证据");return;}
         if(evidenceReading||!targetInstalled)return;
         theme().dialog().setTitle("读取宿主运行证据").setMessage("需要 Root 授权，只读取当前用户抖音的结构化诊断快照。先打开抖音并返回本模块以生成记录。不会读取内容或账号数据。")
             .setNegativeButton("取消",null).setPositiveButton("读取",(d,w)->{
