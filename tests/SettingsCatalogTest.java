@@ -38,7 +38,7 @@ public final class SettingsCatalogTest {
         check(flags.equals(SettingsRegistry.flagKeys()),"flag coverage");
         check(choices.equals(SettingsRegistry.choiceKeys()),"choice coverage");
         check(fields.equals(new HashSet<>(SettingsFields.ALL.stream().map(SettingsFields.Spec::key).toList())),"field coverage");
-        check(flags.size()==82+SettingsMetadata.CLEANUP_OPTIONS.size()&&choices.size()==24&&fields.size()==12,"preserve original settings plus fixed cleanup catalog");
+        check(flags.size()==83+SettingsMetadata.CLEANUP_OPTIONS.size()&&choices.size()==24&&fields.size()==12,"preserve original settings plus fixed cleanup catalog");
         for(var option:SettingsMetadata.CLEANUP_OPTIONS){
             var item=SettingsCatalog.item(SettingsMetadata.canonicalFlag(option.key()));
             check(item!=null&&(item.page()==SettingsCatalog.Page.CLEANUP||item.page()==SettingsCatalog.Page.ADS)&&item.kind()==SettingsCatalog.Kind.FLAG,"fixed option catalog "+option.key());

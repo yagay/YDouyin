@@ -33,11 +33,16 @@ final class SettingsStore {
                 int max=(Integer)validated.getOrDefault("durationMax",read(prefs,SettingsCatalog.item("durationMax")));
                 MetadataFilter.validateDuration(min,max);
                 var editor=prefs.edit();
+                // A single atomic write resolves conflicting background policies. A legacy/import
+                // conflict uses pause as the conservative policy.
+                if(Boolean.TRUE.equals(validated.get("pauseWhenBackground")))editor.putBoolean("nativeKeepBackground",false);
+                else if(Boolean.TRUE.equals(validated.get("nativeKeepBackground")))editor.putBoolean("pauseWhenBackground",false);
                 if(validated.containsKey("hideLiveBanners")||validated.containsKey("hideLiveTaskBanner")){
                     if(!validated.containsKey("hideLiveTaskBanner"))editor.putBoolean("hideLiveTaskBanner",SettingsRegistry.flag(prefs,"hideLiveTaskBanner"));
                     editor.putBoolean("cleanupPolicyV2",true);
                 }
                 for(var e:validated.entrySet()){
+                    if(e.getKey().equals("nativeKeepBackground")&&Boolean.TRUE.equals(validated.get("pauseWhenBackground"))){editor.putBoolean(e.getKey(),false);continue;}
                     if(e.getValue() instanceof Boolean b)editor.putBoolean(e.getKey(),b);
                     else if(e.getValue() instanceof Integer n)editor.putInt(e.getKey(),n);
                     else editor.putString(e.getKey(),(String)e.getValue());

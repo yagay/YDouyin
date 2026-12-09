@@ -19,7 +19,7 @@ final class SettingsRegistry {
         "filterDuplicates", "filterAcrossPages", "filterWatched", "allowEmpty", "metadataAll", "fullScreenGestures", "watchHistory",
         "engineQuality", "watchCumulative", "watchWarn", 
         "zonedGestures", "nativePanelSettings", "nativePanelSave", "nativePanelTools", "zonedLongPress", "cleanModeDanmaku",
-        "rainbowDanmaku", "pauseWhenBackground", "resumeWhenForeground", "originalAspect", "restoreControlsWhenPaused", "highRefreshRate",
+        "rainbowDanmaku", "pauseWhenBackground", "resumeWhenForeground", "nativeKeepBackground", "originalAspect", "restoreControlsWhenPaused", "highRefreshRate",
         "calibrateSeek", "nativeSeekTimes", "hideStatusBar", "hideNavigationBar", "saveCommentMedia", "copyVoiceId",
         "saveLoadedVoice", "hideNoticeBadges", "downloadWifiOnly", "downloadDeduplicate", "nativePanelHistory", "nativePanelDownloads",
         "nativePanelMusic", "sharePanelSave", "cleanShareLink", "forceOfflineEnabled", "hideSplashAds", "hideDuxBadges",
@@ -50,6 +50,7 @@ final class SettingsRegistry {
         if(key.equals("inheritSpeed"))return choice(p,"defaultSpeed")==7;
         if(key.equals("pauseOnComplete"))return choice(p,"completionMode")==1;
         if(key.equals("autoNext"))return choice(p,"completionMode")==2;
+        if(key.equals("nativeKeepBackground"))return rawFlag(p,key,false)&&!rawFlag(p,"pauseWhenBackground",false);
         boolean value=rawFlag(p,key,flagDefault(key));
         String legacy=SettingsMetadata.legacyFlag(key);
         if(legacy!=null)value|=rawFlag(p,legacy,false);

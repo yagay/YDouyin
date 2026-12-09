@@ -31,6 +31,7 @@ final class DiagnosticFeatures {
         if(key.equals("engineQuality"))return "EngineQualityHook-1";
         if(key.equals("defaultSpeed"))return "ExtendedHooks-1";
         if(key.equals("completionMode"))return "ExtendedHooks-4";
+        if(key.equals("nativeKeepBackground"))return "NativeBackgroundPolicy-switch";
         if(key.equals("fullScreenGestures"))return "FullScreenGestures";
         if(key.startsWith("double")||key.equals("zonedGestures"))return "ExtendedHooks-3";
         if(key.startsWith("long")&&i.page()==SettingsCatalog.Page.PLAYER||key.equals("zonedLongPress"))return "HostLongPress-2";

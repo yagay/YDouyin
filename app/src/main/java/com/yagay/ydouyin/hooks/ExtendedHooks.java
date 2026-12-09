@@ -78,6 +78,7 @@ final class ExtendedHooks {
             isolated("离线缓存",()->installCache(bridge));
             isolated("双击手势",()->installGesture(bridge));
             isolated("播放结束",()->installPauseOnCompletion(bridge));
+            isolated("官方后台播放",()->NativeBackgroundPolicy.install(module,bridge,context,loader,preferences));
             isolated("清屏弹幕",()->CleanModeHooks.install(module, bridge, loader, preferences, mappings));
             isolated("原生时间",()->NativeTimeHook.install(module, bridge, loader, preferences, mappings));
             isolated("画质候选",()->PlaybackQualityHook.install(module, bridge, loader, preferences, mappings));

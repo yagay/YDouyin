@@ -194,7 +194,8 @@ final class SettingsCatalog {
         add(items,"watchCumulative","累计首页观看时间（同一进程，切后台不清零）","",Page.PLAYER,"观看时间",Kind.FLAG,null);
         add(items,"watchWarn","退出前 1 分钟提醒","",Page.PLAYER,"观看时间",Kind.FLAG,null);
         add(items,"idleTimer","无触摸操作自动退出","",Page.PLAYER,"观看时间",Kind.CHOICE,null);
-        add(items,"pauseWhenBackground","离开抖音到后台时暂停当前视频（候选）","",Page.AUDIO,"前后台切换",Kind.FLAG,null);
+        add(items,"nativeKeepBackground","原生后台音频（实验）","请求官方后台播放开关；保留官方支持范围、场景设置、系统媒体会话和音频焦点；与后台暂停互斥",Page.AUDIO,"前后台切换",Kind.FLAG,null);
+        add(items,"pauseWhenBackground","离开抖音到后台时暂停当前视频（候选）","与原生后台音频互斥",Page.AUDIO,"前后台切换",Kind.FLAG,null);
         add(items,"resumeWhenForeground","回到前台仅恢复模块暂停的同一作品（候选，需开启后台暂停）","",Page.AUDIO,"前后台切换",Kind.FLAG,"pauseWhenBackground");
         add(items,"originalAspect","原比例显示视频（实验，仅匹配的播放容器）","",Page.DISPLAY,"视频与进度",Kind.FLAG,null);
         add(items,"highRefreshRate","优先使用屏幕最高刷新率（系统可能限制）","",Page.DISPLAY,"视频与进度",Kind.FLAG,null);
