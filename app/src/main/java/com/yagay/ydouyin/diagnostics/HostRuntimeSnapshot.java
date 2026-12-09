@@ -27,6 +27,7 @@ final class HostRuntimeSnapshot implements Application.ActivityLifecycleCallback
         HostResources.own("runtime-evidence-snapshot",()->{installed=null;a.unregisterActivityLifecycleCallbacks(snapshot);});
     }
     static void flush(Activity a){var snapshot=installed;if(snapshot!=null&&HostResources.active()&&a.getApplication()==snapshot.application){snapshot.write(true);}}
+    static void checkpoint(){var s=installed;if(s!=null)s.capture();}
     private void capture(){
         long now=SystemClock.elapsedRealtime(),previous=last.get();
         if(now-previous<1000||!last.compareAndSet(previous,now))return;

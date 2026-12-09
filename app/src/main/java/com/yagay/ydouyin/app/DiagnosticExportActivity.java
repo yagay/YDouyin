@@ -54,6 +54,7 @@ public final class DiagnosticExportActivity extends Activity {
         setContentView(shell);
         try{getWindow().setDecorFitsSystemWindows(false);}catch(RuntimeException|LinkageError ignored){}
         collect();render();
+        collectLocal();
     }
     private void collect(){
         String version="unknown",hostVersion="not installed";
@@ -71,10 +72,14 @@ public final class DiagnosticExportActivity extends Activity {
             "\nConfiguration and registered/called hooks are not proof of effect. Main-process host coverage only. Recent events are bounded; old events may have expired. No raw user text settings.\n");
         try{sections.put("FEATURES.txt",bounded(DiagnosticFeatures.report(preferences,null),MAX_FEATURES));}
         catch(RuntimeException|LinkageError error){sections.put("FEATURES.txt","Catalog unavailable: "+error.getClass().getSimpleName());}
+        sections.put("FEATURE_MANIFEST.json",DiagnosticFeatures.manifest());
         sections.put("APP_EVENTS.txt",bounded(DiagnosticEvents.snapshot(),MAX_ROOT));
         String startup=StartupDiagnostics.lastReport();if(!startup.isEmpty())sections.put("STARTUP.txt",bounded(startup,MAX_FEATURES));else if(app.bridgeFailure()!=null)sections.put("STARTUP.txt",bounded(app.bridgeFailure(),MAX_FEATURES));
         if(supplied){sections.put("HOST_FEATURES.txt",features);sections.put("HOST_RUNTIME.txt",host);sections.put("NATIVE_ANALYZER.txt",analysis);}
         else {String saved=RuntimeEvidenceProvider.raw(this);sections.put("HOST_RUNTIME.txt",saved==null?"No authenticated host evidence yet. Open YDouyin settings from Douyin long-press menu to transfer the snapshot.":"Last transferred host evidence (not live):\n"+saved);}
+    }
+    private void collectLocal(){
+        collecting=true;render();new Thread(()->{var logs=ProcessDiagnostics.collect(this);runOnUiThread(()->{if(isFinishing()||isDestroyed())return;sections.putAll(logs);collecting=false;render();});},"YDouyin-log-collect").start();
     }
     private void render(){
         StringBuilder text=new StringBuilder();
@@ -90,7 +95,8 @@ public final class DiagnosticExportActivity extends Activity {
         if(collecting)return;collecting=true;render();notice.setText("正在读取模块专用日志…");
         new Thread(()->{
             String result=readRoot();
-            runOnUiThread(()->{if(isFinishing()||isDestroyed())return;sections.put("ROOT_MODULE_EVENTS.txt",result);collecting=false;notice.setText("Root 日志采集结束，请检查报告后保存。");render();});
+            var disk=ProcessDiagnostics.collectHostRoot(this);
+            runOnUiThread(()->{if(isFinishing()||isDestroyed())return;sections.put("ROOT_MODULE_EVENTS.txt",result);sections.putAll(disk);collecting=false;notice.setText("Root 日志采集结束，请检查报告后保存。");render();});
         },"YDouyin-DiagnosticRoot").start();
     }
     private static String readRoot(){
@@ -129,7 +135,7 @@ public final class DiagnosticExportActivity extends Activity {
             boolean ok=false;
             try(OutputStream stream=getContentResolver().openOutputStream(uri,"wt")){
                 if(stream==null)throw new IOException();
-                com.yagay.common.ReportZip.write(stream,copy);ok=true;
+                com.yagay.common.ReportZip.writeTree(stream,copy);ok=true;
             }catch(IOException|RuntimeException ignored){}
             final boolean success=ok;
             runOnUiThread(()->{if(!isFinishing()&&!isDestroyed()){save.setEnabled(true);Toast.makeText(this,success?"诊断 ZIP 已保存":"保存失败，请重新选择文件",Toast.LENGTH_LONG).show();}});

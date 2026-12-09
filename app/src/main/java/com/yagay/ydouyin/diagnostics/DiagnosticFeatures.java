@@ -75,6 +75,7 @@ final class DiagnosticFeatures {
         }
         return List.copyOf(rows);
     }
+    static String manifest(){var entries=new JSONArray();for(var item:SettingsCatalog.all())try{entries.put(new JSONObject().put("id",item.key()).put("title",item.title()).put("category",item.page().name()).put("route",evidenceRoute(item)).put("kind",item.kind().name()));}catch(JSONException ignored){}return entries.toString();}
     static String report(SharedPreferences prefs,Function<String,String> evidence){
         var out=new StringBuilder("YDouyin complete settings catalog\n");
         out.append("Configuration source: ").append(prefs==null?"unavailable (defaults only)":"remote preferences").append('\n');

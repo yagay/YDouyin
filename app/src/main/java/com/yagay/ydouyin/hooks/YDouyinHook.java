@@ -55,6 +55,7 @@ public final class YDouyinHook extends XposedModule {
     public void onPackageReady(PackageReadyParam param) {
         if (!Options.TARGET.equals(param.getPackageName()) || !param.isFirstPackage()) return;
         if (!started.compareAndSet(false, true)) return;
+        DiagnosticEvents.record("HOST package ready");
         try {
             Method attach = android.app.Application.class.getDeclaredMethod("attach", android.content.Context.class);
             var handle = new java.util.concurrent.atomic.AtomicReference<HookRegistryCore.Handle>();
@@ -76,6 +77,7 @@ public final class YDouyinHook extends XposedModule {
     private void initialize(android.content.Context context, ClassLoader loader, android.app.Application application) {
         if (!Options.TARGET.equals(android.app.Application.getProcessName())) return;
         hostContext=context.getApplicationContext();hostApplication=application;hostLoader=loader;
+        ProcessDiagnostics.init(context);
         HookDiagnostics.record(4,"HOST init");
         long build;
         try {
@@ -124,6 +126,7 @@ public final class YDouyinHook extends XposedModule {
         var scan = installRecommendFeed(loader, build);
         isolated("动态扫描",()->new ExtendedHooks(this, context, loader, preferences, scan).install());
         HookDiagnostics.record(4,"HOST ready");
+        HostRuntimeSnapshot.checkpoint();
     }
     private void isolated(String name,Runnable task){
         DiagnosticEvents.record("HOST feature init "+name);

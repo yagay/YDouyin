@@ -23,6 +23,7 @@ final class DiagnosticEvents {
             };
             LEDGER.record(parts[2],"",stage,parts.length>3?parts[3]:"",1);
         }
+        ProcessDiagnostics.record(4,safe,null);
         Log.i(TAG,safe);
     }
     static String snapshot(){

@@ -14,6 +14,7 @@ public final class YDouyinApp extends Application {
 
     @Override public void onCreate() {
         super.onCreate();
+        ProcessDiagnostics.init(this);
         DiagnosticEvents.record("APP process start");
         try {
             // Only this optional boundary resolves the framework service client.

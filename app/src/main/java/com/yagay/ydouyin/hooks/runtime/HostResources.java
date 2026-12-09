@@ -49,7 +49,7 @@ final class HostResources {
         DIALOGS.clear();
         try{MenuCleanup.closeAll();}catch(RuntimeException|LinkageError e){ok=false;}
         for(View v:new ArrayList<>(VIEWS.keySet()))try{if(v!=null)remove(v);}catch(RuntimeException|LinkageError e){ok=false;}
-        VIEWS.clear();HostAdapters.clear();AwemeAdapter.clear();ok=ok&&RELEASE_FAILURES.get()==0;HookDiagnostics.record(4,"terminal host stop: release requested, ok="+ok+"; generation resources released");return ok;
+        VIEWS.clear();HostAdapters.clear();AwemeAdapter.clear();ok=ok&&RELEASE_FAILURES.get()==0;HookDiagnostics.record(4,"terminal host stop: release requested, ok="+ok+"; generation resources released");ProcessDiagnostics.close();return ok;
     }
     static String summary(){return "\nHost resources: active="+active()+" owners="+OWNED.names()+" releaseFailures="+RELEASE_FAILURES.get()+"\n";}
 }
