@@ -75,6 +75,11 @@ public final class DynamicCleanupSmokeTest {
         check(DynamicCleanupRules.key(Scene.SEARCH_CARD,"mix_video|1|2|related_search_card")!=null);
         check(DynamicCleanupRules.key(Scene.SEARCH_CARD,"mix_cell|1|2|video_promotion_card")==null);
         check(DynamicCleanupRules.key(Scene.SEARCH_CARD,"mix_cell|1|2|ordinary_result")==null);
-        System.out.println("dynamic cleanup native framework, hybrid business and scene protection checks passed");
+        Object one=new Object(),two=new Object(),three=new Object();
+        check(DynamicCleanupRules.preservesEdge(List.of(one,two),List.of(one,two,three),false));
+        check(DynamicCleanupRules.preservesEdge(List.of(one,two),List.of(three,one,two),true));
+        check(!DynamicCleanupRules.preservesEdge(List.of(one,two),List.of(two,one,three),false));
+        check(!DynamicCleanupRules.preservesEdge(List.of(one,two),List.of(one),false));
+        System.out.println("dynamic cleanup native framework, hybrid and pagination safety checks passed");
     }
 }

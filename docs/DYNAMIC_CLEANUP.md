@@ -48,3 +48,7 @@ NativePageContracts installs independent search, profile, UI2 comment, Rips IM a
 ### Hybrid business card and owned view refinements
 
 Search mixed cards are now filtered at a proven full-list presentation boundary (only actual search adapters and homogeneous SearchMixFeed lists). Native-owned comment/IM/live view guards track layout dirtiness, not a bounded tree walk on every frame; detach releases visibility and observers, reattach rebinds without a global scan. Selection counters are counted only when a profile/search list actually changes. Hybrid internals remain opaque unless a business-specific verified owner supplies a component boundary.
+
+### Pagination and consolidated runtime status
+
+Full refresh and incremental search-card routes use independently validated signatures and native notification contracts. A filtered append/prepend must preserve the previously bound list by reference identity and order, otherwise fail open. Dynamic management shows selected/candidate and hit counts; diagnostics list exact guard registration/call states for native contracts and protected skips. No claim of complete real-device effects or arbitrary Compose/Lynx child coverage.

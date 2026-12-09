@@ -11,11 +11,14 @@ final class DynamicCleanupRules {
         boolean navigation(){return this==TOP||this==BOTTOM;}
     }
     static final int LIMIT=160;
-    private static final EnumMap<Scene,Long> HITS=new EnumMap<>(Scene.class);
+    private static final EnumMap<Scene,Long> HITS=new EnumMap<>(Scene.class), SKIPS=new EnumMap<>(Scene.class);
+    static synchronized void skip(Scene s){SKIPS.merge(s,1L,Long::sum);}
+    static synchronized long hits(Scene s){return HITS.getOrDefault(s,0L);}
+    static synchronized long skips(Scene s){return SKIPS.getOrDefault(s,0L);}
     static synchronized void hit(Scene scene,int n){if(n>0)HITS.merge(scene,(long)n,Long::sum);}
     static synchronized String summary(){
         var out=new StringBuilder("\nDynamic cleanup (counts only; not device verification)\n");
-        for(Scene s:Scene.values())out.append(s.name()).append(" observed=").append(FOUND.getOrDefault(s,new LinkedHashSet<>()).size()).append(" selected=").append(selected(s).size()).append(" applied=").append(HITS.getOrDefault(s,0L)).append('\n');
+        for(Scene s:Scene.values())out.append(s.name()).append(" observed=").append(FOUND.getOrDefault(s,new LinkedHashSet<>()).size()).append(" selected=").append(selected(s).size()).append(" applied=").append(hits(s)).append(" protectedSkip=").append(skips(s)).append('\n');
         return out.toString();
     }
     private static final Set<String> OPTIONAL=Set.of("anchor","banner","promotion","coupon","redpacket","red_packet","guide","bubble","badge","hot_search","related_search","search_suggest","follow_button","follow_btn","follow_icon","ad_card","advert","shop_card","goods_card","task_entry","game_entry","mall_entry","ai_entry","live_entry","activity_entry","poi_entry","miniapp","mini_app","shortcut","benefit","welfare","rank_entry","top_search","guess_search","share_recommend","friend_recommend");
@@ -220,6 +223,12 @@ final class DynamicCleanupRules {
     }
     static boolean matches(Scene scene,Set<String> selected,String value,int occurrences){
         String k=key(scene,value);return occurrences==1&&k!=null&&selected.contains(k);
+    }
+    static boolean preservesEdge(List<?> previous,List<?> next,boolean prepend){
+        if(previous==null||next==null||previous.size()>next.size())return false;
+        int offset=prepend?next.size()-previous.size():0;
+        for(int i=0;i<previous.size();i++)if(previous.get(i)!=next.get(offset+i))return false;
+        return true;
     }
     static List<?> filterTabs(Scene scene,List<?> tabs,Set<String> fixed,Set<String> dynamic){
         if(!scene.navigation()||tabs.stream().anyMatch(v->!(v instanceof String)))return tabs;

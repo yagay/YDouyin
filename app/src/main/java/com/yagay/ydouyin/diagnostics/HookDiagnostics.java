@@ -22,7 +22,7 @@ final class HookDiagnostics {
     static String report(Activity a){
         String build="unknown";try{build=Long.toString(a.getPackageManager().getPackageInfo(Options.TARGET,0).getLongVersionCode());}catch(Exception ignored){}
         String events; synchronized(HookDiagnostics.class){events=String.join("\n",EVENTS);}
-        return "YDouyin host runtime diagnostics\nHost build="+build+"\nAndroid API="+Build.VERSION.SDK_INT+"\nProcess-local recent events (max "+MAX+")\n"+HookRegistry.summary()+GuardedHook.summary()+RuntimeGuard.summary()+QualityAudit.summary()+PlaybackSession.mediaSummary(a)+events+HostResources.summary()+HostDexSearch.summary()+HostEvents.summary()+MediaTasks.summary()+NativeObservations.summary()+DiagnosticFeedCounts.summary()+DynamicCleanupRules.summary()+CleanupStructureEvidence.summary()+"\n"+DiagnosticEvents.snapshot();
+        return "YDouyin host runtime diagnostics\nHost build="+build+"\nAndroid API="+Build.VERSION.SDK_INT+"\nProcess-local recent events (max "+MAX+")\n"+HookRegistry.summary()+GuardedHook.summary()+RuntimeGuard.summary()+QualityAudit.summary()+PlaybackSession.mediaSummary(a)+events+HostResources.summary()+HostDexSearch.summary()+HostEvents.summary()+MediaTasks.summary()+NativeObservations.summary()+DiagnosticFeedCounts.summary()+DynamicCleanupRules.summary()+CleanupStructureEvidence.summary()+nativeCleanupRoutes()+"\n"+DiagnosticEvents.snapshot();
     }
     static void export(Activity a,android.content.SharedPreferences prefs){
         try{
@@ -35,4 +35,17 @@ final class HookDiagnostics {
         }
     }
     static void share(Activity a){export(a,null);}
+    private static String nativeCleanupRoutes(){
+        var routes=HookRegistry.observations();
+        var out=new StringBuilder("\nNative cleanup route registration/entry evidence (not verified UI effect)\n");
+        for(String name:java.util.List.of("NativeModuleCleanup-discover","NativeModuleCleanup-visibility",
+            "NativeShareCleanup-SHARE_ACTION","NativeShareCleanup-SHARE_CHANNEL",
+            "NativeSidebarCleanup-discover","NativeSidebarCleanup-visible","NativeAnchorCleanup-provider",
+            "NativePageContracts-search","NativePageContracts-profile","NativePageContracts-comment",
+            "NativePageContracts-im","NativePageContracts-live","NativeSearchCardCleanup-setData",
+            "NativeSearchCardCleanup-setDataAfterLoadMore","NativeSearchCardCleanup-setDataAfterLoadLatest")){
+            out.append(name).append(": ").append(routes.apply(name)).append('\n');
+        }
+        return out.toString();
+    }
 }

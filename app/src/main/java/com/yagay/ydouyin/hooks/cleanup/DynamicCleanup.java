@@ -64,7 +64,7 @@ final class DynamicCleanup {
     static void show(Activity a){
         if(a.isFinishing()||a.isDestroyed()||!HostResources.active())return;
         var scenes=Scene.values();String[] names=new String[scenes.length];
-        for(int i=0;i<names.length;i++)names[i]=scenes[i].title+" · "+selected(scenes[i]).size()+"/"+choices(scenes[i]).size();
+        for(int i=0;i<names.length;i++)names[i]=scenes[i].title+" · 已选 "+selected(scenes[i]).size()+"/"+choices(scenes[i]).size()+" · 命中 "+DynamicCleanupRules.hits(scenes[i]);
         new ManagedDialog(a).setTitle("动态清理管理").setItems(names,(d,i)->showScene(a,scenes[i]))
             .setNeutralButton("备份与恢复",(d,w)->showBackup(a))
             .setNegativeButton("关闭",null).show();
