@@ -68,7 +68,7 @@ flags=set(re.findall(r'add\(items,"([A-Za-z0-9]+)"[^\n]+Kind\.FLAG',catalog))
 registered=set(re.findall(r'"([A-Za-z0-9]+)"',schema.split('for(String key:List.of(')[1].split('))m.put')[0]))
 registered.add('moduleEnabled')
 check(flags==registered,'all explicit flag keys match')
-for family in ('FeedRules.EXTRA_KEYS','SettingsMetadata.MENU_KEYS','SettingsMetadata.PROMOTION_KEYS','HomeTabRules.TOP','HomeTabRules.BOTTOM'):
+for family in ('FeedRules.EXTRA_KEYS','SettingsMetadata.MENU_KEYS','SettingsMetadata.PROMOTION_KEYS','SettingsMetadata.CLEANUP_OPTIONS','HomeTabRules.TOP','HomeTabRules.BOTTOM'):
  check(family in catalog and family in schema,'shared flag family '+family)
 choices=set(re.findall(r'add\(items,"([A-Za-z0-9]+)"[^\n]+Kind\.CHOICE',catalog))
 base=set(re.findall(r'm.put\("([A-Za-z0-9]+)",',schema)) - {'moduleEnabled','double','long'}
@@ -162,3 +162,8 @@ check('host.managedValue(' in ui and 'host.draftChanges()' in ui,'native typed c
 check('CommonAppearance.rows' in ui,'shared appearance actions')
 
 check('CommonRuntimeSnapshot.readRoot' in ui and 'runtimeEvidence.build()==targetBuild' in ui,'build-scoped runtime evidence')
+
+# Native fixed rules must use the same scene validator as runtime-discovered rules.
+cleanup=source_file('NativeCleanupDecision.java').read_text()
+check('DynamicCleanupRules.key(scene,identity)' in cleanup and 'option.matches(key)' in cleanup,'fixed rules share protected native identity boundary')
+check('NativeCleanupDecision.selected(prefs,scene,key)' in source_file('NativeOwnedViewCleanup.java').read_text(),'owned view fixed choices use common decision')

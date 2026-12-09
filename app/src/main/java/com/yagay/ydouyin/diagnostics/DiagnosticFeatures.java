@@ -9,6 +9,19 @@ import org.json.*;
 final class DiagnosticFeatures {
     private static String evidenceRoute(SettingsCatalog.Item i){
         String key=i.key(),group=i.group();
+        var option=SettingsMetadata.cleanupOption(key);
+        if(option!=null)return switch(option.scene()){
+            case "NATIVE_MENU","FEED_MODULE","KIWI_COMPONENT"->"NativeModuleCleanup-visibility";
+            case "SEARCH_ENTRANCE"->"NativePageContracts-search";
+            case "PROFILE_CARD"->"NativePageContracts-profile";
+            case "COMMENT_MODULE"->"NativePageContracts-comment";
+            case "IM_COMPONENT"->"NativePageContracts-im";
+            case "LIVE_WIDGET"->"NativePageContracts-live";
+            case "SEARCH_CARD"->"NativeSearchCardCleanup-setData";
+            case "SIDEBAR"->"NativeSidebarCleanup-visible";
+            case "ANCHOR"->"NativeAnchorCleanup-visible";
+            default->"";
+        };
         if(key.equals("moduleEnabled"))return "YDouyinHook-1";
         if(key.equals("diagnostics"))return "YDouyinHook-3";
         if(key.equals("playbackQuality"))return "PlaybackQualityHook-1";

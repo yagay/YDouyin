@@ -58,3 +58,6 @@ The standalone home/status/tools routes now follow YToutiao's Xhongguo-derived c
 
 ## Shared catalog migration (0.2.23)
 The standalone feature page uses CommonCatalogHost directly, with native Boolean/Integer/String values, dependencies, search, favorites, grouped bulk selection, and the original SettingsStore validation. The injected compact panel retains its existing renderer and validated storage. No direct unvalidated preference writes are introduced.
+
+## Fixed cleanup catalog expansion
+63 independent default-off options expose the existing native contracts in the standalone and host settings catalog. Exact class names for APK-observed components and scoped optional business-ID families feed the same native selection decision as dynamic rules. Existing report/security/input/playback protection and native lifecycle checks stay intact. No requirement to discover before using fixed options. Native visibility/model gates re-evaluate on the next original bind or rebuild. Owned views refresh on configuration changes. No global view scan or raw text match added. Dynamic rules remain separate.

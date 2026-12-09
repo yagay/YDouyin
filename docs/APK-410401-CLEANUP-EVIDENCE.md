@@ -39,3 +39,70 @@ In classes44.dex, QUIModule.init(Context, QUIManager, QUIModule) is public final
 - classes14.dex SearchVideoMixFeedAdapter and SearchCellFeedAdapter call BaseAdapter.setData(List); classes25.dex BaseAdapter stores list and notifyDataSetChanged. SearchMixFeed.getGeneralCardName delegates SearchCardTypeId.getCardName, and DynamicPatch.cardTypeName/hasVideo are typed fields. New scoped full replacement filter recognizes optional mixed card business types, including dynamic patches without video, preserving user/video results and unknown identities. Incremental range notification path is intentionally not hooked until its index invariants are independently verified. No raw template URLs/JSON or renderer child manipulation.
 
 - classes25.dex BaseAdapter.getData returns current backing list; getBasicItemCount returns its size; setDataAfterLoadMore/setDataAfterLoadLatest both assign the new list and branch to notifyDataSetChanged or notifyItemRangeInserted. Incremental filtering now uses separate typed, DEX-validated routes and checks old visible object-identity prefix (append) or suffix (prepend) before changing input. Unknown/index-unsafe transitions retain the original host result and increment protected-skip diagnostics.
+
+## Fixed catalog follow-up
+Re-read the original APK class-definition inventory (573033 definitions, 53 DEX). The following named classes exist under the verified ancestry/contract families; class existence is not proof of a runtime hit. All newly added options default off, are independent from discovery and share the original scene validation, owned-root checks and native gate. Business-ID families match only identifiers accepted by the existing runtime scene validator; their concrete IDs remain runtime-discovered, not statically asserted.
+
+- 隐藏 AI 笔记: `NATIVE_MENU` / class / `LPPAiNoteModule`
+- 隐藏问 AI: `NATIVE_MENU` / class / `LPPAskAIEntranceModule`
+- 隐藏添加稍后再看: `NATIVE_MENU` / class / `LPPAddWatchLaterModule`
+- 隐藏听视频: `NATIVE_MENU` / class / `LPPListenAwemeModule`
+- 隐藏抖店入口: `NATIVE_MENU` / class / `LPPDouShopModule`
+- 隐藏本地推广: `NATIVE_MENU` / class / `LPPLocalPromotionModule`
+- 隐藏打赏入口: `NATIVE_MENU` / class / `LPPRewardModule`
+- 隐藏建群分享: `NATIVE_MENU` / class / `LPPCreateGroupShareModule`
+- 隐藏收藏为表情: `NATIVE_MENU` / class / `LPPCollectToEmojiModule`
+- 隐藏共享相册: `NATIVE_MENU` / class / `LPPIMSharedAlbumModule`
+- 隐藏后台播放分享入口: `NATIVE_MENU` / class / `LPPFeedShareBgPlayModule`
+- 隐藏作者头像与关注区域: `FEED_MODULE` / class / `FeedAvatarModule`
+- 隐藏视频底部搜索推荐: `FEED_MODULE` / class / `FeedNormalSearchBarModule,FeedCommonPrioritySearchBarModule`
+- 隐藏地点商品卡: `FEED_MODULE` / class / `FeedPoiSpuCardModule`
+- 隐藏地点评分与点评: `FEED_MODULE` / class / `FeedPoiRatingInfoModule,FeedPoiUserRateModule,FeedPoiCommentCardModule`
+- 隐藏地点热门标签: `FEED_MODULE` / class / `FeedPoiDouHotTagModule`
+- 隐藏地点达人引导卡: `FEED_MODULE` / class / `FeedPoiKeyUserGuideCardModule`
+- 隐藏滑动及切换引导: `FEED_MODULE` / class / `QuickSwipeGuideModule,TabLandGuideModule,FeedC2InternalGuideModule`
+- 隐藏分享完成提示: `FEED_MODULE` / class / `FeedBottomShareCompleteModule`
+- 隐藏商品、店铺锚点: `ANCHOR` / token / `goods,shop,store,order`
+- 隐藏地点与本地生活锚点: `ANCHOR` / token / `poi`
+- 隐藏游戏与小游戏锚点: `ANCHOR` / token / `game`
+- 隐藏小程序锚点: `ANCHOR` / token / `miniapp`
+- 隐藏小说与图书锚点: `ANCHOR` / token / `book`
+- 隐藏电影与剧场锚点: `ANCHOR` / token / `film,theater,movie`
+- 隐藏音乐业务锚点: `ANCHOR` / token / `music`
+- 隐藏特效与合拍锚点: `ANCHOR` / token / `effect,duet`
+- 隐藏直播预约锚点: `ANCHOR` / token / `reserve`
+- 隐藏公益锚点: `ANCHOR` / token / `welfare`
+- 隐藏评论顶部搜索入口: `SEARCH_ENTRANCE` / exact / `half_screen_top_loupe`
+- 隐藏评论区业务锚点: `COMMENT_MODULE` / class / `CommentAnchorModule`
+- 隐藏评论区主页锚点: `COMMENT_MODULE` / class / `CommentProfileAnchorModule`
+- 隐藏评论顶部搜索组件: `COMMENT_MODULE` / class / `CommentPageSearchModule`
+- 隐藏私信常见问题推荐: `IM_COMPONENT` / class / `InputFaqRecommendUI,SingleInputFaqRecommendUI,RecommendQuestionWidgetUI`
+- 隐藏私信智能回复建议: `IM_COMPONENT` / class / `SmartAssistantSuggestMsgUI`
+- 隐藏私信表情推荐: `IM_COMPONENT` / class / `RecommendEmojiUI`
+- 隐藏私信灵感引导卡: `IM_COMPONENT` / class / `DSInspireGuideCardUI`
+- 隐藏直播运营横幅: `LIVE_WIDGET` / class / `BottomRightBannerWidget,TopRightBannerWidget,TopLeftActivityBannerWidget,ActivityTopBannerWidget,TaskBannerKmpWidget`
+- 隐藏直播切换推荐: `LIVE_WIDGET` / class / `RecommendSwipeWidget`
+- 隐藏直播关注引导: `LIVE_WIDGET` / class / `FollowGuideWidget`
+- 隐藏直播游戏推荐: `LIVE_WIDGET` / class / `GameSuggestionWidget`
+- 隐藏直播公益卡片: `LIVE_WIDGET` / class / `WelfareProjectCardWidget,WelfareProjectBottomRightCardWidget`
+- 隐藏搜索推荐词及相关搜索卡: `SEARCH_CARD` / token / `recommend_word,recom_word,related_search,hot_search,guess_word,search_suggest`
+- 隐藏搜索商品与购物卡: `SEARCH_CARD` / token / `goods,commodity,shop_card,mall_card`
+- 隐藏搜索推广及优惠券卡: `SEARCH_CARD` / token / `promotion,coupon,advert,ad_card`
+- 隐藏搜索游戏与小程序卡: `SEARCH_CARD` / token / `game_card,miniapp,mini_app`
+- 隐藏搜索活动及引导卡: `SEARCH_CARD` / token / `welfare,questionnaire,guide_card,activity_card,banner`
+- 隐藏推荐、热点与相关搜索入口: `SEARCH_ENTRANCE` / token / `recommend,suggest,guess,hotspot,hot_search,related_search,visual_search,search_picture,search_tag,search_bubble,search_guide,search_card`
+- 隐藏侧边栏购物、订单入口: `SIDEBAR` / token / `shop,mall,order`
+- 隐藏侧边栏推广、优惠券与福利: `SIDEBAR` / token / `coupon,promotion,douplus,welfare,benefit,activity,banner`
+- 隐藏侧边栏游戏、小程序入口: `SIDEBAR` / token / `game,miniapp,mini_app,microapp`
+- 隐藏侧边栏短剧、影院、铃声入口: `SIDEBAR` / token / `playlet,cinema,ringtone,musician`
+- 隐藏侧边栏历史、收藏、稍后再看: `SIDEBAR` / token / `history,collect,watch_later,watchlater,recent`
+- 隐藏个人主页购物、订单功能卡: `PROFILE_CARD` / token / `shop,mall,order`
+- 隐藏个人主页推广、福利及活动卡: `PROFILE_CARD` / token / `promotion,douplus,coupon,welfare,benefit,activity`
+- 隐藏个人主页游戏及小程序卡: `PROFILE_CARD` / token / `game,miniapp,mini_app,microapp`
+- 隐藏个人主页短剧、影院、铃声卡: `PROFILE_CARD` / token / `playlet,cinema,ringtone,musician`
+- 隐藏个人主页历史、收藏及稍后再看: `PROFILE_CARD` / token / `history,collect,watch_later,watchlater`
+- 隐藏微信、QQ、微博等外部分享渠道: `SHARE_CHANNEL` / exact / `weixin,weixin_friend,weixin_moments,wechat,wechat_moments,qq,qzone,weibo`
+- 隐藏建群与共享相册分享操作: `SHARE_ACTION` / exact / `create_group,create_group_share,shared_album,im_shared_album`
+- 隐藏分享面板作品推广操作: `SHARE_ACTION` / exact / `douplus,dou_plus,promote,promotion`
+- 隐藏搜同款、视觉搜索锚点: `KIWI_COMPONENT` / class / `VisualCardAnchorModule,VisualCardNativeAnchorModule`
+- 隐藏新增推广、优惠券、红包任务: `POPUP` / token / `promotion,coupon,redpacket,goldbooster`

@@ -132,7 +132,7 @@ final class DynamicCleanupRules {
         "FeedAvatarModule","FeedCollectModule","FeedCommentModule","FeedDiggModule","FeedShareModule",
         "FeedVideoMusicBlockModule","FeedCommonPrioritySearchBarModule","FeedNormalSearchBarModule",
         "FeedPoiDouHotTagModule","FeedPoiRatingInfoModule","FeedPoiUserRateModule","FeedPoiSpuCardModule",
-        "FeedPoiCommentCardModule","FeedPoiKeyUserGuideCardModule","FeedBottomShareCompleteModule");
+        "FeedPoiCommentCardModule","FeedPoiKeyUserGuideCardModule","FeedBottomShareCompleteModule","FeedC2InternalGuideModule");
     static boolean feedModule(String type){
         if(type==null||!type.startsWith(AWEME+"feed.")||type.contains("$")||sensitive(type))return false;
         String simple=type.substring(type.lastIndexOf('.')+1);

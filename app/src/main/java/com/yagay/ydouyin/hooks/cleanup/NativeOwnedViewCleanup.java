@@ -19,7 +19,7 @@ final class NativeOwnedViewCleanup {
         if(DynamicCleanupRules.key(scene,key)==null)return;
         if(!owned){
             owned=true;callbacks=new RuntimeCallbacks("NativeOwnedViewCleanup",NativeOwnedViewCleanup::closeAll);
-            callbacks.register(prefs,(p,k)->{if(k==null||k.equals("nativePanelCleanup"))refresh();});
+            callbacks.register(prefs,(p,k)->{if(k==null||k.equals("nativePanelCleanup")||SettingsMetadata.cleanupOption(k)!=null)refresh();});
         }
         Entry old=LIVE.get(view);
         if(old!=null&&(old.closed||!old.key.equals(key)||old.scene!=scene)){old.close();LIVE.remove(view);old=null;}
@@ -60,7 +60,7 @@ final class NativeOwnedViewCleanup {
         void sync(){
             View v=ref.get();if(v==null||closed)return;
             try{
-                boolean selected=DynamicCleanupRules.selected(scene).contains(key);
+                boolean selected=NativeCleanupDecision.selected(prefs,scene,key);
                 boolean discover=SettingsRegistry.flag(prefs,"nativePanelCleanup");
                 if(v.getVisibility()==View.VISIBLE&&discover&&safeTree(v))DynamicCleanup.observe(scene,List.of(key));
                 if(!selected||!HostResources.active()){unbind();restore(v);return;}
@@ -76,7 +76,7 @@ final class NativeOwnedViewCleanup {
         @Override public boolean onPreDraw(){
             View v=ref.get();if(v==null||closed)return true;
             try{
-                if(!HostResources.active()||!DynamicCleanupRules.selected(scene).contains(key)){unbind();restore(v);return true;}
+                if(!HostResources.active()||!NativeCleanupDecision.selected(prefs,scene,key)){unbind();restore(v);return true;}
                 if(dirty){dirty=false;lastSafe=safeTree(v);}
                 if(!lastSafe){restore(v);return true;}
                 if(v.getVisibility()==View.VISIBLE){v.setVisibility(View.GONE);hidden=true;DynamicCleanupRules.hit(scene,1);

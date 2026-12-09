@@ -28,6 +28,17 @@ final class SettingsCatalog {
         case "播放器控件"->new GroupInfo("右侧图标与可见度","panel-right");
         case "首页导航"->new GroupInfo("顶部及底部导航清理","panel-bottom");
         case "菜单与消息角标"->new GroupInfo("原生菜单、通知角标、分享链接","grid");
+        case "原生长按菜单"->new GroupInfo("固定清理与动态原生业务识别","grid");
+        case "视频底部与引导"->new GroupInfo("固定清理与动态原生业务识别","grid");
+        case "视频业务锚点"->new GroupInfo("固定清理与动态原生业务识别","grid");
+        case "评论区清理"->new GroupInfo("固定清理与动态原生业务识别","grid");
+        case "消息页清理"->new GroupInfo("固定清理与动态原生业务识别","grid");
+        case "直播间清理"->new GroupInfo("固定清理与动态原生业务识别","grid");
+        case "搜索页清理"->new GroupInfo("固定清理与动态原生业务识别","grid");
+        case "侧边栏清理"->new GroupInfo("固定清理与动态原生业务识别","grid");
+        case "个人主页清理"->new GroupInfo("固定清理与动态原生业务识别","grid");
+        case "分享面板清理"->new GroupInfo("固定清理与动态原生业务识别","grid");
+        case "推广动态清理"->new GroupInfo("固定清理与动态原生业务识别","grid");
         case "推荐流"->new GroupInfo("广告、直播、图文与重复内容","scan");
         case "作者与内容条件"->new GroupInfo("作者、关键词、点赞数与时长","scan");
         case "开屏与推广"->new GroupInfo("开屏广告及推广弹窗","eye-off");
@@ -42,6 +53,7 @@ final class SettingsCatalog {
     /** Only independent cleanup flags are eligible. No controls with numeric modes or global masters. */
     static boolean bulk(Item i){
         if(i.kind()!=Kind.FLAG||master(i)||i.key().equals("filterWatched")||i.key().equals("allowEmpty")||i.key().equals("cleanShareLink")||i.key().equals("nativePanelSettings")||i.key().equals("nativePanelDiagnostics"))return false;
+        if(SettingsMetadata.cleanupOption(i.key())!=null)return true;
         return switch(i.group()){
             case "首页导航","开屏与推广","长按菜单入口"->true;
             case "推荐流"->"enabled".equals(i.parent());
@@ -126,6 +138,8 @@ final class SettingsCatalog {
         add(items,"hideDuxBadges","隐藏 Dux 通用数字及圆点角标（候选，影响多个页面）","",Page.CLEANUP,"菜单与消息角标",Kind.FLAG,null);
         add(items,"cleanShareLink","复制分享链接时仅保留链接","",Page.CLEANUP,"菜单与消息角标",Kind.FLAG,null);
         for(int i=0;i<SettingsMetadata.MENU_KEYS.length;i++)add(items,SettingsMetadata.MENU_KEYS[i],"隐藏"+SettingsMetadata.MENU_LABELS[i],"候选",Page.CLEANUP,"菜单与消息角标",Kind.FLAG,null);
+        for(var option:SettingsMetadata.CLEANUP_OPTIONS)add(items,option.key(),option.title(),
+            "基于当前 APK 原生结构或业务身份；无需先发现，实际命中待验证；关闭后下次绑定恢复",Page.CLEANUP,option.group(),Kind.FLAG,null);
         add(items,"enabled","启用内容过滤","",Page.FILTER,"推荐流",Kind.FLAG,null);
         add(items,"live","直播","",Page.FILTER,"推荐流",Kind.FLAG,"enabled");
         add(items,"ads","平台广告","",Page.FILTER,"推荐流",Kind.FLAG,"enabled");

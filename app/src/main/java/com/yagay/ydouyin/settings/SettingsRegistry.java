@@ -26,6 +26,7 @@ final class SettingsRegistry {
         "hideLikeControlCount", "hideCommentControlCount", "hideShareControlCount", "hideCollectControlCount", "nativePanelCleanup", "nativePanelPrivacy", "nativePanelOfflineStatus", "nativePanelDiagnostics", "diagnostics"))m.put(key,"nativePanelSettings".equals(key));
         for(String key:FeedRules.EXTRA_KEYS)m.put(key,false);
         for(String key:SettingsMetadata.MENU_KEYS)m.put(key,false);
+        for(var option:SettingsMetadata.CLEANUP_OPTIONS)m.put(option.key(),false);
         for(String key:SettingsMetadata.PROMOTION_KEYS)m.put(key,false);
         for(var option:HomeTabRules.TOP)m.put(option.key(),false);
         for(var option:HomeTabRules.BOTTOM)m.put(option.key(),false);
