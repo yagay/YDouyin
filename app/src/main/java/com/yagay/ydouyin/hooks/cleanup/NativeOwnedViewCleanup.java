@@ -43,12 +43,14 @@ final class NativeOwnedViewCleanup {
         return !name.contains("recyclerview")&&!name.contains("viewpager")&&!name.contains("player");
     }
     private static boolean safeTree(View root,Scene scene,String key){
-        boolean optionalList=scene==Scene.COMMENT_MODULE&&(key.endsWith(".QuickGifWidget")||key.endsWith(".QuickEmojiCommentModule"));
+        boolean optionalList=scene==Scene.COMMENT_MODULE&&(key.endsWith(".QuickGifWidget")||key.endsWith(".QuickEmojiCommentModule"))||
+            scene==Scene.LIVE_WIDGET&&(key.endsWith(".ActivityTopBannerWidget")||key.endsWith(".TopRightBannerWidget")||key.endsWith(".BottomRightBannerWidget"));
         var pending=new ArrayDeque<View>();pending.add(root);int count=0;
         while(!pending.isEmpty()){
             View v=pending.removeFirst();if(++count>96)return false;
-            if(optionalList&&v.getClass().getName().toLowerCase(Locale.ROOT).contains("recyclerview"))continue;
-            if(!eligible(v))return false;
+            String className=v.getClass().getName().toLowerCase(Locale.ROOT);
+            boolean dedicatedList=optionalList&&(className.contains("recyclerview")||className.contains("viewpager"));
+            if(!dedicatedList&&!eligible(v))return false;
             // A business-owned Compose/Lynx root is permitted as an opaque leaf, never inspect its semantic tree.
             String n=v.getClass().getName().toLowerCase(Locale.ROOT);
             if(n.contains("lynx")||n.contains("compose")||v instanceof android.webkit.WebView)continue;
@@ -63,7 +65,7 @@ final class NativeOwnedViewCleanup {
         void sync(){
             View v=ref.get();if(v==null||closed)return;
             try{
-                boolean selected=NativeCleanupDecision.selected(prefs,scene,key);
+                boolean selected=NativeCleanupDecision.selectedKnown(prefs,scene,key);
                 boolean discover=SettingsRegistry.flag(prefs,"nativePanelCleanup");
                 if(v.getVisibility()==View.VISIBLE&&discover&&safeTree(v,scene,key))DynamicCleanup.observe(scene,List.of(key));
                 if(!selected||!HostResources.active()){unbind();restore(v);return;}
@@ -79,10 +81,10 @@ final class NativeOwnedViewCleanup {
         @Override public boolean onPreDraw(){
             View v=ref.get();if(v==null||closed)return true;
             try{
-                if(!HostResources.active()||!NativeCleanupDecision.selected(prefs,scene,key)){unbind();restore(v);return true;}
+                if(!HostResources.active()||!NativeCleanupDecision.selectedKnown(prefs,scene,key)){unbind();restore(v);return true;}
                 if(dirty){dirty=false;lastSafe=safeTree(v,scene,key);}
                 if(!lastSafe){restore(v);return true;}
-                if(v.getVisibility()==View.VISIBLE){v.setVisibility(View.GONE);hidden=true;DynamicCleanupRules.hit(scene,1);
+                if(v.getVisibility()==View.VISIBLE){v.setVisibility(View.GONE);hidden=true;NativeCleanupDecision.applied(prefs,scene,key);
                     if(!cancelled){cancelled=true;return false;}}
                 cancelled=false;fuse.success();return true;
             }catch(RuntimeException|LinkageError e){restore(v);if(fuse.failure())close();return true;}

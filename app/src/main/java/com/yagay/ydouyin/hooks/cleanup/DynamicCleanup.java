@@ -59,7 +59,7 @@ final class DynamicCleanup {
         if(store==null||!HostResources.active())return false;
         var valid=DynamicCleanupRules.sanitize(s,values);
         store.edit().putStringSet(s.name(),new HashSet<>(valid)).apply();
-        DynamicCleanupRules.select(s,valid);if(s==Scene.PAGE)ScopedViewCleanup.refresh();if(s==Scene.COMMENT_MODULE||s==Scene.IM_COMPONENT||s==Scene.LIVE_WIDGET)NativeOwnedViewCleanup.refresh();if(s==Scene.LONG_PRESS||s==Scene.SHARE)MenuCleanup.refreshAll();return true;
+        DynamicCleanupRules.select(s,valid);if(s==Scene.PAGE)ScopedViewCleanup.refresh();if(s==Scene.COMMENT_MODULE||s==Scene.IM_COMPONENT||s==Scene.LIVE_WIDGET||s==Scene.KIWI_COMPONENT)NativeOwnedViewCleanup.refresh();if(s==Scene.LONG_PRESS||s==Scene.SHARE)MenuCleanup.refreshAll();return true;
     }
     static void show(Activity a){
         if(a.isFinishing()||a.isDestroyed()||!HostResources.active())return;
@@ -193,7 +193,7 @@ final class DynamicCleanup {
     }
     private static String display(Scene s,String key){
         String raw=rawDisplay(s,key);
-        for(var option:SettingsMetadata.CLEANUP_OPTIONS)if(option.scene().equals(s.name())&&option.matches(key))return option.title()+"\n"+raw;
+        for(var option:SettingsMetadata.cleanupOptions(s.name()))if(option.matches(key))return option.title()+"\n"+raw;
         return raw;
     }
     private static String rawDisplay(Scene s,String key){

@@ -37,8 +37,27 @@ final class NativeModuleCleanup {
                 if(item!=null&&base.isInstance(item))discovery.observeType(item.getClass());
                 return chain.proceed();
             }),()->HostMethods.named(base,"init",void.class,Context.class,manager,base));
+            // Some exact optional modules inherit default visibility and attach through direct UI
+            // initialization. Use the final typed view setter as a scoped owned-root fallback.
+            installOwnedLeaves(module,prefs,base,parent,children);
             HookDiagnostics.record(4,"NativeModuleCleanup generic Kiwi lifecycle registered");
         }catch(ReflectiveOperationException|RuntimeException|LinkageError e){HookDiagnostics.record(5,"NativeModuleCleanup lifecycle unavailable "+e.getClass().getSimpleName());}
+    }
+    private static void installOwnedLeaves(XposedInterface module,SharedPreferences prefs,Class<?> base,Method parent,Method children){
+        try{
+            Method setter=HostMethods.named(base,"setView",void.class,View.class),getter=base.getMethod("getView");
+            if(!Modifier.isFinal(setter.getModifiers())||!Modifier.isFinal(getter.getModifiers())||getter.getReturnType()!=View.class)throw new NoSuchMethodException("Kiwi owned view");
+            HookRegistry.contract(module,setter,GuardedHook.wrap("NativeModuleCleanup-owned",chain->{
+                Object original=chain.proceed(),item=chain.getThisObject();
+                if(item==null||!DynamicCleanupRules.exactKiwi(item.getClass().getName())||
+                    !(chain.getArg(0) instanceof View v)||getter.invoke(item)!=v||!leaf(item,children))return original;
+                Object outer=parent.invoke(item);
+                if(outer!=null&&getter.invoke(outer)==v)return original;
+                String owner=scope(item,parent,base),identity=DynamicCleanupRules.kiwiKey(owner,item.getClass().getName());
+                if(identity!=null)NativeOwnedViewCleanup.track(v,Scene.KIWI_COMPONENT,identity,prefs);
+                return original;
+            }),()->HostMethods.named(base,"setView",void.class,View.class));
+        }catch(ReflectiveOperationException|RuntimeException|LinkageError e){HookDiagnostics.record(5,"NativeModuleCleanup owned leaves unavailable "+e.getClass().getSimpleName());}
     }
     private record MenuContract(Class<?> type,Class<?> root){}
     private record FeedContract(Class<?> type,Method event){}

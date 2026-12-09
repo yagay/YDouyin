@@ -49,7 +49,7 @@ final class NativeSearchCardCleanup {
                             }
                             previous=new ArrayList<>(list);
                         }
-                        var out=new ArrayList<Object>(rows.size());
+                        var out=new ArrayList<Object>(rows.size());var removed=new ArrayList<String>();
                         for(Object row:rows){
                             String key=null;
                             Object content=aweme.invoke(row),people=users.invoke(row);
@@ -62,7 +62,7 @@ final class NativeSearchCardCleanup {
                                     if(f instanceof Integer fi&&c instanceof Integer ci)key=DynamicCleanupRules.key(Scene.SEARCH_CARD,route+"|"+fi+"|"+ci+"|"+candidate);
                                 }
                             }
-                            if(key==null||!NativeCleanupDecision.selected(prefs,Scene.SEARCH_CARD,key))out.add(row);
+                            if(key==null||!NativeCleanupDecision.selected(prefs,Scene.SEARCH_CARD,key))out.add(row);else removed.add(key);
                         }
                         if(out.isEmpty()||out.size()==rows.size())return chain.proceed();
                         // Appending/prepending may only insert new entries. Reject reordered, replaced,
@@ -70,8 +70,9 @@ final class NativeSearchCardCleanup {
                         if(incremental&&!DynamicCleanupRules.preservesEdge(previous,out,prepend)){
                             DynamicCleanupRules.skip(Scene.SEARCH_CARD);return chain.proceed();
                         }
-                        DynamicCleanupRules.hit(Scene.SEARCH_CARD,rows.size()-out.size());
-                        return chain.proceed(new Object[]{out});
+                        Object original=chain.proceed(new Object[]{out});
+                        for(String key:removed)NativeCleanupDecision.applied(prefs,Scene.SEARCH_CARD,key);
+                        return original;
                     }),()->HostMethods.named(base,methodName,void.class,List.class));
                     HookDiagnostics.record(4,"NativeSearchCardCleanup presentation route matched "+methodName);
                 }catch(ReflectiveOperationException|RuntimeException|LinkageError e){HookDiagnostics.record(5,"NativeSearchCardCleanup route unavailable "+methodName+" "+e.getClass().getSimpleName());}

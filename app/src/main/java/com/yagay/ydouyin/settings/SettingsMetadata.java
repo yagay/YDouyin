@@ -174,9 +174,26 @@ final class SettingsMetadata {
         new CleanupOption("hideProfileHotspot","隐藏个人主页热点卡","个人主页清理","PROFILE_CARD","token","hotspot,very_hot"),
         new CleanupOption("hideProfileWeatherTravel","隐藏个人主页天气、出行卡","个人主页清理","PROFILE_CARD","token","weather,trip,travel"),
         new CleanupOption("hideProfileListenOffline","隐藏个人主页听视频及离线卡","个人主页清理","PROFILE_CARD","token","listen,offline,cache"),
-        new CleanupOption("hideProfileRecentUsers","隐藏个人主页最近浏览用户卡","个人主页清理","PROFILE_CARD","token","recent_user,visited_user")
+        new CleanupOption("hideProfileRecentUsers","隐藏个人主页最近浏览用户卡","个人主页清理","PROFILE_CARD","token","recent_user,visited_user"),
+        new CleanupOption("hideImFansGroupAssistant","隐藏消息页粉丝群助手","消息页清理","IM_COMPONENT","class","FansGroupAssistantEntry,FansGroupAssistantLayoutUI"),
+        new CleanupOption("hideImNoticeGuide","隐藏消息通知开启推广引导","消息页清理","IM_COMPONENT","class","NoticePushGuideUI,DuoshanNoticePushBannerUI"),
+        new CleanupOption("hideLiveTaskBanner","隐藏直播动态任务横幅","直播间清理","LIVE_WIDGET","class","TaskBannerKmpWidget"),
+        new CleanupOption("hideLiveShareGuide","隐藏直播分享与进群弹窗引导","直播间清理","LIVE_WIDGET","class","ShareGuideWidget")
     );
-    static CleanupOption cleanupOption(String key){for(var option:CLEANUP_OPTIONS)if(option.key().equals(key))return option;return null;}
+    private static final java.util.Map<String,CleanupOption> CLEANUP_BY_KEY;
+    private static final java.util.Map<String,java.util.List<CleanupOption>> CLEANUP_BY_SCENE;
+    static {
+        var keys=new java.util.LinkedHashMap<String,CleanupOption>();
+        var scenes=new java.util.LinkedHashMap<String,java.util.List<CleanupOption>>();
+        for(var option:CLEANUP_OPTIONS){
+            if(keys.put(option.key(),option)!=null)throw new IllegalStateException("duplicate cleanup key");
+            scenes.computeIfAbsent(option.scene(),k->new java.util.ArrayList<>()).add(option);
+        }
+        scenes.replaceAll((k,v)->java.util.List.copyOf(v));
+        CLEANUP_BY_KEY=java.util.Map.copyOf(keys);CLEANUP_BY_SCENE=java.util.Map.copyOf(scenes);
+    }
+    static CleanupOption cleanupOption(String key){return key==null?null:CLEANUP_BY_KEY.get(key);}
+    static java.util.List<CleanupOption> cleanupOptions(String scene){return CLEANUP_BY_SCENE.getOrDefault(scene,java.util.List.of());}
     static final String[] WATCH_LABELS = {"关闭","15 分钟","30 分钟","45 分钟","60 分钟","90 分钟","120 分钟"};
     static final String[] IDLE_LABELS = {"关闭","5 分钟","10 分钟","15 分钟","30 分钟","60 分钟"};
     static final String DEFAULT_FOLDER = "YDouyin";

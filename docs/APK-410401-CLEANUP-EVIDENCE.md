@@ -191,3 +191,9 @@ Class-definition ancestry re-read from the original 53 DEX files (573033 entries
 - 隐藏个人主页天气、出行卡: `PROFILE_CARD` / token / `weather,trip,travel`
 - 隐藏个人主页听视频及离线卡: `PROFILE_CARD` / token / `listen,offline,cache`
 - 隐藏个人主页最近浏览用户卡: `PROFILE_CARD` / token / `recent_user,visited_user`
+
+### Final targeted follow-up
+- Rips FansGroupAssistantEntry/FansGroupAssistantLayoutUI (classes27) and NoticePushGuideUI (classes40), DuoshanNoticePushBannerUI (classes33) are independent optional business UIs; no OS notification permission changes.
+- ShareGuideWidget (classes8) has a unique void(FrameLayout) presentation routine calling Dialog.getWindow/isShowing and creating its own ShareGuideDialog. Hook this dedicated presentation boundary, not global Dialog.show. CountdownTaskWidget (classes11) is nonvisual countdown/token reporting business logic, ShowCountDownWidget (classes8) is broadcast startup countdown; both intentionally protected. TaskBannerKmpWidget is the separately hideable visual task banner.
+- Final QUIModule.setView(View)/getView() are verified ownership fields; fallback applies only to the exact optional Kiwi leaves and rejects shared parent views. The UI2 binder name has at most 120 method references across the full APK, within the existing discovery budget. Exact bind contracts and counters are not a device-effect guarantee.
+- Search StaggerCardMaskModule has subModules and mixes metadata; no blanket removal. CommentWaterMarkUIModule attribution purpose remains unverified and is preserved.

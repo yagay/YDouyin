@@ -16,7 +16,7 @@ final class DiagnosticFeatures {
             case "PROFILE_CARD"->"NativePageContracts-profile";
             case "COMMENT_MODULE"->key.equals("hideCommentGif")?"NativePageContracts-commentGif":"NativePageContracts-comment";
             case "IM_COMPONENT"->"NativePageContracts-im";
-            case "LIVE_WIDGET"->"NativePageContracts-live";
+            case "LIVE_WIDGET"->key.equals("hideLiveShareGuide")?"NativePageContracts-liveShareGuide":"NativePageContracts-live";
             case "SEARCH_CARD"->"NativeSearchCardCleanup-setData";
             case "SIDEBAR","SIDEBAR_COMPONENT"->"NativeSidebarCleanup-visible";
             case "ANCHOR"->"NativeAnchorCleanup-provider";
@@ -58,9 +58,10 @@ final class DiagnosticFeatures {
             boolean enabled=item.kind()!=SettingsCatalog.Kind.FLAG||SettingsRegistry.flag(prefs,key);
             var counts=route.isEmpty()?new GuardedHook.Counts(0,0,0,0):GuardedHook.counts(route);
             // Shared route registration/callback evidence, never infer per-feature visible effect.
+            long actions=NativeCleanupDecision.hits(key);
             String state=com.yagay.hook.CommonFeatureDiagnostics.state(enabled,master,key.equals("moduleEnabled"),
-                counts.registered(),0,counts.callbacks(),0,counts.errors(),counts.isolated());
-            rows.add(new com.yagay.hook.CommonFeatureReport.Row(key,state,Map.of("registered",counts.registered(),"callbacks",counts.callbacks(),"errors",counts.errors(),"isolated",counts.isolated())));
+                counts.registered(),0,counts.callbacks(),actions,counts.errors(),counts.isolated());
+            rows.add(new com.yagay.hook.CommonFeatureReport.Row(key,state,Map.of("registered",counts.registered(),"callbacks",counts.callbacks(),"change_evidence",actions,"errors",counts.errors(),"isolated",counts.isolated())));
         }
         return List.copyOf(rows);
     }
@@ -84,6 +85,7 @@ final class DiagnosticFeatures {
             if(evidence==null)out.append("host not observed in this process");
             else if(route.isEmpty())out.append("no dedicated guard mapping; see runtime sections");
             else{out.append("shared guard ").append(route).append(": ");try{out.append(evidence.apply(route));}catch(RuntimeException|LinkageError e){out.append("unavailable");}}
+            if(SettingsMetadata.cleanupOption(item.key())!=null)out.append(" | native cleanup actions=").append(NativeCleanupDecision.hits(item.key()));
             out.append('\n');
         }
         return out.append("TOTAL=").append(count).append('\n').toString();

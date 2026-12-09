@@ -213,6 +213,9 @@ final class DynamicCleanupRules {
         return !kiwiBlocked(type)&&simple.matches("[A-Za-z0-9]*(?:Anchor|ProfileAnchor|PageSearch|GuideCard|RecommendCard|Promotion|Coupon|SearchSuggest)Module");
     }
     static boolean imComponent(String type){
+        if(exactFamily(type,"im.sdk.module.session.rips.titlebar.fans.",Set.of("FansGroupAssistantEntry","FansGroupAssistantLayoutUI"))||
+            exactFamily(type,"im.sdk.module.session.rips.noticepush.",Set.of("NoticePushGuideUI"))||
+            exactFamily(type,"im.sdk.module.session.rips.sessionheader.tips.",Set.of("DuoshanNoticePushBannerUI")))return true;
         if(exactFamily(type,"im.business.chat.feature.b2c.pigeondaren.",Set.of("PigeonDarenTipUI","SinglePigeonDarenTipUI","PigeonGuideTopBarUI"))||
             exactFamily(type,"im.business.chat.feature.b2c.topbar.",Set.of("B2CGuideTipTopBarUI"))||
             exactFamily(type,"im.business.chat.feature.gagasstrangera2a.",Set.of("GagasStrangerA2AGuideCardUI"))||
@@ -224,6 +227,7 @@ final class DynamicCleanupRules {
             simple.matches("[A-Za-z0-9]*(?:Recommend|RecommendQuestionWidget|RecommendEmoji|SuggestMsg|GuideCard|Promotion|Coupon|GameEntry|MallEntry|WelfareEntry)UI");
     }
     static boolean liveWidget(String type){
+        if("com.bytedance.android.livesdk.share.ShareGuideWidget".equals(type))return true;
         if(type==null||type.length()>180||type.contains("$")||sensitive(type)||
             !(type.startsWith("com.bytedance.android.livesdk.chatroom.")||type.startsWith("com.bytedance.android.live.room.discovery.")||type.startsWith("com.bytedance.android.live.liveinteract.banner.")))return false;
         String simple=type.substring(type.lastIndexOf('.')+1),n=type.toLowerCase(Locale.ROOT);

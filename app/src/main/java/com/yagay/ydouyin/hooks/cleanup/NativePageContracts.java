@@ -19,6 +19,7 @@ final class NativePageContracts {
         isolated("comment GIF widget",()->commentGif(module,loader,prefs));
         isolated("im",()->im(module,loader,prefs));
         isolated("live",()->live(module,bridge,loader,prefs));
+        isolated("live share guide",()->liveShareGuide(module,bridge,loader,prefs));
     }
     private interface Install{void run()throws ReflectiveOperationException;}
     private static void isolated(String route,Install action){
@@ -57,15 +58,16 @@ final class NativePageContracts {
                 String key=raw instanceof String s&&t instanceof Integer n?DynamicCleanupRules.key(Scene.PROFILE_CARD,route.name()+"|"+s+"|"+n):null;
                 keys.add(key);if(key!=null)counts.merge(key,1,Integer::sum);
             }
-            var out=new ArrayList<Object>();
+            var out=new ArrayList<Object>();var removed=new ArrayList<String>();
             for(int i=0;i<rows.size();i++){
                 String key=keys.get(i);
-                if(key==null||counts.get(key)!=1||!NativeCleanupDecision.selected(prefs,Scene.PROFILE_CARD,key))out.add(rows.get(i));
+                if(key==null||counts.get(key)!=1||!NativeCleanupDecision.selected(prefs,Scene.PROFILE_CARD,key))out.add(rows.get(i));else removed.add(key);
             }
             // Preserve the last entry to avoid destroying the entire profile surface.
             if(out.isEmpty()||out.size()==rows.size())return chain.proceed();
-            DynamicCleanupRules.hit(Scene.PROFILE_CARD,rows.size()-out.size());
-            return chain.proceed(new Object[]{route,out});
+            Object original=chain.proceed(new Object[]{route,out});
+            for(String key:removed)NativeCleanupDecision.applied(prefs,Scene.PROFILE_CARD,key);
+            return original;
         }),()->HostMethods.named(owner,api.getName(),void.class,scene,List.class));
     }
     private static void comment(XposedInterface module,HostDexSearch bridge,ClassLoader loader,SharedPreferences prefs)throws ReflectiveOperationException{
@@ -88,7 +90,7 @@ final class NativePageContracts {
                 // UI2 bind argument is a shared page root. Derive the module's unique outer child
                 // from fields populated by the native binder; never hide the shared argument.
                 View own=ownedChild(item,shared,base);
-                if(own==null&&item.getClass().getSimpleName().equals("CommentJustSawModule"))watchLateComment(item,shared,base,prefs);
+                if(own==null&&Set.of("CommentJustSawModule","CommentAiCloneSwitchModule").contains(item.getClass().getSimpleName())&&NativeCleanupDecision.enabled(prefs,Scene.COMMENT_MODULE))watchLateComment(item,shared,base,prefs);
                 if(own!=null)NativeOwnedViewCleanup.track(own,Scene.COMMENT_MODULE,item.getClass().getName(),prefs);
                 return original;
             }),()->HostMethods.named(target.getDeclaringClass(),bind.getName(),void.class,View.class));
@@ -133,6 +135,7 @@ final class NativePageContracts {
         if(LATE_COMMENT.containsKey(shared)||LATE_COMMENT.size()>=32)return;
         var ref=new java.lang.ref.WeakReference<>(item);var rootRef=new java.lang.ref.WeakReference<>(shared);
         class Watch implements ViewTreeObserver.OnGlobalLayoutListener,View.OnAttachStateChangeListener{
+            int attempts;
             void close(View root){
                 var observer=root.getViewTreeObserver();if(observer.isAlive())observer.removeOnGlobalLayoutListener(this);
                 root.removeOnAttachStateChangeListener(this);LATE_COMMENT.remove(root);
@@ -140,7 +143,7 @@ final class NativePageContracts {
             @Override public void onGlobalLayout(){
                 View root=rootRef.get();Object module=ref.get();
                 if(root==null)return;
-                if(module==null||!HostResources.active()){close(root);return;}
+                if(module==null||!HostResources.active()||++attempts>32){close(root);return;}
                 try{View own=ownedChild(module,root,base);if(own!=null){NativeOwnedViewCleanup.track(own,Scene.COMMENT_MODULE,module.getClass().getName(),prefs);close(root);}}
                 catch(ReflectiveOperationException|RuntimeException|LinkageError e){close(root);}
             }
@@ -183,6 +186,19 @@ final class NativePageContracts {
             if(root.invoke(item)==view)NativeOwnedViewCleanup.track(view,Scene.IM_COMPONENT,item.getClass().getName(),prefs);
             return original;
         }),()->HostMethods.named(base,"onViewCreated",void.class,View.class));
+    }
+    private static void liveShareGuide(XposedInterface module,HostDexSearch bridge,ClassLoader loader,SharedPreferences prefs)throws ReflectiveOperationException{
+        Class<?> owner=Class.forName("com.bytedance.android.livesdk.share.ShareGuideWidget",false,loader),
+            live=Class.forName("com.bytedance.android.live.core.tetris.widgets.LiveWidget",false,loader);
+        if(!live.isAssignableFrom(owner))throw new NoSuchMethodException("share guide inheritance");
+        Class<?> frame=android.widget.FrameLayout.class;
+        var matcher=MethodMatcher.create().declaredClass(owner.getName()).returnType("void").paramTypes(frame.getName())
+            .addInvoke("Landroid/app/Dialog;->isShowing()Z").addInvoke("Landroid/app/Dialog;->getWindow()Landroid/view/Window;");
+        Method target=bridge.unique(FindMethod.create().matcher(matcher),loader,m->m.getDeclaringClass()==owner&&m.getReturnType()==void.class&&Arrays.equals(m.getParameterTypes(),new Class<?>[]{frame}));
+        HookRegistry.contract(module,target,GuardedHook.wrap("NativePageContracts-liveShareGuide",chain->{
+            if(owner.isInstance(chain.getThisObject())&&frame.isInstance(chain.getArg(0))&&NativeCleanupDecision.hide(prefs,Scene.LIVE_WIDGET,owner.getName()))return null;
+            return chain.proceed();
+        }),()->HostMethods.named(owner,target.getName(),void.class,frame));
     }
     private static void live(XposedInterface module,HostDexSearch bridge,ClassLoader loader,SharedPreferences prefs)throws ReflectiveOperationException{
         Class<?> manager=Class.forName("com.bytedance.ies.sdk.widgets.WidgetManager",false,loader),

@@ -104,6 +104,12 @@ public final class DynamicCleanupSmokeTest {
         check(DynamicCleanupRules.liveWidget("com.bytedance.android.live.room.discovery.widget.SimpleRankEntranceWidget"));
         check(DynamicCleanupRules.key(Scene.SIDEBAR_COMPONENT,"profile|com.ss.android.ugc.aweme.sidebar.component.ProfileSelfHelpAdComponent")!=null);
         check(DynamicCleanupRules.key(Scene.SIDEBAR_COMPONENT,"profile|com.ss.android.ugc.aweme.sidebar.component.ProfileManageTimeComponent")==null);
+        check(DynamicCleanupRules.liveWidget("com.bytedance.android.livesdk.share.ShareGuideWidget"));
+        check(!DynamicCleanupRules.liveWidget("com.bytedance.android.livesdk.widget.CountdownTaskWidget"));
+        check(DynamicCleanupRules.imComponent("com.ss.android.ugc.aweme.im.sdk.module.session.rips.titlebar.fans.FansGroupAssistantEntry"));
+        check(DynamicCleanupRules.imComponent("com.ss.android.ugc.aweme.im.sdk.module.session.rips.noticepush.NoticePushGuideUI"));
+        check(!DynamicCleanupRules.imComponent("com.ss.android.ugc.aweme.im.sdk.module.session.rips.sessionheader.tips.ChatPermissionGuideUI"));
+        check(SettingsMetadata.cleanupOptions("LIVE_WIDGET").stream().anyMatch(o->o.key().equals("hideLiveShareGuide")));
         System.out.println("dynamic cleanup native framework, hybrid and pagination safety checks passed");
     }
 }

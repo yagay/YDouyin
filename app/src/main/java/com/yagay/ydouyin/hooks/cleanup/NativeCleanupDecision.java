@@ -1,43 +1,61 @@
 package com.yagay.ydouyin;
 
 import android.content.SharedPreferences;
-import java.util.List;
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.LongAdder;
 import com.yagay.ydouyin.DynamicCleanupRules.Scene;
 
-/** Unified opt-in decision for native gates and data builders. Hook adapters own
- * the structural proof and original return contract; this owns selection and counters.
- */
+/** Native adapters prove identity and return/view ownership. Counts are module actions, not screenshots. */
 final class NativeCleanupDecision {
+    private static final Map<String,LongAdder> APPLIED=new ConcurrentHashMap<>();
     static boolean enabled(SharedPreferences prefs,Scene... scenes){
         if(!HostResources.active())return false;
         if(SettingsRegistry.flag(prefs,"nativePanelCleanup"))return true;
         for(Scene s:scenes){
             if(!DynamicCleanupRules.selected(s).isEmpty())return true;
-            for(var option:SettingsMetadata.CLEANUP_OPTIONS)if(option.scene().equals(s.name())&&SettingsRegistry.flag(prefs,option.key()))return true;
+            for(var option:SettingsMetadata.cleanupOptions(s.name()))if(SettingsRegistry.flag(prefs,option.key()))return true;
             if(s==Scene.NATIVE_MENU&&(SettingsRegistry.flag(prefs,"hideMenuPromote")||SettingsRegistry.flag(prefs,"hideMenuDuet")||SettingsRegistry.flag(prefs,"hideMenuQRCode")))return true;
         }
         return false;
     }
     static boolean hide(SharedPreferences prefs,Scene scene,String identity){
         if(!selected(prefs,scene,identity))return false;
-        DynamicCleanupRules.hit(scene,1);return true;
+        applied(prefs,scene,identity);return true;
     }
     static boolean selected(SharedPreferences prefs,Scene scene,String identity){
         if(!HostResources.active())return false;
-        boolean discover=SettingsRegistry.flag(prefs,"nativePanelCleanup");
-        var selected=DynamicCleanupRules.selected(scene);
-        String key=DynamicCleanupRules.key(scene,identity);
-        if(key==null)return false;
-        if(discover)DynamicCleanup.observe(scene,List.of(key));
-        if(selected.contains(key))return true;
-        for(var option:SettingsMetadata.CLEANUP_OPTIONS)
-            if(option.scene().equals(scene.name())&&option.matches(key)&&SettingsRegistry.flag(prefs,option.key()))return true;
-        if(scene==Scene.NATIVE_MENU){
-            String name=key.substring(key.lastIndexOf('.')+1);
-            if(name.equals("LPPDouPlusModule")&&SettingsRegistry.flag(prefs,"hideMenuPromote"))return true;
-            if(name.equals("LPPShootDuetModule")&&SettingsRegistry.flag(prefs,"hideMenuDuet"))return true;
-            if(name.equals("LPPScanQrCodeModule")&&SettingsRegistry.flag(prefs,"hideMenuQRCode"))return true;
-        }
-        return false;
+        String key=DynamicCleanupRules.key(scene,identity);if(key==null)return false;
+        if(SettingsRegistry.flag(prefs,"nativePanelCleanup"))DynamicCleanup.observe(scene,List.of(key));
+        return selectedKnown(prefs,scene,key);
     }
+    /** Call only with canonical identity already validated by the adapter; no persistence on draw. */
+    static boolean selectedKnown(SharedPreferences prefs,Scene scene,String key){
+        if(!HostResources.active()||key==null)return false;
+        if(DynamicCleanupRules.selected(scene).contains(key))return true;
+        for(var option:SettingsMetadata.cleanupOptions(scene.name()))
+            if(SettingsRegistry.flag(prefs,option.key())&&option.matches(key))return true;
+        String legacy=legacyKey(scene,key);
+        return legacy!=null&&SettingsRegistry.flag(prefs,legacy);
+    }
+    private static String legacyKey(Scene scene,String key){
+        if(scene!=Scene.NATIVE_MENU)return null;
+        String name=key.substring(key.lastIndexOf('.')+1);
+        return switch(name){
+            case "LPPDouPlusModule"->"hideMenuPromote";
+            case "LPPShootDuetModule"->"hideMenuDuet";
+            case "LPPScanQrCodeModule"->"hideMenuQRCode";
+            default->null;
+        };
+    }
+    /** Count only after the adapter commits its list edit, changes visibility, or blocks a native gate. */
+    static void applied(SharedPreferences prefs,Scene scene,String identity){
+        String key=DynamicCleanupRules.key(scene,identity);if(key==null)return;
+        DynamicCleanupRules.hit(scene,1);
+        for(var option:SettingsMetadata.cleanupOptions(scene.name()))
+            if(SettingsRegistry.flag(prefs,option.key())&&option.matches(key))APPLIED.computeIfAbsent(option.key(),k->new LongAdder()).increment();
+        String legacy=legacyKey(scene,key);
+        if(legacy!=null&&SettingsRegistry.flag(prefs,legacy))APPLIED.computeIfAbsent(legacy,k->new LongAdder()).increment();
+    }
+    static long hits(String key){var count=APPLIED.get(key);return count==null?0:count.sum();}
 }
