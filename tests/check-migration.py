@@ -161,7 +161,16 @@ print(f'{count} desktop SQL / static settings contract checks passed')
 check('host.managedValue(' in ui and 'host.draftChanges()' in ui,'native typed catalog and validated write')
 check('CommonAppearance.rows' in ui,'shared appearance actions')
 
-check('CommonRuntimeSnapshot.readRoot' in ui and 'runtimeEvidence.build()==targetBuild' in ui,'build-scoped runtime evidence')
+reader=source_file('RootRuntimeEvidence.java').read_text()
+check('RootRuntimeEvidence.read(this)' in ui and 'runtimeEvidence.build()==targetBuild' in ui,'build-scoped runtime evidence')
+check('CommonRuntimeSnapshot.parse(r.output(),Options.TARGET,host.getLongVersionCode(),keys)' in reader,'snapshot matches installed host package and build')
+check('Math.max(host.lastUpdateTime,module.lastUpdateTime)' in reader and 's.time()>=floor' in reader and 'if(fresh&&' in reader,'reject snapshots older than host or module installation')
+check('r.ok()&&!r.truncated()' in reader,'reject unsuccessful or truncated reads')
+check('/files/ycommon-runtime-v1.txt' in reader and 'YDouyin/ycommon-runtime-v1.txt' in reader,'private and media evidence sources')
+check('java.util.regex.Pattern.quote(Options.TARGET)' in reader and 'path.matches(' in reader and 'dir.matches(' in reader,'restrict evidence paths to installed host')
+check('RootRuntimeEvidence.read(c)' in source_file('HostDiagnosticCollector.java').read_text(),'export and dashboard share validated reader')
+check('FeatureEvidence.snapshot(key)' in diagnostic and 'specific.seen()' in diagnostic and 'specific.matched()' in diagnostic,'per-feature scoped evidence')
+
 
 # Native fixed rules must use the same scene validator as runtime-discovered rules.
 cleanup=source_file('NativeCleanupDecision.java').read_text()
