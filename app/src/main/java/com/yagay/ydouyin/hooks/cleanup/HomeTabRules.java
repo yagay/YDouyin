@@ -20,21 +20,22 @@ final class HomeTabRules {
 
     private final List<String> top;
     private final List<String> bottom;
+    private final boolean discover;
 
     HomeTabRules(SharedPreferences prefs) {
         top = selected(prefs, TOP);
         bottom = selected(prefs, BOTTOM);
+        discover=SettingsRegistry.flag(prefs,"nativePanelCleanup");
     }
 
     Object filter(List<?> tabs) {
         boolean isTop = tabs.contains("homepage_hot");
         boolean isBottom = tabs.contains("homepage_home") || tabs.contains("homepage_home_tab");
         if (isTop == isBottom) return tabs;
-        List<String> hidden = isTop ? top : bottom;
-        if (hidden.isEmpty()) return tabs;
-        var result = new ArrayList<>(tabs);
-        result.removeIf(hidden::contains);
-        return result.isEmpty() || result.size() == tabs.size() ? tabs : result;
+        var scene=isTop?DynamicCleanupRules.Scene.TOP:DynamicCleanupRules.Scene.BOTTOM;
+        if(tabs.stream().anyMatch(v->!(v instanceof String)))return tabs;
+        if(discover)DynamicCleanup.observe(scene,tabs.stream().map(v->(String)v).toList());
+        return DynamicCleanupRules.filterTabs(scene,tabs,new java.util.HashSet<>(isTop?top:bottom),DynamicCleanup.selected(scene));
     }
 
     private static List<String> selected(SharedPreferences prefs, List<Switch> options) {

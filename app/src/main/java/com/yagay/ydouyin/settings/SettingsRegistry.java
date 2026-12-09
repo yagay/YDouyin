@@ -23,7 +23,7 @@ final class SettingsRegistry {
         "calibrateSeek", "nativeSeekTimes", "hideStatusBar", "hideNavigationBar", "saveCommentMedia", "copyVoiceId",
         "saveLoadedVoice", "hideNoticeBadges", "downloadWifiOnly", "downloadDeduplicate", "nativePanelHistory", "nativePanelDownloads",
         "nativePanelMusic", "sharePanelSave", "cleanShareLink", "forceOfflineEnabled", "hideSplashAds", "hideDuxBadges",
-        "nativePanelPrivacy", "nativePanelOfflineStatus", "nativePanelDiagnostics", "diagnostics"))m.put(key,"nativePanelSettings".equals(key));
+        "nativePanelCleanup", "nativePanelPrivacy", "nativePanelOfflineStatus", "nativePanelDiagnostics", "diagnostics"))m.put(key,"nativePanelSettings".equals(key));
         for(String key:FeedRules.EXTRA_KEYS)m.put(key,false);
         for(String key:SettingsMetadata.MENU_KEYS)m.put(key,false);
         for(String key:SettingsMetadata.PROMOTION_KEYS)m.put(key,false);

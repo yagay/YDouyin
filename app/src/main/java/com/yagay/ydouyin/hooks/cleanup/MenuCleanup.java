@@ -18,6 +18,7 @@ final class MenuCleanup implements ViewTreeObserver.OnGlobalLayoutListener, View
     private static final Map<View, java.lang.ref.WeakReference<MenuCleanup>> ACTIVE = new java.util.WeakHashMap<>();
     private final View root;
     private final SharedPreferences prefs;
+    private final DynamicCleanupRules.Scene scene;
     private static final String MENU_OWNER="native-menu";
     private final com.yagay.xhongguo.hooks.VisibilityLedger<View> hidden=
         new com.yagay.xhongguo.hooks.VisibilityLedger<>(View.VISIBLE,(desired,claims)->
@@ -25,7 +26,7 @@ final class MenuCleanup implements ViewTreeObserver.OnGlobalLayoutListener, View
     private boolean busy,closed,scanPending;
     private final Runnable scanTask=()->{scanPending=false;scanNow();};
     private final HookFuse fuse=new HookFuse(3);
-    private MenuCleanup(View root, SharedPreferences prefs) { this.root = root; this.prefs = prefs; }
+    private MenuCleanup(View root, SharedPreferences prefs, DynamicCleanupRules.Scene scene) { this.root = root; this.prefs = prefs; this.scene=scene; }
     static void install(io.github.libxposed.api.XposedInterface module,ClassLoader loader,SharedPreferences prefs) {
         for (String name: new String[]{"com.ss.android.ugc.aweme.feed.long_press_panel.impl.LongPressPanelFragmentImpl","com.ss.android.ugc.aweme.refactor.douyin.share.improve.CommonShareDialog"}) {
             try {
@@ -38,7 +39,7 @@ final class MenuCleanup implements ViewTreeObserver.OnGlobalLayoutListener, View
                     Object result=chain.proceed();
                     if(android.os.Looper.myLooper()!=android.os.Looper.getMainLooper())return result;
                     Object object=getDialog==null?chain.getThisObject():getDialog.invoke(chain.getThisObject());
-                    if(object instanceof android.app.Dialog d&&d.getWindow()!=null){View root=d.getWindow().findViewById(android.R.id.content);if(root!=null)attach(root,prefs);}
+                    if(object instanceof android.app.Dialog d&&d.getWindow()!=null){View root=d.getWindow().findViewById(android.R.id.content);if(root!=null)attach(root,prefs,name.contains("long_press_panel")?DynamicCleanupRules.Scene.LONG_PRESS:DynamicCleanupRules.Scene.SHARE);}
                     return result;
                 }));
                 HookDiagnostics.log(module,android.util.Log.INFO,"YDouyin","菜单净化入口已匹配："+type.getSimpleName());
@@ -49,14 +50,15 @@ final class MenuCleanup implements ViewTreeObserver.OnGlobalLayoutListener, View
         for(var ref:new ArrayList<>(ACTIVE.values())){var session=ref.get();if(session!=null)session.onViewDetachedFromWindow(session.root);}
         ACTIVE.clear();
     }
-    static void attach(View root, SharedPreferences prefs) {
+    static void attach(View root, SharedPreferences prefs) { attach(root,prefs,DynamicCleanupRules.Scene.LONG_PRESS); }
+    static void attach(View root, SharedPreferences prefs, DynamicCleanupRules.Scene scene) {
         if(!HostResources.active())return;
         var previous = ACTIVE.get(root);
         if (previous != null && previous.get() != null) { previous.get().onGlobalLayout(); return; }
         boolean enabled = false;
         for (String key:KEYS) if (SettingsRegistry.flag(prefs,key)) { enabled=true; break; }
-        if (!enabled) return;
-        var session = new MenuCleanup(root,prefs);
+        if (!enabled && !SettingsRegistry.flag(prefs,"nativePanelCleanup") && DynamicCleanup.selected(scene).isEmpty()) return;
+        var session = new MenuCleanup(root,prefs,scene);
         ACTIVE.put(root,new java.lang.ref.WeakReference<>(session));
         root.addOnAttachStateChangeListener(session);
         root.getViewTreeObserver().addOnGlobalLayoutListener(session);
@@ -88,16 +90,34 @@ final class MenuCleanup implements ViewTreeObserver.OnGlobalLayoutListener, View
         } finally { busy=false; }
     }
     private void collect(Set<String> wanted, Set<View> out) {
-        if(wanted.isEmpty())return;
+        var dynamic=DynamicCleanup.selected(scene);
+        boolean discover=SettingsRegistry.flag(prefs,"nativePanelCleanup");
+        if(wanted.isEmpty()&&dynamic.isEmpty()&&!discover)return;
         var nodes=com.yagay.hook.BoundedTree.depthFirst(root,600,18,MenuCleanup::children,
-            v->v.getVisibility()!=View.GONE||hidden.owns(v,MENU_OWNER));
-        for(View v:nodes)if(v instanceof TextView text && wanted.contains(text.getText().toString().trim())) {
-            // Keep the original nearest-clickable and single-label safety checks.
+            v->!moduleRow(v)&&(v.getVisibility()!=View.GONE||hidden.owns(v,MENU_OWNER)));
+        var byLabel=new java.util.LinkedHashMap<String,Set<View>>();
+        for(View v:nodes)if(v instanceof TextView text && !moduleRow(v)) {
+            String label=text.getText().toString().trim();
+            if(!wanted.contains(label)&&DynamicCleanupRules.key(scene,label)==null)continue;
             View candidate=com.yagay.hook.BoundedTree.ancestor(v,4,
                 node->node==root?null:node.getParent() instanceof View parent?parent:null,
-                node->node!=root&&node.isClickable()&&labels(node,0)==1);
-            if(candidate!=null)out.add(candidate);
+                node->node!=root&&!moduleRow(node)&&node.isClickable()&&labels(node,0)==1);
+            if(candidate==null)continue;
+            byLabel.computeIfAbsent(label,k->java.util.Collections.newSetFromMap(new IdentityHashMap<View,Boolean>())).add(candidate);
         }
+        var discovered=new ArrayList<String>();
+        byLabel.forEach((label,rows)->{
+            if(rows.size()==1)discovered.add(label);
+            if(wanted.contains(label)||DynamicCleanupRules.matches(scene,dynamic,label,rows.size()))out.addAll(rows);
+        });
+        if(discover)DynamicCleanup.observe(scene,discovered);
+    }
+    private static boolean moduleRow(View view){
+        for(int i=0;i<18&&view!=null;i++){
+            if("ydouyin.longpress.actions".equals(view.getTag()))return true;
+            view=view.getParent() instanceof View parent?parent:null;
+        }
+        return false;
     }
     private static Iterable<View> children(View view){
         if(!(view instanceof ViewGroup group))return java.util.List.of();
