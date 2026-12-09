@@ -207,7 +207,7 @@ final class DynamicCleanup {
     private static String display(Scene s,String key){
         String raw=rawDisplay(s,key);
         var labels=new LinkedHashSet<String>();
-        for(var option:SettingsMetadata.cleanupOptions(s.name()))if(option.matches(key))labels.add(option.title());
+        for(var option:SettingsMetadata.cleanupOptions(s.name()))if(option.matches(key)){var canonical=SettingsMetadata.cleanupOption(SettingsMetadata.canonicalFlag(option.key()));labels.add(canonical==null?option.title():canonical.title());}
         return labels.isEmpty()?raw:String.join(" / ",labels)+"\n"+raw;
     }
     private static String rawDisplay(Scene s,String key){

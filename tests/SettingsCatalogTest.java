@@ -5,7 +5,22 @@ import java.util.*;
 public final class SettingsCatalogTest {
     private static int checks;
     private static void check(boolean value,String label){if(!value)throw new AssertionError(label);checks++;}
+    private static final class Prefs implements android.content.SharedPreferences{
+        final Map<String,Object> values=new HashMap<>();
+        Prefs(Object... pairs){for(int i=0;i<pairs.length;i+=2)values.put((String)pairs[i],pairs[i+1]);}
+        public boolean getBoolean(String key,boolean fallback){return (Boolean)values.getOrDefault(key,fallback);}
+        public int getInt(String key,int fallback){return (Integer)values.getOrDefault(key,fallback);}
+        public String getString(String key,String fallback){return (String)values.getOrDefault(key,fallback);}
+    }
     public static void main(String[] args){
+        var old=new Prefs("pauseOnComplete",true,"autoNext",true,"inheritSpeed",true,"hideCommentSearchModule",true,"hideMenuShareTargets",true,"hideLiveBanners",true);
+        check(SettingsRegistry.choice(old,"completionMode")==1&&SettingsRegistry.choice(old,"defaultSpeed")==7,"legacy modes read");
+        check(SettingsRegistry.flag(old,"hideCommentSearch")&&SettingsRegistry.flag(old,"hideShareExternal")&&SettingsRegistry.flag(old,"hideLiveTaskBanner"),"legacy merged flags");
+        old.values.put("cleanupPolicyV2",true);check(!SettingsRegistry.flag(old,"hideLiveTaskBanner"),"explicit task separation");
+        var ads=FeedRules.read(new Prefs("ads",true,"live",true,"images",true,"filterDuplicates",true,"allowEmpty",true,"keywords","foo","durationMin",10));
+        check(ads.enabled()&&ads.ads()&&!ads.live()&&!ads.images()&&!ads.duplicates()&&!ads.allowEmpty()&&ads.keywords().isEmpty()&&!ads.metadata().active(),"ads-only isolation");
+        var content=FeedRules.read(new Prefs("enabled",true,"live",true,"allowEmpty",true));
+        check(content.enabled()&&!content.ads()&&content.live()&&content.allowEmpty(),"content master still controls content");
         Set<String> flags=new HashSet<>(),choices=new HashSet<>(),fields=new HashSet<>(),all=new HashSet<>();
         for(var item:SettingsCatalog.all()){
             check(all.add(item.key()),"unique "+item.key());

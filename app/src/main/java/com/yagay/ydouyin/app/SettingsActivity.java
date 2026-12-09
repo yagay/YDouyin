@@ -241,10 +241,11 @@ public class SettingsActivity extends Activity {
             host.toggle(parent,key,item.title(),hint,Boolean.TRUE.equals(initial),hint);
         }else{
             host.managedValue(parent,key,item.title(),hint,initial,value->{
-                if(item.kind()==SettingsCatalog.Kind.CHOICE)return SettingsRegistry.labels(key)[(Integer)value];
+                if(item.kind()==SettingsCatalog.Kind.CHOICE)return SettingsRegistry.controlChoice(key)?controlLabel((Integer)value):SettingsRegistry.labels(key)[(Integer)value];
                 String text=String.valueOf(value);return text.isBlank()?"未设置":text.length()>100?text.substring(0,100)+"…":text;
             },(value,apply)->{
                 if(item.kind()==SettingsCatalog.Kind.CHOICE){
+                    if(SettingsRegistry.controlChoice(key)){editControlChoice(theme().shared,item.title(),key,(Integer)value,apply);return;}
                     com.yagay.xhongguo.ui.CommonSettingsEditors.choices(theme().shared,item.title(),SettingsRegistry.labels(key),(Integer)value,n->{apply.accept(n);return kotlin.Unit.INSTANCE;});
                 }else{
                     var spec=SettingsCatalog.field(key);
@@ -253,6 +254,16 @@ public class SettingsActivity extends Activity {
             });
         }
         host.featureMeta(key,item.group(),"");
+    }
+    static String controlLabel(int value){
+        return switch(value){case 5->"隐藏";case 2->"显示 · 75%";case 3->"显示 · 50%";case 4->"显示 · 25%";case 0->"跟随统一设置";default->"显示";};
+    }
+    static void editControlChoice(com.yagay.xhongguo.ui.UiTheme theme,String title,String key,int value,java.util.function.Consumer<Object> apply){
+        com.yagay.xhongguo.ui.CommonSettingsEditors.choices(theme,title,new String[]{"显示","隐藏","高级透明度…"},value==5?1:value==1?0:2,n->{
+            if(n==2)com.yagay.xhongguo.ui.CommonSettingsEditors.choices(theme,title+" · 高级透明度",SettingsRegistry.labels(key),value,m->{apply.accept(m);return kotlin.Unit.INSTANCE;});
+            else apply.accept(n==1?5:1);
+            return kotlin.Unit.INSTANCE;
+        });
     }
     private void resetFeatureCategory(String id){
         if(!connected()||masterSaving)return;

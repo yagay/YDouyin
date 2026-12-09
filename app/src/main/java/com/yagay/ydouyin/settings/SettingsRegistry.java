@@ -83,6 +83,7 @@ final class SettingsRegistry {
             case "FeedShareModule"->"alphaShare";case "FeedCollectModule"->"alphaCollect";default->null;
         };
     }
+    static boolean controlChoice(String key){return Arrays.asList(SettingsMetadata.CONTROL_KEYS).contains(key);}
     static int controlOpacity(SharedPreferences p,String key){
         int selected=choice(p,key);
         return switch(selected){case 1->100;case 2->75;case 3->50;case 4->25;case 5->0;default->SettingsFields.number(p,"controlAlpha");};

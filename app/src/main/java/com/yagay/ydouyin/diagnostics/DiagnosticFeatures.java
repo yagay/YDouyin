@@ -44,7 +44,7 @@ final class DiagnosticFeatures {
         if(key.equals("sharePanelSave"))return "ShareMediaHook-2";
         if(key.equals("saveCommentMedia")||key.equals("copyVoiceId")||key.equals("saveLoadedVoice"))return "CommentMediaHook-1";
         if(key.startsWith("nativePanel"))return "HostLongPress-1";
-        if(key.equals("ads")||group.equals("推荐流")||group.equals("作者与内容条件"))return "YDouyinHook-3";
+        if(Set.of("ads","enabled","live","shopping","images","noCaption","filterDuplicates","filterAcrossPages","filterWatched","allowEmpty","minLikes","keywords","captionRegex","authorRules","topicRules","durationMin","durationMax","metadataAll").contains(key)||FeedRules.EXTRA_KEYS.contains(key))return "YDouyinHook-3";
         if(group.equals("首页导航")&&!key.startsWith("alpha"))return "YDouyinHook-2";
         if(SettingsRegistry.legacyCountKey(key)!=null)return "NativeModuleCleanup-visibility";
         if(group.equals("视频右侧控件")||key.startsWith("alpha"))return "FeedAppearance-1";

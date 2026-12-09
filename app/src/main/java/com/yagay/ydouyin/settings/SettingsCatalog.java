@@ -49,6 +49,7 @@ final class SettingsCatalog {
         case "模块状态"->new GroupInfo("模块总开关与启动状态","status");
         case "长按菜单入口"->new GroupInfo("模块设置、播放工具与媒体功能","menu");
         case "诊断"->new GroupInfo("运行记录与过滤统计","scan");
+        case "高级透明度"->new GroupInfo("统一可见度及单项高级透明度；普通清理只需显示或隐藏","display");
         case "视频右侧控件"->new GroupInfo("点赞、评论、分享、收藏均整组控制；作者头像与关注按钮一起隐藏","panel-right");
         case "视频信息区域"->new GroupInfo("文案、音乐信息","info");
         case "视频业务卡片"->new GroupInfo("地点及视频详情业务卡片","layers");
@@ -115,7 +116,7 @@ final class SettingsCatalog {
     record Route(String id,String title,String summary,String icon){}
     static Route cleanupRoute(String group){return switch(group){
         case "首页导航","消息与角标"->new Route("cleanup_navigation","首页与导航","顶部、底部导航及角标","home");
-        case "视频右侧控件","视频信息区域","视频业务卡片","暂停与浮层控件","视频底部与引导","视频业务锚点","视频运营与引导"->new Route("cleanup_video","视频播放界面","控件、信息、业务锚点与引导","video");
+        case "高级透明度","视频右侧控件","视频信息区域","视频业务卡片","暂停与浮层控件","视频底部与引导","视频业务锚点","视频运营与引导"->new Route("cleanup_video","视频播放界面","控件、信息、业务锚点与引导","video");
         case "原生长按菜单","分享面板清理"->new Route("cleanup_menus","原生菜单","长按菜单与分享面板","menu");
         case "个人主页清理","侧边栏清理"->new Route("cleanup_profile","个人主页与侧边栏","主页功能卡与侧边入口","user");
         case "评论区清理","消息页清理"->new Route("cleanup_messages","评论与消息","评论区、消息与私信会话","messages");
@@ -126,7 +127,7 @@ final class SettingsCatalog {
     static String commonId(Page p){return switch(p){case PLAYER->"playback";case AUDIO->"audio";case DISPLAY->"display";case CLEANUP->"cleanup";case ADS->"ads";case FILTER->"filter";case MEDIA->"media";case MODULE->"module";};}
     private static Item classify(Item i){
         String k=i.key(),g=i.group();Page p=i.page();String hint=i.hint();
-        if(g.equals("播放器控件"))g=k.equals("restoreControlsWhenPaused")?"暂停与浮层控件":"视频右侧控件";
+        if(g.equals("播放器控件"))g=k.equals("restoreControlsWhenPaused")?"暂停与浮层控件":k.equals("controlAlpha")?"高级透明度":"视频右侧控件";
         if(g.equals("菜单与消息角标")){
             if(Arrays.asList(SettingsMetadata.MENU_KEYS).contains(k)){g=k.equals("hideMenuShareTargets")?"分享面板清理":"原生长按菜单";}
             else if(k.equals("nativePanelCleanup")){p=Page.MODULE;g="模块入口";}
@@ -171,8 +172,8 @@ final class SettingsCatalog {
     private static Map<String,Item> build(){
         var items=new LinkedHashMap<String,Item>();
         add(items,"moduleEnabled","模块总开关","变更后完全重启抖音；关闭不清除设置",Page.MODULE,"模块状态",Kind.FLAG,null);
-        add(items,"playbackQuality","播放画质候选（实验）","",Page.PLAYER,"画质与倍速",Kind.CHOICE,null);
-        add(items,"engineQuality","同时筛选播放引擎码率（实验，不保证锁定画质）","仅筛选实际存在的原生候选",Page.PLAYER,"画质与倍速",Kind.FLAG,null);
+        add(items,"playbackQuality","默认画质策略","优先匹配原生可用画质；指定分辨率不可用时选择最近候选，实际效果待检测",Page.PLAYER,"画质与倍速",Kind.CHOICE,null);
+        add(items,"engineQuality","高级画质策略：同步引擎候选","仅筛选实际存在的原生候选；跟随抖音时不筛选，不保证实际锁定",Page.PLAYER,"画质与倍速",Kind.FLAG,null);
         add(items,"defaultSpeed","播放倍速策略","跟随原生、指定倍速或继承上一次倍速；实际能力以原生播放器为准",Page.PLAYER,"画质与倍速",Kind.CHOICE,null);
         add(items,"skipIntro","自动跳过片头（需 seek 校准）","",Page.PLAYER,"播放控制",Kind.CHOICE,null);
         add(items,"calibrateSeek","进度跳转（候选：先在原生进度条拖动两次校准）","",Page.PLAYER,"播放控制",Kind.FLAG,null);
@@ -229,15 +230,15 @@ final class SettingsCatalog {
         add(items,"filterDuplicates","过滤同一推荐页重复作品","",Page.FILTER,"推荐流",Kind.FLAG,"enabled");
         add(items,"filterAcrossPages","跨页重复作品过滤（仅连续推荐请求；实验）","",Page.FILTER,"推荐流",Kind.FLAG,"enabled");
         add(items,"filterWatched","过滤本地观看历史中的作品（需开启观看历史）","同时依赖推荐流过滤与观看历史",Page.FILTER,"推荐流",Kind.FLAG,"watchHistory");
-        add(items,"allowEmpty","允许过滤整页命中内容","关闭时保留整页，避免空数据停止继续加载",Page.FILTER,"推荐流",Kind.FLAG,"enabled");
+        add(items,"allowEmpty","高级：允许过滤整页","关闭时保留整页，避免空数据停止继续加载",Page.FILTER,"推荐流",Kind.FLAG,"enabled");
         add(items,"minLikes","最低点赞数","0 表示关闭",Page.FILTER,"作者与内容条件",Kind.FIELD,"enabled");
         add(items,"keywords","屏蔽文案关键词","每行一个关键词",Page.FILTER,"作者与内容条件",Kind.FIELD,"enabled");
-        add(items,"captionRegex","文案正则","每行一条 RE2 正则，留空停用",Page.FILTER,"作者与内容条件",Kind.FIELD,"enabled");
+        add(items,"captionRegex","高级文案正则","每行一条 RE2 正则，留空停用",Page.FILTER,"作者与内容条件",Kind.FIELD,"enabled");
         add(items,"authorRules","作者过滤","每行一个作者昵称关键词或 UID",Page.FILTER,"作者与内容条件",Kind.FIELD,"enabled");
         add(items,"topicRules","话题过滤","每行一个话题名称",Page.FILTER,"作者与内容条件",Kind.FIELD,"enabled");
         add(items,"durationMin","最短时长（秒）","0 不限制",Page.FILTER,"作者与内容条件",Kind.FIELD,"enabled");
         add(items,"durationMax","最长时长（秒）","0 不限制",Page.FILTER,"作者与内容条件",Kind.FIELD,"enabled");
-        add(items,"metadataAll","作者、话题、时长条件全部命中才过滤","",Page.FILTER,"作者与内容条件",Kind.FLAG,"enabled");
+        add(items,"metadataAll","全部元数据条件匹配才过滤","关闭为任一条件匹配；仅影响作者、话题、时长",Page.FILTER,"作者与内容条件",Kind.FLAG,"enabled");
         add(items,"hideSplashAds","跳过开屏及返回前台广告任务（候选）","",Page.FILTER,"开屏与推广",Kind.FLAG,null);
         for(int i=0;i<SettingsMetadata.PROMOTION_KEYS.length;i++)add(items,SettingsMetadata.PROMOTION_KEYS[i],"隐藏"+SettingsMetadata.PROMOTION_LABELS[i]+"弹窗","候选",Page.FILTER,"开屏与推广",Kind.FLAG,null);
         add(items,"downloadQuality","下载画质","",Page.MEDIA,"保存与下载",Kind.CHOICE,null);

@@ -114,6 +114,11 @@ public final class DynamicCleanupSmokeTest {
         check(Scene.SIDEBAR_COMPONENT.category().equals(Scene.PROFILE_CARD.category()));
         check(Scene.SHARE_ACTION.category().equals(Scene.NATIVE_MENU.category()));
         for(Scene scene:Scene.values())check(!scene.category().isBlank());
+        check(DynamicCleanupRules.nativeMenu("com.ss.android.ugc.aweme.feed.long_press_panel.modules.business.LPPCleanModeSettingModule"));
+        check(!DynamicCleanupRules.nativeMenu("com.ss.android.ugc.aweme.feed.long_press_panel.modules.business.LPPPrivacySettingsModule"));
+        check(!DynamicCleanupRules.nativeMenu("com.ss.android.ugc.aweme.feed.long_press_panel.modules.business.LPPUnknownSettingsModule"));
+        check(DynamicCleanupRules.feedModule("com.ss.android.ugc.aweme.feed.quick.uimodule.FeedBottomProgressModule"));
+        check(DynamicCleanupRules.feedModule("com.ss.android.ugc.aweme.feed.quick.uimodule.FeedSubtitleModule"));
         System.out.println("dynamic cleanup native framework, hybrid and pagination safety checks passed");
     }
 }

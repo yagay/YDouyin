@@ -292,7 +292,7 @@ final class SettingsSurface {
             boolean active=com.yagay.common.CommonSettingRules.interactive(ready,busy(),owner.prefs()!=null&&flag&&Boolean.TRUE.equals(value));
             String display="";
             if(!flag){
-                display=item.kind()==SettingsCatalog.Kind.CHOICE?SettingsRegistry.labels(item.key())[(Integer)value]:String.valueOf(value);
+                display=item.kind()==SettingsCatalog.Kind.CHOICE?(SettingsRegistry.controlChoice(item.key())?SettingsActivity.controlLabel((Integer)value):SettingsRegistry.labels(item.key())[(Integer)value]):String.valueOf(value);
                 if(display.isEmpty())display="未设置";
                 if(display.length()>100)display=display.substring(0,100)+"…";
                 display+="  ›";
@@ -303,6 +303,7 @@ final class SettingsSurface {
     }
     private void edit(SettingsCatalog.Item i,Object value){
         if(i.kind()==SettingsCatalog.Kind.CHOICE){
+            if(SettingsRegistry.controlChoice(i.key())){SettingsActivity.editControlChoice(t.shared,i.title(),i.key(),(Integer)value,n->save(i,n));return;}
             com.yagay.xhongguo.ui.CommonSettingsEditors.choices(t.shared,i.title(),SettingsRegistry.labels(i.key()),(Integer)value,n->{save(i,n);return kotlin.Unit.INSTANCE;});
             return;
         }
