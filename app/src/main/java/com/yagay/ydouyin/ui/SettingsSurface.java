@@ -171,8 +171,8 @@ final class SettingsSurface {
             var pins=favorites();note(content,"常用功能");var card=t.card(content);
             for(String key:pins){var i=SettingsCatalog.item(key);if(i!=null&&!key.equals("moduleEnabled"))addItem(card,i,true);}
             card.addView(t.components.navigationRow("管理常用功能","选择固定在首页的功能","tune",null,()->{chooseFavorites();return kotlin.Unit.INSTANCE;}));
-            categories("播放体验",SettingsCatalog.Page.PLAYER,SettingsCatalog.Page.AUDIO);
-            categories("界面与内容",SettingsCatalog.Page.DISPLAY,SettingsCatalog.Page.CLEANUP,SettingsCatalog.Page.FILTER);
+            categories("播放体验",SettingsCatalog.Page.PLAYER,SettingsCatalog.Page.AUDIO,SettingsCatalog.Page.DISPLAY);
+            categories("界面与内容",SettingsCatalog.Page.CLEANUP,SettingsCatalog.Page.ADS,SettingsCatalog.Page.FILTER);
             categories("模块管理",SettingsCatalog.Page.MEDIA,SettingsCatalog.Page.MODULE);
             return;
         }

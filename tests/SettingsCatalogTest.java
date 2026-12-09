@@ -26,10 +26,14 @@ public final class SettingsCatalogTest {
         check(flags.size()==91+SettingsMetadata.CLEANUP_OPTIONS.size()&&choices.size()==23&&fields.size()==12,"preserve original settings plus fixed cleanup catalog");
         for(var option:SettingsMetadata.CLEANUP_OPTIONS){
             var item=SettingsCatalog.item(option.key());
-            check(item!=null&&item.page()==SettingsCatalog.Page.CLEANUP&&item.kind()==SettingsCatalog.Kind.FLAG,"fixed option catalog "+option.key());
+            check(item!=null&&(item.page()==SettingsCatalog.Page.CLEANUP||item.page()==SettingsCatalog.Page.ADS)&&item.kind()==SettingsCatalog.Kind.FLAG,"fixed option catalog "+option.key());
             check(!SettingsRegistry.flagDefault(option.key()),"fixed option opt-in "+option.key());
             check(SettingsCatalog.bulk(item),"fixed option batch "+option.key());
         }
+        check(SettingsCatalog.item("cleanShareLink").page()==SettingsCatalog.Page.MEDIA,"share enhancement");
+        check(SettingsCatalog.item("nativePanelCleanup").page()==SettingsCatalog.Page.MODULE,"dynamic entry");
+        check(!SettingsCatalog.bulk(SettingsCatalog.item("hideMenuReport"))&&!SettingsCatalog.bulk(SettingsCatalog.item("hideMenuDislike")),"feedback excluded from bulk");
+        for(var item:SettingsCatalog.page(SettingsCatalog.Page.CLEANUP))check(SettingsCatalog.cleanupRoute(item.group())!=null,"cleanup route "+item.key());
         check(SettingsRegistry.flagDefault("moduleEnabled"),"master preserves previous behavior");
         check(SettingsRegistry.flagDefault("nativePanelSettings"),"native panel default preserved");
         check(!SettingsRegistry.flagDefault("enabled"),"filter default preserved");

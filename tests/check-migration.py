@@ -172,4 +172,4 @@ check('NativeCleanupDecision.hide(prefs,Scene.POPUP,registry)' in source_file('D
 icons=(common/'CommonIcons.kt').read_text()
 icon_ids=set(re.findall(r'^\s*"([\w-]+)" to "',icons,re.M))
 for name in re.findall(r'new GroupInfo\("[^"]*","([\w-]+)"\)',catalog):check(name in icon_ids,'catalog glyph '+name)
-check('icon=page.icon' in ui,'single category icon metadata source')
+check('CommonCategories.register(host,id,SettingsCatalog.commonId(page)' in ui,'single category icon metadata source')

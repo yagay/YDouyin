@@ -4,13 +4,14 @@ import java.util.*;
 /** All existing remote settings are rendered from this catalog, never duplicated in Activity code. */
 final class SettingsCatalog {
     enum Page {
-        PLAYER("播放设置","画质、倍速、手势、播放控制","play"),
+        PLAYER("播放与阅读增强","画质、倍速、手势、播放控制","play"),
         AUDIO("后台与音频","前后台切换、暂停恢复","headphones"),
         DISPLAY("播放器显示","播放时间、弹幕、视频比例","display"),
         CLEANUP("界面清理","控件、导航、原生菜单","eye-off"),
-        FILTER("广告与内容过滤","直播、广告、内容条件","filter"),
+        ADS("广告与推广","开屏广告、推广弹窗及运营规则","shield-off"),
+        FILTER("内容过滤","直播、广告、内容条件","filter"),
         MEDIA("媒体与下载","视频、图片、音频、离线缓存","download"),
-        MODULE("其他设置","模块入口、诊断与外观","tune");
+        MODULE("模块设置","模块入口、诊断与外观","tune");
         final String title,summary,icon;
         Page(String title,String summary,String icon){this.title=title;this.summary=summary;this.icon=icon;}
     }
@@ -48,28 +49,108 @@ final class SettingsCatalog {
         case "模块状态"->new GroupInfo("模块总开关与启动状态","status");
         case "长按菜单入口"->new GroupInfo("模块设置、播放工具与媒体功能","menu");
         case "诊断"->new GroupInfo("运行记录与过滤统计","scan");
+        case "视频右侧控件"->new GroupInfo("图标、数字及作者关注区域","panel-right");
+        case "视频信息区域"->new GroupInfo("文案、音乐信息","info");
+        case "视频业务卡片"->new GroupInfo("地点及视频详情业务卡片","layers");
+        case "暂停与浮层控件"->new GroupInfo("暂停搜同款及恢复控件","window");
+        case "消息与角标"->new GroupInfo("消息通知与通用角标","bell");
+        case "分享增强"->new GroupInfo("分享链接处理","share");
+        case "下载与缓存"->new GroupInfo("下载设置与离线缓存","download");
+        case "媒体工具"->new GroupInfo("评论语音及媒体保存","video");
+        case "观看记录"->new GroupInfo("本地观看历史","history");
+        case "模块入口"->new GroupInfo("模块入口和宿主动态发现","bell");
+        case "设置面板"->new GroupInfo("长按菜单高度","panel-bottom");
+        case "播放时间管理"->new GroupInfo("定时退出及观看时长","clock");
+        case "过滤策略"->new GroupInfo("内容过滤总开关、空页及重复记录策略","filter");
+        case "推广弹窗"->new GroupInfo("开屏及固定、动态推广任务","shield-off");
         default->throw new IllegalArgumentException("Unknown settings group "+group);
     };}
     static boolean master(Item item){return item.key().equals("moduleEnabled")||all().stream().anyMatch(i->item.key().equals(i.parent()));}
     /** Only independent cleanup flags are eligible. No controls with numeric modes or global masters. */
     static boolean bulk(Item i){
-        if(i.kind()!=Kind.FLAG||master(i)||i.key().equals("filterWatched")||i.key().equals("allowEmpty")||i.key().equals("cleanShareLink")||i.key().equals("nativePanelSettings")||i.key().equals("nativePanelDiagnostics"))return false;
-        if(SettingsMetadata.cleanupOption(i.key())!=null)return true;
-        return switch(i.group()){
-            case "首页导航","开屏与推广","长按菜单入口"->true;
-            case "推荐流"->"enabled".equals(i.parent());
-            case "菜单与消息角标"->Arrays.asList(SettingsMetadata.MENU_KEYS).contains(i.key());
-            default->false;
-        };
+        String k=i.key();
+        if(i.kind()!=Kind.FLAG||master(i)||Set.of("filterWatched","allowEmpty","cleanShareLink","nativePanelSettings","nativePanelDiagnostics","nativePanelCleanup","hideMenuReport","hideMenuDislike","hideDuxBadges","metadataAll","watchHistory","forceOfflineEnabled","restoreControlsWhenPaused").contains(k))return false;
+        if(SettingsMetadata.cleanupOption(k)!=null)return true;
+        if(Arrays.asList(SettingsMetadata.MENU_KEYS).contains(k)||Arrays.asList(SettingsMetadata.PROMOTION_KEYS).contains(k))return true;
+        return i.group().equals("首页导航")||k.equals("hideSplashAds")||
+            i.group().equals("推荐流")&&"enabled".equals(i.parent())||
+            i.group().equals("长按菜单入口")&&k.startsWith("nativePanel");
     }
     static String subsection(Item i){
         String k=i.key();
         return switch(i.group()){
             case "手势操作"->k.startsWith("double")||k.equals("zonedGestures")?"双击操作":k.startsWith("long")||k.equals("zonedLongPress")?"长按操作":"全屏手势";
             case "首页导航"->topNavigation(k)?"顶部导航":"底部导航";
-            case "菜单与消息角标"->Arrays.asList(SettingsMetadata.MENU_KEYS).contains(k)?"原生长按菜单":"消息与分享";
+            case "原生长按菜单"->menuSection(k);
+            case "侧边栏清理","个人主页清理"->profileSection(k);
+            case "搜索页清理"->k.contains("Ai")||k.contains("Entrance")||k.contains("Visual")?"搜索入口":k.contains("Reason")||k.contains("Badge")||k.contains("Tag")?"结果附加信息":"搜索结果与推荐";
+            case "直播间清理"->k.contains("Banner")||k.contains("Commerce")||k.contains("Welfare")?"运营推广":k.contains("Guide")||k.contains("Follow")||k.contains("Swipe")?"操作引导":"推荐与互动";
+            case "消息页清理"->k.contains("Merchant")||k.contains("FansGroup")||k.contains("Notice")?"会话及运营入口":"私信建议与引导";
+            case "视频右侧控件"->k.startsWith("hide")&&k.endsWith("Count")?"数字标签":"图标与可见度";
             default->"";
         };
+    }
+    static String subsectionIcon(String name){return switch(name){
+        case "顶部导航"->"panel-top";case "底部导航"->"panel-bottom";
+        case "双击操作","长按操作","全屏手势","操作引导"->"hand";
+        case "推广与商业","运营推广","会话及运营入口"->"megaphone";
+        case "播放工具"->"play";case "分享与互动"->"share";
+        case "反馈与其他"->"shield";case "历史与个人工具"->"history";
+        case "创作与服务"->"tools";case "娱乐与推荐","推荐与互动"->"radio";
+        case "搜索入口","搜索结果与推荐"->"search";case "结果附加信息","数字标签"->"info";
+        case "私信建议与引导"->"messages";default->"grid";
+    };}
+    private static String menuSection(String k){
+        if(k.matches(".*(Promote|Shop|Goods|Reward|Promotion).*"))return "推广与商业";
+        if(k.matches(".*(Cache|Cast|Device|AutoPlay|Timing|Speed|Resolution|Danmaku|Listen|WatchLater|BgShare).*"))return "播放工具";
+        if(k.matches(".*(Share|Album|Emoji|Story|Forward|Duet|Template|GoldLike|Follow|Reminder).*"))return "分享与互动";
+        return "反馈与其他";
+    }
+    private static String profileSection(String k){
+        if(k.matches(".*(Commerce|Promotion|DouShop|SelfAd|DouPlus|Coin|Benefit).*"))return "推广与商业";
+        if(k.matches(".*(Creator|Enterprise|Invite|Partners|School|Community|Services).*"))return "创作与服务";
+        if(k.matches(".*(History|RecentUsers|Offline|Listen|Weather|Travel).*"))return "历史与个人工具";
+        return "娱乐与推荐";
+    }
+    record Route(String id,String title,String summary,String icon){}
+    static Route cleanupRoute(String group){return switch(group){
+        case "首页导航","消息与角标"->new Route("cleanup_navigation","首页与导航","顶部、底部导航及角标","home");
+        case "视频右侧控件","视频信息区域","视频业务卡片","暂停与浮层控件","视频底部与引导","视频业务锚点","视频运营与引导"->new Route("cleanup_video","视频播放界面","控件、信息、业务锚点与引导","video");
+        case "原生长按菜单","分享面板清理"->new Route("cleanup_menus","原生菜单","长按菜单与分享面板","menu");
+        case "个人主页清理","侧边栏清理"->new Route("cleanup_profile","个人主页与侧边栏","主页功能卡与侧边入口","user");
+        case "评论区清理","消息页清理"->new Route("cleanup_messages","评论与消息","评论区、消息与私信会话","messages");
+        case "搜索页清理"->new Route("cleanup_search","搜索页面","搜索入口、结果与推荐","search");
+        case "直播间清理"->new Route("cleanup_live","直播间","直播运营、推荐及互动","radio");
+        default->throw new IllegalArgumentException("Unclassified cleanup group "+group);
+    };}
+    static String commonId(Page p){return switch(p){case PLAYER->"playback";case AUDIO->"audio";case DISPLAY->"display";case CLEANUP->"cleanup";case ADS->"ads";case FILTER->"filter";case MEDIA->"media";case MODULE->"module";};}
+    private static Item classify(Item i){
+        String k=i.key(),g=i.group();Page p=i.page();String hint=i.hint();
+        if(g.equals("播放器控件"))g=k.equals("restoreControlsWhenPaused")?"暂停与浮层控件":"视频右侧控件";
+        if(g.equals("菜单与消息角标")){
+            if(Arrays.asList(SettingsMetadata.MENU_KEYS).contains(k)){g=k.equals("hideMenuShareTargets")?"分享面板清理":"原生长按菜单";}
+            else if(k.equals("nativePanelCleanup")){p=Page.MODULE;g="模块入口";}
+            else if(k.equals("cleanShareLink")){p=Page.MEDIA;g="分享增强";}
+            else g="消息与角标";
+        }
+        if(g.equals("视频底部与引导")){
+            if(Set.of("hideFeedTitle","hideFeedMusicBlock").contains(k))g="视频信息区域";
+            else if(k.equals("hideFeedPauseSearchTag"))g="暂停与浮层控件";
+            else if(k.startsWith("hideFeedPoi")||k.equals("hideFeedDetailAnchor")||k.equals("hideDetailPlayletRecommend"))g="视频业务卡片";
+            else if(Set.of("hideFeedSwipeGuide","hideFeedShareComplete","hideFeedGroupEntrance","hideFeedFormatEntrance").contains(k))g="视频运营与引导";
+        }
+        if(g.equals("开屏与推广")||g.equals("推广动态清理")){p=Page.ADS;g="推广弹窗";}
+        // The feed advertisement filter still depends on the content-filter master; keep that master reachable in its original page.
+        if(k.equals("ads")){p=Page.ADS;g="过滤策略";hint="依赖内容过滤总开关；在内容过滤中启用";}
+        if(g.equals("观看历史与缓存"))g=k.equals("watchHistory")?"观看记录":"下载与缓存";
+        if(g.equals("保存与下载"))g=Set.of("sharePanelSave","saveCommentMedia","copyVoiceId","saveLoadedVoice").contains(k)?"媒体工具":"下载与缓存";
+        if(g.equals("观看时间"))g="播放时间管理";
+        if(g.equals("长按菜单入口")&&k.equals("nativePanelHeight"))g="设置面板";
+        if(k.equals("hideLiveBanners"))hint="包含普通运营横幅及动态任务横幅；任务横幅也可单独隐藏（任一开关开启即隐藏）";
+        if(k.equals("hideLiveTaskBanner"))hint="仅控制动态任务横幅；若普通运营横幅总项已开启，关闭此项不会恢复";
+        if(k.equals("hideMenuReport")||k.equals("hideMenuDislike"))hint="独立手动设置，不参加批量清理；建议保留原生反馈入口";
+        if(k.startsWith("hideSidebar")||k.startsWith("hideProfile"))hint+="；同类业务规则与独立组件开关可能共同命中，恢复时需同时关闭相关规则";
+        return new Item(k,i.title(),hint,p,g,i.kind(),i.parent());
     }
     private static boolean topNavigation(String key){if(key.equals("alphaTopTab"))return true;for(var o:HomeTabRules.TOP)if(o.key().equals(key))return true;return false;}
     private static final Map<String,Item> ITEMS=build();
@@ -186,6 +267,7 @@ final class SettingsCatalog {
         add(items,"nativePanelOfflineStatus","长按菜单显示离线缓存状态","",Page.MODULE,"长按菜单入口",Kind.FLAG,null);
         add(items,"nativePanelDiagnostics","长按菜单显示诊断、原生功能分析及 ZIP 导出","",Page.MODULE,"长按菜单入口",Kind.FLAG,null);
         add(items,"diagnostics","记录过滤统计到 LSPosed 日志","",Page.MODULE,"诊断",Kind.FLAG,null);
+        items.replaceAll((key,item)->classify(item));
         var flags=new HashSet<String>();var choices=new HashSet<String>();var fields=new HashSet<String>();
         for(Item i:items.values())switch(i.kind()){case FLAG->flags.add(i.key());case CHOICE->choices.add(i.key());case FIELD->fields.add(i.key());}
         SettingsRegistry.assertBindings(flags,choices);

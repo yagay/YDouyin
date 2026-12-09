@@ -190,22 +190,30 @@ public class SettingsActivity extends Activity {
     private void buildFeatureCatalog(CommonCatalogHost host){
         var initial=currentSettings();
         for(var page:SettingsCatalog.Page.values()){
-            String id=page.name(),icon=page.icon;
-            host.category(id,page.title,page.summary,icon);
-            host.categorySection(id,switch(page){case PLAYER,AUDIO->"播放体验";case DISPLAY,CLEANUP,FILTER->"界面与内容";default->"模块管理";});
+            String id=page.name();
+            com.yagay.xhongguo.ui.CommonCategories.register(host,id,SettingsCatalog.commonId(page),page.summary);
+            var registeredChildren=new LinkedHashSet<String>();
             for(var entry:com.yagay.common.SettingsTools.groups(SettingsCatalog.page(page),SettingsCatalog.Item::group).entrySet()){
                 String group=entry.getKey();var info=SettingsCatalog.groupInfo(group);
-                var body=host.pageGroup(id,group,info.summary(),info.icon());
+                String route=id;
+                if(page==SettingsCatalog.Page.CLEANUP){var child=SettingsCatalog.cleanupRoute(group);route=child.id();if(registeredChildren.add(route))host.subcategory(id,route,child.title(),child.summary(),child.icon());}
+                var body=host.pageGroup(route,group,info.summary(),info.icon());
                 var items=entry.getValue();var masters=items.stream().filter(SettingsCatalog::master).toList();
                 for(var item:masters)if(!item.key().equals("moduleEnabled"))addCatalogItem(host,body,item,initial.get(item.key()));
                 int leading=body.getChildCount();
                 for(var sub:com.yagay.common.SettingsTools.groups(items.stream().filter(i->!masters.contains(i)).toList(),SettingsCatalog::subsection).entrySet()){
-                    var target=sub.getKey().isBlank()?body:host.subsection(body,sub.getKey(),switch(sub.getKey()){case "顶部导航"->"panel-top";case "底部导航"->"panel-bottom";case "原生长按菜单"->"menu";case "消息与分享"->"messages";default->"hand";});
+                    var target=sub.getKey().isBlank()?body:host.subsection(body,sub.getKey(),SettingsCatalog.subsectionIcon(sub.getKey()));
                     for(var item:sub.getValue())addCatalogItem(host,target,item,initial.get(item.key()));
                 }
                 host.bulkActions(body,items.stream().filter(SettingsCatalog::bulk).map(SettingsCatalog.Item::key).toList(),leading);
             }
         }
+        var routes=new LinkedHashMap<String,List<String>>();
+        for(var page:SettingsCatalog.Page.values())for(var item:SettingsCatalog.page(page))if(!item.key().equals("moduleEnabled")){
+            String route=page==SettingsCatalog.Page.CLEANUP?SettingsCatalog.cleanupRoute(item.group()).id():page.name();
+            routes.computeIfAbsent(route,k->new ArrayList<>()).add(item.key());
+        }
+        com.yagay.xhongguo.ui.CommonCategories.validate(routes,SettingsCatalog.all().stream().filter(i->!i.key().equals("moduleEnabled")).map(SettingsCatalog.Item::key).toList());
         for(var item:SettingsCatalog.all()){
             var parents=new ArrayList<String>();if(item.parent()!=null)parents.add(item.parent());
             if(item.key().equals("filterWatched")&&!parents.contains("enabled"))parents.add("enabled");
