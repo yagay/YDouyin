@@ -94,6 +94,8 @@ final class ExtendedHooks {
             isolated("缓存准入",()->CacheAdmission.install(module,context,loader));
         } catch (RuntimeException | LinkageError failure) {
             HookDiagnostics.log(module, Log.WARN, TAG, "DexKit 扫描失败", failure);
+        } finally {
+            HostRuntimeSnapshot.checkpoint();
         }
     }
 

@@ -18,20 +18,22 @@ final class HostRuntimeSnapshot implements Application.ActivityLifecycleCallback
     private final SharedPreferences preferences;
     private final long build;
     private final AtomicLong last=new AtomicLong(-10_000);
+    private final java.util.concurrent.ExecutorService writer=java.util.concurrent.Executors.newSingleThreadExecutor(r->{Thread t=new Thread(r,"YDouyin-runtime-evidence");t.setDaemon(true);return t;});
     private HostRuntimeSnapshot(Application a,SharedPreferences p,long build){application=a;preferences=p;this.build=build;}
     static void install(Application a,SharedPreferences p,long build){
         if(p==null)return;
         var snapshot=new HostRuntimeSnapshot(a,p,build);
         installed=snapshot;
         a.registerActivityLifecycleCallbacks(snapshot);
-        HostResources.own("runtime-evidence-snapshot",()->{installed=null;a.unregisterActivityLifecycleCallbacks(snapshot);});
+        HostResources.own("runtime-evidence-snapshot",()->{installed=null;a.unregisterActivityLifecycleCallbacks(snapshot);snapshot.writer.shutdownNow();});
     }
     static void flush(Activity a){var snapshot=installed;if(snapshot!=null&&HostResources.active()&&a.getApplication()==snapshot.application){snapshot.write(true);}}
-    static void checkpoint(){var s=installed;if(s!=null)s.capture();}
+    static void checkpoint(){var s=installed;if(s!=null)s.enqueue(false);}
+    private void enqueue(boolean transfer){if(!HostResources.active())return;try{writer.execute(()->write(transfer));}catch(java.util.concurrent.RejectedExecutionException ignored){}}
     private void capture(){
         long now=SystemClock.elapsedRealtime(),previous=last.get();
         if(now-previous<1000||!last.compareAndSet(previous,now))return;
-        HookRegistry.scan(()->write(false));
+        enqueue(false);
     }
     private synchronized void write(boolean transfer){
             if(!HostResources.active())return;
@@ -40,8 +42,9 @@ final class HostRuntimeSnapshot implements Application.ActivityLifecycleCallback
                 String data=com.yagay.hook.CommonRuntimeSnapshot.encode(Options.TARGET,build,System.currentTimeMillis(),DiagnosticFeatures.runtimeRows(preferences));
                 file=new AtomicFile(new File(application.getFilesDir(),"ycommon-runtime-v1.txt"));
                 out=file.startWrite();out.write(data.getBytes(StandardCharsets.UTF_8));file.finishWrite(out);out=null;
-                if(transfer){RuntimeEvidenceProvider.publish(application,data);DiagnosticEvents.record("HOST runtime evidence transfer requested");}
-            }catch(Exception|LinkageError e){if(file!=null&&out!=null)file.failWrite(out);HookDiagnostics.record(5,"Runtime snapshot unavailable "+e.getClass().getSimpleName());}
+                HookDiagnostics.record(4,"HOST runtime snapshot written bytes="+data.getBytes(StandardCharsets.UTF_8).length);
+                if(transfer){boolean ok=RuntimeEvidenceProvider.publish(application,data);DiagnosticEvents.record("HOST runtime evidence transfer accepted="+ok);}
+            }catch(Exception|LinkageError e){if(file!=null&&out!=null)file.failWrite(out);HookDiagnostics.record(5,"Runtime snapshot unavailable "+e.getClass().getSimpleName());ProcessDiagnostics.record(5,"Runtime snapshot write failed",e);}
     }
     public void onActivityResumed(Activity a){capture();}
     public void onActivityPaused(Activity a){capture();}

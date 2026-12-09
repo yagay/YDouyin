@@ -17,7 +17,9 @@ final class HostDiagnosticCollector {
             String directory=info.dataDir;
             long build=pi.getLongVersionCode();
             if(directory!=null&&directory.matches("/data/(?:data|user/[0-9]+|user_de/[0-9]+)/"+java.util.regex.Pattern.quote(Options.TARGET))){
-                var snapshot=CommonRuntimeSnapshot.readRoot(directory,Options.TARGET,build,SettingsCatalog.all().stream().map(SettingsCatalog.Item::key).toList());
+                var evidence=CommonRootCommand.run("cat "+directory+"/files/ycommon-runtime-v1.txt",12,CommonRuntimeSnapshot.LIMIT,false);
+                var snapshot=evidence.ok()&&!evidence.truncated()?CommonRuntimeSnapshot.parse(evidence.output(),Options.TARGET,build,SettingsCatalog.all().stream().map(SettingsCatalog.Item::key).toList()):null;
+                out.put("status/host-snapshot-read.txt","read="+evidence.status()+" exit="+evidence.exitCode()+" length="+evidence.output().length()+" truncated="+evidence.truncated()+" parse="+(snapshot!=null));
                 if(snapshot!=null)out.put("features/host-root.txt",CommonRuntimeSnapshot.encode(snapshot.pkg(),snapshot.build(),snapshot.time(),snapshot.rows()));
                 else out.put("status/host-snapshot.txt","No readable current-build snapshot in host files. Root snapshots are historical, not current runtime.");
             }

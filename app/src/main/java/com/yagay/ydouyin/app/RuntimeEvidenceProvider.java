@@ -22,12 +22,13 @@ public final class RuntimeEvidenceProvider extends ContentProvider {
     private static CommonRuntimeSnapshot.Snapshot parse(Context c,String raw){
         return CommonRuntimeSnapshot.parse(raw,Options.TARGET,build(c),SettingsCatalog.all().stream().map(SettingsCatalog.Item::key).toList());
     }
-    static void publish(Context c,String raw){
-        if(!Options.TARGET.equals(c.getPackageName()))return;
-        String id=identity(c);if(id==null)return;
+    static boolean publish(Context c,String raw){
+        if(!Options.TARGET.equals(c.getPackageName()))return false;
+        String id=identity(c);if(id==null){HookDiagnostics.record(5,"Runtime evidence transfer missing install identity");return false;}
         try{Bundle b=new Bundle();b.putString("identity",id);b.putString("snapshot",raw);
-            c.getContentResolver().call(URI,"publish",null,b);
-        }catch(RuntimeException|LinkageError e){HookDiagnostics.record(5,"Runtime evidence transfer unavailable");}
+            Bundle result=c.getContentResolver().call(URI,"publish",null,b);
+            boolean ok=result!=null&&result.getBoolean("ok");if(!ok)HookDiagnostics.record(5,"Runtime evidence provider rejected snapshot");return ok;
+        }catch(RuntimeException|LinkageError e){ProcessDiagnostics.record(5,"Runtime evidence transfer unavailable",e);return false;}
     }
     static String raw(Context c){
         var p=c.getSharedPreferences(STORE,Context.MODE_PRIVATE);String id=identity(c);

@@ -17,7 +17,8 @@ final class DynamicCleanup {
     private static final Set<Scene> pending=EnumSet.noneOf(Scene.class);
     static synchronized void init(Context context){
         if(store!=null)return;
-        store=context.getApplicationContext().getSharedPreferences("yd_dynamic_cleanup_v1",Context.MODE_PRIVATE);
+        Context app=context.getApplicationContext();
+        store=(app==null?context:app).getSharedPreferences("yd_dynamic_cleanup_v1",Context.MODE_PRIVATE);
         String identity="";
         try{var p=context.getPackageManager().getPackageInfo(Options.TARGET,0);hostBuild=p.getLongVersionCode();identity=hostBuild+":"+p.lastUpdateTime;}catch(Exception ignored){}
         if(identity.isEmpty()||!identity.equals(store.getString("resource_identity",""))){
@@ -36,6 +37,7 @@ final class DynamicCleanup {
             catch(ClassCastException e){DynamicCleanupRules.select(s,Set.of());}
             if(DynamicCleanupRules.persistentDiscovery(s))try{var found=store.getStringSet("found_"+s.name(),Set.of());DynamicCleanupRules.observe(s,found);lastSaved.put(s,new HashSet<>(found));}catch(ClassCastException ignored){}
         }
+        HookDiagnostics.record(4,"Dynamic cleanup store initialized");
     }
     static Set<String> selected(Scene s){return DynamicCleanupRules.selected(s);}
     static synchronized void observe(Scene s,Collection<String> values){

@@ -92,7 +92,8 @@ public final class YDouyinHook extends XposedModule {
 
     private void initialize(android.content.Context context, ClassLoader loader, android.app.Application application) {
         if (!Options.TARGET.equals(android.app.Application.getProcessName())) return;
-        hostContext=context.getApplicationContext();hostApplication=application;hostLoader=loader;
+        android.content.Context appContext=context.getApplicationContext();
+        hostContext=appContext==null?context:appContext;hostApplication=application;hostLoader=loader;
         ProcessDiagnostics.init(context);
         HookDiagnostics.record(4,"HOST init");
         long build;
