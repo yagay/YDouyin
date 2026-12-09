@@ -31,11 +31,20 @@ final class DynamicCleanupRules {
         if(name==null||!name.startsWith("com.ss.android.ugc.aweme.")||!name.matches("[A-Za-z0-9_.$]{1,180}"))return false;
         return !name.toLowerCase(Locale.ROOT).matches(".*(?:login|security|verify|captcha|permission|privacy|payment|checkout|password|account|setting|report).*");
     }
+    static boolean scopeOwner(String owner){
+        if(owner==null)return false;
+        String[] parts=owner.split("#",-1);
+        return (parts.length==1||parts.length==2)&&pageOwner(parts[0])&&(parts.length==1||pageOwner(parts[1]));
+    }
+    static String fragmentScope(String activity,String fragment){
+        return pageOwner(activity)&&pageOwner(fragment)?activity+"#"+fragment:null;
+    }
+    static boolean sharedActivity(String owner){return "com.ss.android.ugc.aweme.main.MainActivity".equals(owner);}
     static String pageKey(String owner,String resource,String parent,String type){
-        if(!pageOwner(owner)||!optionalResource(resource)||parent==null||!parent.matches("[A-Za-z0-9_]{1,100}")||type==null||!type.matches("[A-Za-z0-9_.$]{1,160}"))return null;
+        if(!scopeOwner(owner)||!optionalResource(resource)||parent==null||!parent.matches("[A-Za-z0-9_]{1,100}")||type==null||!type.matches("[A-Za-z0-9_.$]{1,160}"))return null;
         return owner+"|"+resource+"|"+parent+"|"+type;
     }
-    static boolean belongs(String key,String owner){return key!=null&&key.startsWith(owner+"|");}
+    static boolean belongs(String key,String owner){return key!=null&&owner!=null&&(key.startsWith(owner+"|")||key.startsWith(owner+"#"));}
     static boolean popupRegistry(String name){
         if(name==null||!name.startsWith("com.ss.android.ugc.aweme.")||!name.matches("[A-Za-z0-9_.$]{1,180}"))return false;
         String n=name.toLowerCase(Locale.ROOT);
@@ -50,6 +59,11 @@ final class DynamicCleanupRules {
         var set=FOUND.computeIfAbsent(scene,k->new LinkedHashSet<>());
         for(String value:values){String k=key(scene,value);if(k==null)continue;set.remove(k);set.add(k);if(set.size()>LIMIT)set.remove(set.iterator().next());}
     }
+    static synchronized Map<Scene,Set<String>> snapshot(){
+        var out=new EnumMap<Scene,Set<String>>(Scene.class);
+        for(Scene s:Scene.values())out.put(s,selected(s));
+        return Collections.unmodifiableMap(out);
+    }
     static synchronized List<String> discovered(Scene scene){return new ArrayList<>(FOUND.getOrDefault(scene,new LinkedHashSet<>()));}
     static boolean persistentDiscovery(Scene scene){return scene.navigation()||scene==Scene.PAGE||scene==Scene.POPUP;}
     static synchronized List<String> choices(Scene scene){
@@ -62,7 +76,7 @@ final class DynamicCleanupRules {
         String s=value.trim();
         if(s.isEmpty()||s.codePoints().anyMatch(Character::isISOControl))return null;
         if(scene==Scene.PAGE){
-            if(s.length()>550)return null;
+            if(s.length()>750)return null;
             String[] parts=s.split("\\|",-1);
             return parts.length==4?pageKey(parts[0],parts[1],parts[2],parts[3]):null;
         }

@@ -45,7 +45,7 @@ final class ScopedViewCleanup implements Application.ActivityLifecycleCallbacks 
         Session old=sessions.get(a);
         if(old!=null&&(old.closed||root==null||old.root!=root)){old.close();sessions.remove(a);old=null;}
         if(root==null)return;
-        if(old==null){old=new Session(root,owner);sessions.put(a,old);old.install();}
+        if(old==null){old=new Session(root,owner,a);sessions.put(a,old);old.install();}
         old.dirty=true;root.invalidate();
     }
     private void remove(Activity a){resumed.remove(a);Session s=sessions.remove(a);if(s!=null)s.close();}
@@ -60,11 +60,13 @@ final class ScopedViewCleanup implements Application.ActivityLifecycleCallbacks 
 
     private final class Session implements ViewTreeObserver.OnGlobalLayoutListener,ViewTreeObserver.OnPreDrawListener,View.OnAttachStateChangeListener {
         final View root;final String owner;
+        final java.lang.ref.WeakReference<Activity> activity;
+        FragmentCleanupScope.Snapshot scopes;
         final Set<View> hidden=Collections.newSetFromMap(new WeakHashMap<>());
         final HookFuse fuse=new HookFuse(3);
         ViewTreeObserver observer;
         boolean dirty=true,closed,skipUsed,changed;
-        Session(View root,String owner){this.root=root;this.owner=owner;}
+        Session(View root,String owner,Activity a){this.root=root;this.owner=owner;this.activity=new java.lang.ref.WeakReference<>(a);}
         void install(){
             root.addOnAttachStateChangeListener(this);bind();
         }
@@ -92,6 +94,9 @@ final class ScopedViewCleanup implements Application.ActivityLifecycleCallbacks 
             try{
                 var selected=DynamicCleanupRules.selected(Scene.PAGE);
                 if(!discovering()&&selected.stream().noneMatch(k->DynamicCleanupRules.belongs(k,owner))){restoreAll();return;}
+                Activity a=activity.get();if(a==null){restoreAll();return;}
+                scopes=FragmentCleanupScope.capture(a,root);
+                if(scopes.uncertain()){restoreAll();return;}
                 var nodes=new ArrayDeque<View>();nodes.add(root);
                 var candidates=new LinkedHashMap<String,List<View>>();
                 int examined=0;
@@ -123,7 +128,9 @@ final class ScopedViewCleanup implements Application.ActivityLifecycleCallbacks 
             if(!DynamicCleanupRules.optionalResource(resource))return null;
             String parent=null;
             for(android.view.ViewParent p=v.getParent();p instanceof View x&&x!=root;p=x.getParent()){parent=resource(x);if(parent!=null)break;}
-            return DynamicCleanupRules.pageKey(owner,resource,parent==null?"content":parent,v.getClass().getName());
+            String scope=scopes==null?null:scopes.owner(v,owner);
+            if(scope==null)return null;
+            return DynamicCleanupRules.pageKey(scope,resource,parent==null?"content":parent,v.getClass().getName());
         }
         String resource(View v){
             if(v.getId()==View.NO_ID)return null;

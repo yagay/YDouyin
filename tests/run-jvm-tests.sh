@@ -56,7 +56,7 @@ java -cp "$OUT" com.yagay.ydouyin.AnalyzerTraceTest
 # Verify the complete production settings schema independently of the Activity.
 javac --release 17 -cp "$OUT" -d "$OUT" tests/stubs/android/content/SharedPreferences.java tests/stubs/com/google/re2j/Pattern.java tests/stubs/com/google/re2j/PatternSyntaxException.java "$P/SettingsCatalog.java" "$P/SettingsRegistry.java" "$P/SettingsFields.java" "$P/SettingsMetadata.java" "$P/FeedRules.java" "$P/HomeTabRules.java" "$P/DynamicCleanupRules.java" "$P/Options.java" "$P/MetadataFilter.java" tests/SettingsCatalogTest.java
 java -cp "$OUT" com.yagay.ydouyin.SettingsCatalogTest
-javac --release 17 -cp "$OUT" -d "$OUT" tests/DynamicCleanupSmokeTest.java
+javac --release 17 -cp "$OUT" -d "$OUT" "$P/DynamicCleanupCodec.java" tests/DynamicCleanupSmokeTest.java
 java -cp "$OUT" com.yagay.ydouyin.DynamicCleanupSmokeTest
 
 java -cp "$OUT" com.yagay.ydouyin.CommonHookSafetyTest

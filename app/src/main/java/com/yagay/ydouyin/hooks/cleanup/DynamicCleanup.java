@@ -12,15 +12,24 @@ import com.yagay.ydouyin.DynamicCleanupRules.Scene;
  */
 final class DynamicCleanup {
     private static SharedPreferences store;
+    private static long hostBuild=-1;
     private static final EnumMap<Scene,Set<String>> lastSaved=new EnumMap<>(Scene.class);
     private static final Set<Scene> pending=EnumSet.noneOf(Scene.class);
     static synchronized void init(Context context){
         if(store!=null)return;
         store=context.getApplicationContext().getSharedPreferences("yd_dynamic_cleanup_v1",Context.MODE_PRIVATE);
         String identity="";
-        try{var p=context.getPackageManager().getPackageInfo(Options.TARGET,0);identity=p.getLongVersionCode()+":"+p.lastUpdateTime;}catch(Exception ignored){}
+        try{var p=context.getPackageManager().getPackageInfo(Options.TARGET,0);hostBuild=p.getLongVersionCode();identity=hostBuild+":"+p.lastUpdateTime;}catch(Exception ignored){}
         if(identity.isEmpty()||!identity.equals(store.getString("resource_identity",""))){
             store.edit().remove(Scene.PAGE.name()).remove("found_"+Scene.PAGE.name()).putString("resource_identity",identity).apply();
+        }
+        // Prior activity-only rules on shared MainActivity cannot be authorized for fragments.
+        if(store.getInt("page_scope_schema",1)!=2){
+            var old=new HashSet<>(store.getStringSet(Scene.PAGE.name(),Set.of()));
+            var keep=new HashSet<String>();var stale=new HashSet<String>();
+            for(String k:old){if(DynamicCleanupRules.belongs(k,"com.ss.android.ugc.aweme.main.MainActivity")&&!k.startsWith("com.ss.android.ugc.aweme.main.MainActivity#"))stale.add(k);else keep.add(k);}
+            store.edit().putStringSet("page_unscoped_previous",stale).putStringSet(Scene.PAGE.name(),keep)
+                .remove("found_"+Scene.PAGE.name()).putInt("page_scope_schema",2).apply();
         }
         for(Scene s:Scene.values()){
             try{DynamicCleanupRules.select(s,store.getStringSet(s.name(),Set.of()));}
@@ -50,13 +59,14 @@ final class DynamicCleanup {
         if(store==null||!HostResources.active())return false;
         var valid=DynamicCleanupRules.sanitize(s,values);
         store.edit().putStringSet(s.name(),new HashSet<>(valid)).apply();
-        DynamicCleanupRules.select(s,valid);if(s==Scene.PAGE)ScopedViewCleanup.refresh();return true;
+        DynamicCleanupRules.select(s,valid);if(s==Scene.PAGE)ScopedViewCleanup.refresh();if(s==Scene.LONG_PRESS||s==Scene.SHARE)MenuCleanup.refreshAll();return true;
     }
     static void show(Activity a){
         if(a.isFinishing()||a.isDestroyed()||!HostResources.active())return;
         var scenes=Scene.values();String[] names=new String[scenes.length];
         for(int i=0;i<names.length;i++)names[i]=scenes[i].title+" · "+selected(scenes[i]).size()+"/"+choices(scenes[i]).size();
         new ManagedDialog(a).setTitle("动态清理管理").setItems(names,(d,i)->showScene(a,scenes[i]))
+            .setNeutralButton("备份与恢复",(d,w)->showBackup(a))
             .setNegativeButton("关闭",null).show();
     }
     static void showScene(Activity a,Scene s){showScene(a,s,null);}
@@ -117,6 +127,61 @@ final class DynamicCleanup {
             .setPositiveButton("保存",(d,w)->{
                 if(save(s,staged))Toast.makeText(a,s.navigation()?"已保存，重新加载导航后生效":s==Scene.PAGE?"已保存，按当前原生资源身份刷新":s==Scene.POPUP?"已保存，下一次已识别推广任务检查生效":"已保存，下次打开菜单生效；固定规则不变",Toast.LENGTH_SHORT).show();
             }).show();
+    }
+    private static synchronized boolean restoreProfile(Map<Scene,Set<String>> incoming){
+        if(store==null||!HostResources.active())return false;
+        // Fully validate before touching any preference; one transaction for all supplied scenes.
+        var editor=store.edit();
+        for(var e:incoming.entrySet())editor.putStringSet(e.getKey().name(),new HashSet<>(e.getValue()));
+        editor.apply();
+        for(var e:incoming.entrySet())DynamicCleanupRules.select(e.getKey(),e.getValue());
+        ScopedViewCleanup.refresh();MenuCleanup.refreshAll();return true;
+    }
+    private static void showBackup(Activity a){
+        String[] names={"保存本地快照","恢复本地快照","导出规则文本（结构规则）","导入规则文本","恢复全部动态规则"};
+        new ManagedDialog(a).setTitle("动态规则备份与恢复").setItems(names,(d,i)->{
+            switch(i){
+                case 0->{
+                    if(store==null)return;
+                    store.edit().putString("local_profile",DynamicCleanupCodec.encode(hostBuild,DynamicCleanupRules.snapshot(),true)).apply();
+                    Toast.makeText(a,"已保存本地动态规则快照（含菜单名称）",Toast.LENGTH_SHORT).show();
+                }
+                case 1->{
+                    String raw=store==null?"":store.getString("local_profile","");
+                    if(raw.isEmpty()){Toast.makeText(a,"尚未保存快照",Toast.LENGTH_SHORT).show();return;}
+                    confirmRestore(a,raw);
+                }
+                case 2->{
+                    var input=new android.widget.EditText(a);input.setText(DynamicCleanupCodec.encode(hostBuild,DynamicCleanupRules.snapshot(),false));
+                    input.setTextIsSelectable(true);input.setKeyListener(null);
+                    new ManagedDialog(a).setTitle("导出结构规则文本").setMessage("不含长按及分享菜单名称；固定清理开关请使用模块设置备份。").setView(input)
+                        .setPositiveButton("复制",(dialog,w)->{
+                            var clipboard=a.getSystemService(android.content.ClipboardManager.class);
+                            if(clipboard!=null)clipboard.setPrimaryClip(android.content.ClipData.newPlainText("YDouyin dynamic rules",input.getText().toString()));
+                        }).setNegativeButton("关闭",null).show();
+                }
+                case 3->{
+                    var input=new android.widget.EditText(a);input.setHint("粘贴导出的规则文本");input.setMinLines(4);input.setMaxLines(10);
+                    input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(DynamicCleanupCodec.MAX)});
+                    new ManagedDialog(a).setTitle("导入动态规则").setView(input).setNegativeButton("取消",null)
+                        .setPositiveButton("检查",(dialog,w)->confirmRestore(a,input.getText().toString())).show();
+                }
+                case 4->new ManagedDialog(a).setTitle("恢复全部动态规则？").setMessage("仅取消所有动态隐藏，不影响固定清理开关及本地快照。")
+                    .setNegativeButton("取消",null).setPositiveButton("恢复",(dialog,w)->{
+                        var empty=new EnumMap<Scene,Set<String>>(Scene.class);for(Scene s:Scene.values())empty.put(s,Set.of());
+                        if(restoreProfile(empty))Toast.makeText(a,"动态规则已清空",Toast.LENGTH_SHORT).show();
+                    }).show();
+            }
+        }).setNegativeButton("关闭",null).show();
+    }
+    private static void confirmRestore(Activity a,String raw){
+        try{
+            var profile=DynamicCleanupCodec.decode(raw,hostBuild);
+            int count=profile.values().values().stream().mapToInt(Set::size).sum();
+            new ManagedDialog(a).setTitle("确认恢复动态规则")
+                .setMessage("覆盖 "+profile.values().size()+" 个分类，共 "+count+" 条规则。未包含的分类保持不变。"+(profile.pageSkipped()?"\nAPK 构建不同，页面资源规则已跳过。":""))
+                .setNegativeButton("取消",null).setPositiveButton("恢复",(d,w)->{if(restoreProfile(profile.values()))Toast.makeText(a,"已恢复规则，导航及任务下次加载生效",Toast.LENGTH_SHORT).show();}).show();
+        }catch(IllegalArgumentException e){Toast.makeText(a,"规则格式无效或超出限制",Toast.LENGTH_LONG).show();}
     }
     private static String display(Scene s,String key){
         if(s==Scene.PAGE){String[] p=key.split("\\|",-1);if(p.length==4)return p[1]+"\n"+p[0].substring(p[0].lastIndexOf('.')+1)+" / "+p[2]+" / "+p[3].substring(p[3].lastIndexOf('.')+1);}

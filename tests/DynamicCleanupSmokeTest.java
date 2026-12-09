@@ -28,6 +28,19 @@ public final class DynamicCleanupSmokeTest {
         check(DynamicCleanupRules.key(Scene.POPUP,"splash_ad_enter")!=null);
         check(DynamicCleanupRules.persistentDiscovery(Scene.PAGE)&&!DynamicCleanupRules.persistentDiscovery(Scene.SHARE));
         check(DynamicCleanupRules.key(Scene.LONG_PRESS,"识别当前页面")==null);
-        System.out.println("19 dynamic cleanup smoke checks passed");
+        String fragment=DynamicCleanupRules.fragmentScope(owner,"com.ss.android.ugc.aweme.profile.ProfileFragment");
+        check(fragment!=null&&DynamicCleanupRules.belongs(DynamicCleanupRules.pageKey(fragment,"coupon_banner","content","android.view.View"),owner));
+        check(DynamicCleanupRules.fragmentScope(owner,"com.ss.android.ugc.aweme.login.LoginFragment")==null);
+        var profile=new EnumMap<Scene,Set<String>>(Scene.class);
+        profile.put(Scene.TOP,Set.of("homepage_experiment"));
+        profile.put(Scene.SHARE,Set.of("测试菜单"));
+        profile.put(Scene.PAGE,Set.of(DynamicCleanupRules.pageKey(fragment,"coupon_banner","content","android.view.View")));
+        String safe=DynamicCleanupCodec.encode(410401,profile,false);
+        check(!DynamicCleanupCodec.decode(safe,410401).values().containsKey(Scene.SHARE));
+        check(DynamicCleanupCodec.decode(safe,410401).values().get(Scene.PAGE).size()==1);
+        check(DynamicCleanupCodec.decode(safe,410402).pageSkipped());
+        check(DynamicCleanupCodec.decode(DynamicCleanupCodec.encode(410401,profile,true),410401).values().get(Scene.SHARE).contains("测试菜单"));
+        try{DynamicCleanupCodec.decode("invalid",410401);throw new AssertionError("invalid accepted");}catch(IllegalArgumentException expected){}
+        System.out.println("dynamic cleanup scope and backup smoke checks passed");
     }
 }

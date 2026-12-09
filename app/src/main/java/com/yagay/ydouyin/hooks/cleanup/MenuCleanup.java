@@ -45,6 +45,10 @@ final class MenuCleanup implements ViewTreeObserver.OnGlobalLayoutListener, View
             }catch(ReflectiveOperationException|RuntimeException|LinkageError e){HookDiagnostics.log(module,android.util.Log.WARN,"YDouyin","菜单净化入口未匹配："+name,e);}
         }
     }
+    static void refreshAll(){
+        if(android.os.Looper.myLooper()!=android.os.Looper.getMainLooper())return;
+        for(var ref:new ArrayList<>(ACTIVE.values())){var s=ref.get();if(s!=null&&!s.closed){s.scanPending=true;s.root.invalidate();}}
+    }
     static void closeAll(){
         for(var ref:new ArrayList<>(ACTIVE.values())){var session=ref.get();if(session!=null)session.onViewDetachedFromWindow(session.root);}
         ACTIVE.clear();
