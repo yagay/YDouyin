@@ -293,7 +293,7 @@ final class FeedAppearance implements Application.ActivityLifecycleCallbacks {
     }
 
     @Override public void onActivityResumed(Activity activity) {
-        if (!isFeedHome(activity)) return;
+        if (!isFeedHome(activity)||active.containsKey(activity)) return;
         Bars bars = new Bars();
         active.put(activity, bars);
         restartPausePoll();
@@ -320,7 +320,7 @@ final class FeedAppearance implements Application.ActivityLifecycleCallbacks {
     @Override public void onActivityStarted(Activity activity) {}
     @Override public void onActivityStopped(Activity activity) {}
     @Override public void onActivitySaveInstanceState(Activity activity, Bundle state) {}
-    @Override public void onActivityDestroyed(Activity activity) {cleanSessions.remove(activity);active.remove(activity);restartPausePoll();}
+    @Override public void onActivityDestroyed(Activity activity) {cleanSessions.remove(activity);onActivityPaused(activity);}
 
     private static final class Bars {
         int controlled;

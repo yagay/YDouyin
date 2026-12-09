@@ -17,7 +17,7 @@ final class CacheAdmission {
             HookRegistry.install(module,target,GuardedHook.wrap("CacheAdmission",chain->{
                 Object original=chain.proceed();
                 if(!Boolean.TRUE.equals(original)||Boolean.TRUE.equals(checking.get()))return original;
-                int cap=prefs.getInt("admissionMiB",0);if(cap==0||!CacheBudget.valid(cap))return original;
+                int cap=OfflineStatus.readBudget(prefs,"admissionMiB");if(cap==0||!CacheBudget.valid(cap))return original;
                 checking.set(true);
                 try {return CacheBudget.exceeded(OfflineCapacity.bytes(),cap)?false:original;}
                 finally {checking.remove();}

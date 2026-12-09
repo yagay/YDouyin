@@ -19,10 +19,11 @@ final class OfflineStatus {
             Toast.makeText(a,"此版本无法打开原生离线下载中心",Toast.LENGTH_SHORT).show();
         }
     }
+    static int readBudget(SharedPreferences p,String key){try{int value=p.getInt(key,0);return CacheBudget.valid(value)?value:0;}catch(ClassCastException e){return 0;}}
     static SharedPreferences budgetStore(android.content.Context a){return a.getSharedPreferences("ydouyin_offline_budget",Activity.MODE_PRIVATE);}
     private static void budget(Activity a,SharedPreferences prefs,boolean admission){
         var input=new android.widget.EditText(a);input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);input.setHint("0 关闭，1–102400 MiB");
-        input.setText(Integer.toString(budgetStore(a).getInt(admission?"admissionMiB":"warningMiB",0)));
+        input.setText(Integer.toString(readBudget(budgetStore(a),admission?"admissionMiB":"warningMiB")));
         var dialog=new ManagedDialog(a).setTitle(admission?"自动缓存准入上限（MiB）":"缓存容量提醒（MiB）").setMessage(admission?"达到阈值后向原生自动缓存开关返回关闭；已有任务可能继续，不能保证磁盘硬上限。统计不可用时保留原生行为。":"仅比较原生已记录的缓存容量，不自动删除、不限制正在下载的任务。")
                 .setView(input).setNegativeButton("取消",null).setPositiveButton("保存",null).create();
         dialog.setOnShowListener(d->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
@@ -51,9 +52,9 @@ final class OfflineStatus {
             boolean enabled=(Boolean)type.getMethod("isOfflineAutoDownloadEnabled").invoke(instance);
             int configured=SettingsFields.number(prefs,"offlineCount");
             Long bytes=OfflineCapacity.bytes();
-            int warning=budgetStore(a).getInt("warningMiB",0);
+            int warning=readBudget(budgetStore(a),"warningMiB");
             String budget=CacheBudget.display(bytes,warning);
-            int admission=budgetStore(a).getInt("admissionMiB",0);
+            int admission=readBudget(budgetStore(a),"admissionMiB");
             new ManagedDialog(a).setTitle("抖音离线缓存状态")
                 .setMessage("宿主报告本地视频："+count+" 条\n宿主已记录的缓存容量："+OfflineCapacity.display(bytes)+"\n容量提醒："+budget+"\n自动缓存准入："+CacheBudget.display(bytes,admission)+"\n原生自动缓存："+(enabled?"开启":"关闭")+"\n模块设置条数："+(configured==0?"跟随抖音":configured)+"\n\n此处只读取抖音自己的统计，可能不含未完成或其他类型缓存；不包括 YDouyin 手动下载，不是磁盘实际占用。")
                 .setPositiveButton("原生下载中心",(d,w)->openCenter(a)).setNeutralButton("缓存策略",(d,w)->policy(a,prefs)).setNegativeButton("关闭",null).show();
