@@ -60,8 +60,7 @@ final class NativeShareCleanup {
             if(type.isInstance(item)&&keyMethod.invoke(item) instanceof String raw){
                 String id=DynamicCleanupRules.key(scene,raw);
                 if(id!=null){
-                    if(SettingsRegistry.flag(prefs,"nativePanelCleanup"))DynamicCleanup.observe(scene,List.of(id));
-                    if(DynamicCleanupRules.selected(scene).contains(id)){DynamicCleanupRules.hit(scene,1);return null;}
+                    if(NativeCleanupDecision.hide(prefs,scene,id))return null;
                 }
             }
             return chain.proceed();

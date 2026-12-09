@@ -49,8 +49,7 @@ final class NativeAnchorCleanup {
                     Object raw=event.invoke(item);if(!(raw instanceof String page))return original;
                     String key=DynamicCleanupRules.key(Scene.ANCHOR,page+"|"+t+"|"+s+"|"+provider.getClass().getName());
                     if(key==null)return original;
-                    if(SettingsRegistry.flag(prefs,"nativePanelCleanup"))DynamicCleanup.observe(Scene.ANCHOR,List.of(key));
-                    if(DynamicCleanupRules.selected(Scene.ANCHOR).contains(key)){DynamicCleanupRules.hit(Scene.ANCHOR,1);return false;}
+                    if(NativeCleanupDecision.hide(prefs,Scene.ANCHOR,key))return false;
                     return original;
                 }),()->HostMethods.named(target.getDeclaringClass(),gate.getName(),boolean.class,gate.getParameterTypes()));
             }

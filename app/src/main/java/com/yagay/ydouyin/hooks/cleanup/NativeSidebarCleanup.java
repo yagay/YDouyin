@@ -39,8 +39,7 @@ final class NativeSidebarCleanup {
                         if(!config.isInstance(state))return original;
                         String key=identity(state,id,type,home);
                         if(key==null)return original;
-                        if(SettingsRegistry.flag(prefs,"nativePanelCleanup"))DynamicCleanup.observe(Scene.SIDEBAR,List.of(key));
-                        if(DynamicCleanupRules.selected(Scene.SIDEBAR).contains(key)){DynamicCleanupRules.hit(Scene.SIDEBAR,1);return false;}
+                        if(NativeCleanupDecision.hide(prefs,Scene.SIDEBAR,key))return false;
                         return original;
                     }),()->resolve(target.getDeclaringClass(),gate.getName(),base));
                     installed.add(target);

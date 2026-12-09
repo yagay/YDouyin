@@ -53,6 +53,14 @@ public final class DynamicCleanupSmokeTest {
         check(DynamicCleanupRules.key(Scene.SIDEBAR,"home|account_setting|coupon")==null);
         check(DynamicCleanupRules.key(Scene.ANCHOR,"homepage_hot|1|0|com.ss.android.ugc.aweme.commerce.sdk.goodsanchor.anchor.ECFeedGoodsAnchor")!=null);
         check(DynamicCleanupRules.key(Scene.ANCHOR,"homepage_hot|1|0|com.ss.android.ugc.aweme.feed.anchor.framework.impl.PaymentFeedAnchorImpl")==null);
-        System.out.println("dynamic cleanup scope, native module and business identity checks passed");
+        check(DynamicCleanupRules.feedModule("com.ss.android.ugc.aweme.feed.quick.uimodule.QuickSwipeGuideModule"));
+        check(DynamicCleanupRules.feedModule("com.ss.android.ugc.aweme.feed.plato.business.mainarchitecture.tablandguide.quimodule.ui.TabLandGuideModule"));
+        check(!DynamicCleanupRules.feedModule("com.ss.android.ugc.aweme.feed.quick.uimodule.FeedPoiInfoRootModule"));
+        check(DynamicCleanupRules.nativeMenu("com.ss.android.ugc.aweme.feed.long_press_panel.modules.business.search.LPPAskAIEntranceModule"));
+        String visual="com.ss.android.ugc.aweme.search.visualsearch.container.quick.module.VisualCardNativeAnchorModule";
+        check(DynamicCleanupRules.kiwiKey("com.ss.android.ugc.aweme.search.visualsearch.container.quick.module.VisualCardRootModule",visual)!=null);
+        check(DynamicCleanupRules.kiwiKey("com.ss.android.ugc.aweme.profile.ProfileRootModule",visual)==null);
+        check(!DynamicCleanupRules.optionalKiwi("com.ss.android.ugc.aweme.search.SearchInputGuideCardModule"));
+        System.out.println("dynamic cleanup scope, generic native lifecycle and business identity checks passed");
     }
 }

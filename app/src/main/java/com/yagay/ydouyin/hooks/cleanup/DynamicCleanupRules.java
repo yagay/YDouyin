@@ -5,7 +5,7 @@ import java.util.*;
 /** Exact, scene-qualified rules; no old-build tables or wildcard text matches. */
 final class DynamicCleanupRules {
     enum Scene {
-        TOP("顶部导航"), BOTTOM("底部导航"), LONG_PRESS("视频长按菜单"), SHARE("分享菜单"), PAGE("页面动态组件"), POPUP("推广弹窗任务"), NATIVE_MENU("长按菜单 · 原生模块"), FEED_MODULE("视频控件 · 原生模块"), SHARE_ACTION("分享 · 原生操作"), SHARE_CHANNEL("分享 · 原生渠道"), SIDEBAR("侧边栏 · 原生业务"), ANCHOR("视频锚点 · 原生业务");
+        TOP("顶部导航"), BOTTOM("底部导航"), LONG_PRESS("视频长按菜单"), SHARE("分享菜单"), PAGE("页面动态组件"), POPUP("推广弹窗任务"), NATIVE_MENU("长按菜单 · 原生模块"), FEED_MODULE("视频控件 · 原生模块"), SHARE_ACTION("分享 · 原生操作"), SHARE_CHANNEL("分享 · 原生渠道"), SIDEBAR("侧边栏 · 原生业务"), ANCHOR("视频锚点 · 原生业务"), KIWI_COMPONENT("页面 · 原生 Kiwi 组件");
         final String title;
         Scene(String title){this.title=title;}
         boolean navigation(){return this==TOP||this==BOTTOM;}
@@ -87,6 +87,7 @@ final class DynamicCleanupRules {
             String[] parts=s.split("\\|",-1);
             return parts.length==4?pageKey(parts[0],parts[1],parts[2],parts[3]):null;
         }
+        if(scene==Scene.KIWI_COMPONENT){String[] p=s.split("\\|",-1);return p.length==2?kiwiKey(p[0],p[1]):null;}
         if(scene==Scene.NATIVE_MENU)return nativeMenu(s)?s:null;
         if(scene==Scene.FEED_MODULE){
             String[] parts=s.split("\\|",-1);
@@ -114,8 +115,8 @@ final class DynamicCleanupRules {
         return s.toLowerCase(Locale.ROOT).matches(".*(?:security|login|logout|password|verify|permission|privacy|report|authority|account|teen|payment|checkout|delete|remove|cancel|feedback|debug|clear|copy_link|copylink).*");
     }
     static boolean nativeMenu(String type){
-        return type!=null&&type.startsWith(AWEME+"feed.long_press_panel.modules.business.homepage.")
-            &&type.substring(type.lastIndexOf('.')+1).matches("(?i)(?:LPP[A-Za-z0-9]+Module|LongPressPanelPIPModule)")
+        return type!=null&&type.length()<=180&&type.startsWith(AWEME+"feed.long_press_panel.modules.business.")
+            &&type.substring(type.lastIndexOf('.')+1).matches("(?i)(?:LPP[A-Za-z0-9]+Module|LongPressPanel[A-Za-z0-9]+Module)")
             &&!type.contains("$")&&!sensitive(type)&&!type.matches(".*(?:Root|BatchOperation|Config|TopModule|DefaultItem).*");
     }
     private static final Set<String> FEED_EXACT=Set.of(
@@ -126,8 +127,30 @@ final class DynamicCleanupRules {
     static boolean feedModule(String type){
         if(type==null||!type.startsWith(AWEME+"feed.")||type.contains("$")||sensitive(type))return false;
         String simple=type.substring(type.lastIndexOf('.')+1);
-        return FEED_EXACT.contains(simple)||type.startsWith(AWEME+"feed.quick.uimodule.")&&
-            simple.matches("Feed[A-Za-z0-9]*(?:SearchBar|Promotion|Coupon|GuideCard|PoiTag|RecommendCard|FollowButton|GameAnchor|MiniAppAnchor)Module");
+        return FEED_EXACT.contains(simple)||!kiwiBlocked(type)&&
+            (type.startsWith(AWEME+"feed.quick.uimodule.")||type.startsWith(AWEME+"feed.uimodule.")||type.startsWith(AWEME+"feed.plato.business."))&&
+            simple.matches("(?:Feed|Quick|TabLand)[A-Za-z0-9]*(?:SearchBar|Promotion|Coupon|Guide|GuideCard|PoiTag|RecommendCard|FollowButton|GameAnchor|MiniAppAnchor|Bubble|PoiSpuCard|PoiRatingInfo|PoiUserRate|PoiDouHotTag)Module");
+    }
+    static boolean safeKiwiAncestor(String type){return type!=null&&!sensitive(type);}
+    static boolean kiwiBlocked(String type){
+        if(type==null)return true;
+        String simple=type.substring(type.lastIndexOf('.')+1).toLowerCase(Locale.ROOT);
+        return sensitive(type)||simple.matches(".*(?:root|container|group|manager|renderer|player|surface|toolbar|titlebar|navigation|input|editor|composer|dialog|setting|searchbox|searchinput|commentlist|messagelist|chatlist|header|footer|panel|placeholder|skeleton|loading|empty|error|retry|refresh|mute|close|back|base|adapter).*");
+    }
+    static String kiwiScene(String type){
+        if(type==null||!type.startsWith(AWEME)||type.length()>180||type.contains("$")||sensitive(type))return null;
+        String rest=type.substring(AWEME.length());
+        for(String p:List.of("search","comment","profile","im","live"))if(rest.startsWith(p+"."))return p;
+        return null;
+    }
+    static boolean optionalKiwi(String type){
+        if(kiwiScene(type)==null||kiwiBlocked(type))return false;
+        String simple=type.substring(type.lastIndexOf('.')+1);
+        return simple.matches("[A-Za-z0-9]*(?:Banner|RecommendCard|Promotion|Coupon|GuideCard|Shortcut|NativeAnchor|CardAnchor|HotSearch|RelatedSearch|SearchSuggest|GameEntry|MallEntry|AiEntry|WelfareEntry)Module");
+    }
+    static String kiwiKey(String owner,String type){
+        String scene=kiwiScene(type);
+        return scene!=null&&scene.equals(kiwiScene(owner))&&optionalKiwi(type)&&!owner.equals(type)?owner+"|"+type:null;
     }
     static boolean sidebarBusiness(String id,String type){
         if(id==null||type==null||!id.matches("[a-zA-Z][a-zA-Z0-9_.-]{0,79}")||!type.matches("[a-zA-Z][a-zA-Z0-9_.-]{0,79}"))return false;
