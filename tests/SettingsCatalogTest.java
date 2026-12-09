@@ -38,7 +38,7 @@ public final class SettingsCatalogTest {
         check(flags.equals(SettingsRegistry.flagKeys()),"flag coverage");
         check(choices.equals(SettingsRegistry.choiceKeys()),"choice coverage");
         check(fields.equals(new HashSet<>(SettingsFields.ALL.stream().map(SettingsFields.Spec::key).toList())),"field coverage");
-        check(flags.size()==83+SettingsMetadata.CLEANUP_OPTIONS.size()&&choices.size()==24&&fields.size()==12,"preserve original settings plus fixed cleanup catalog");
+        check(flags.size()==81+SettingsMetadata.CLEANUP_OPTIONS.size()&&choices.size()==25&&fields.size()==13,"preserve original settings plus fixed cleanup catalog");
         for(var option:SettingsMetadata.CLEANUP_OPTIONS){
             var item=SettingsCatalog.item(SettingsMetadata.canonicalFlag(option.key()));
             check(item!=null&&(item.page()==SettingsCatalog.Page.CLEANUP||item.page()==SettingsCatalog.Page.ADS)&&item.kind()==SettingsCatalog.Kind.FLAG,"fixed option catalog "+option.key());
@@ -50,6 +50,8 @@ public final class SettingsCatalogTest {
         check(SettingsRegistry.legacyCompletion(true,true)==1&&SettingsRegistry.legacyCompletion(false,true)==2,"completion migration priority");
         check(SettingsRegistry.legacySpeed(0,true)==7&&SettingsRegistry.legacySpeed(3,true)==3,"speed migration priority");
         check(SettingsCatalog.item("ads").parent()==null,"independent ad filter");
+        check(SettingsCatalog.item("filterDuplicates")==null&&SettingsCatalog.item("filterAcrossPages")==null,"one duplicate range");
+        check(SettingsRegistry.legacyDuplicates(true,false)==1&&SettingsRegistry.legacyDuplicates(false,true)==2&&SettingsRegistry.legacyDuplicates(true,true)==3,"duplicate migration preserves all old combinations");
         check(!SettingsMetadata.cleanupOption("hideLiveBanners").matches("com.bytedance.android.live.TaskBannerKmpWidget"),"task banner is separate");
         check(SettingsCatalog.item("cleanShareLink").page()==SettingsCatalog.Page.MEDIA,"share enhancement");
         check(SettingsCatalog.item("nativePanelCleanup").page()==SettingsCatalog.Page.MODULE,"dynamic entry");

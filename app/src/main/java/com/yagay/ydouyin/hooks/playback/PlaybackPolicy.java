@@ -7,7 +7,8 @@ final class PlaybackPolicy {
     static final String[] INTRO_LABELS={"关闭","3 秒","5 秒","10 秒","15 秒","30 秒"};
     static final int[] INTRO_SECONDS={0,3,5,10,15,30};
     static float speed(int i){return i>=0&&i<SPEEDS.length?SPEEDS[i]:0;}
-    static long intro(int i,long duration,long position){long target=i>=0&&i<INTRO_SECONDS.length?1000L*INTRO_SECONDS[i]:0;return target>0&&duration>=target+5000&&position>=0&&position<Math.min(target,2000)?target:-1;}
+    static long intro(int i,long duration,long position){return intro(i,0,duration,position);}
+    static long intro(int i,int customSeconds,long duration,long position){long target=i==INTRO_SECONDS.length&&customSeconds>=0&&customSeconds<=300?1000L*customSeconds:i>=0&&i<INTRO_SECONDS.length?1000L*INTRO_SECONDS[i]:0;return target>0&&duration>=target+5000&&position>=0&&position<Math.min(target,2000)?target:-1;}
     static boolean validLoop(long a,long b,long duration){return a>=0&&b>a&&b-a>=2000&&b<duration;}
     static long loopTarget(long a,long b,long duration,long position){return validLoop(a,b,duration)&&position>=b&&position<duration?a:-1;}
     static long clampSeek(long start,float fraction,long duration){if(duration<=0||!Float.isFinite(fraction))return 0;return Math.max(0,Math.min(duration-1,start+Math.round((double)fraction*duration)));}

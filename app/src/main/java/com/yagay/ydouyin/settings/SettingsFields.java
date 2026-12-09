@@ -22,5 +22,5 @@ final class SettingsFields {
         new Spec("downloadFolder",SettingsMetadata.DEFAULT_FOLDER,s->{String value=SettingsMetadata.folder(s);if(value==null)throw new IllegalArgumentException("请输入一个 40 字符以内的文件夹名称");return value;}),
         new Spec("downloadPrefix",DownloadNames.DEFAULT,s->{String value=DownloadNames.validate(s);if(value==null)throw new IllegalArgumentException("请输入 1–32 个字母、数字、下划线或连字符");return value;}),
         words("keywords"),new Spec("captionRegex","",s->{Options.regex(s);return s;}),words("authorRules"),words("topicRules"),
-        number("durationMin",0,604800,false),number("durationMax",0,604800,false));
+        number("durationMin",0,604800,false),number("durationMax",0,604800,false),number("customIntroSeconds",10,300,false));
 }

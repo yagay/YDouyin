@@ -81,3 +81,6 @@ When enabled in the ordinary recommendation feed, validated Kiwi leaf bindings r
 
 ### Native background audio reference contract
 APK 410401 classes21/34: KeepBgPlayServiceImpl implements IKeepBgPlayService. LIZJ reads `enable_keep_bg_play` after the LIZLLL availability gate; LJ reads `enable_keep_bg_play_new` and scene state. LIZIZ is the official persistent setter; LJII reads `bg_play_switch_scene`; neither is modified. A default-off module policy resolves both getters by unique DEX literals/Keva signatures on the reference build, preserves capability gate and scene selection, and conflicts atomically with the module's background-pause policy. The original KeepBgPlayComponent, MediaSessionComponent and AudioFocusControllerService retain control. No separate media session, foreground service or persistent host preference write; lock-screen/audio-focus behavior requires device verification. Other APK builds fail closed until verified.
+
+### Duplicate scope and custom intro
+The former independent same-page/across-page flags map to a single four-state range without losing the legacy cross-only combination. Custom intro time (0–300 seconds) passes the existing verified seek boundary and retains at least five seconds of content. Fixed reference background registration also catches PackageManager.NameNotFoundException.

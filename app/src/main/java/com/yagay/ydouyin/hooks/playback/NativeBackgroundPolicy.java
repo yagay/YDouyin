@@ -46,7 +46,7 @@ final class NativeBackgroundPolicy {
                 }),()->owner.getDeclaredMethod(target.getName()));
             }
             HookDiagnostics.record(4,"Native background policy: two reference preference getters registered");
-        }catch(ReflectiveOperationException|RuntimeException|LinkageError e){
+        }catch(android.content.pm.PackageManager.NameNotFoundException|ReflectiveOperationException|RuntimeException|LinkageError e){
             HookDiagnostics.record(5,"Native background policy unavailable "+e.getClass().getSimpleName());
         }
     }

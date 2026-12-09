@@ -79,7 +79,7 @@ final class PlaybackSession {
             if(!seekReady()||now-lastPolicySeek<2200||a.player().getClass()!=calibratedClass)return;
             long dest=-1;
             if(a.id().equals(loopId)&&loopDuration==a.position().durationMs())dest=PlaybackPolicy.loopTarget(loopA,loopB,loopDuration,a.position().currentMs());
-            if(dest<0&&!introAttempted&&!(a.id().equals(loopId)&&PlaybackPolicy.validLoop(loopA,loopB,loopDuration))){introAttempted=true;dest=PlaybackPolicy.intro(SettingsRegistry.choice(settings,"skipIntro"),a.position().durationMs(),a.position().currentMs());}
+            if(dest<0&&!introAttempted&&!(a.id().equals(loopId)&&PlaybackPolicy.validLoop(loopA,loopB,loopDuration))){introAttempted=true;dest=PlaybackPolicy.intro(SettingsRegistry.choice(settings,"skipIntro"),SettingsFields.number(settings,"customIntroSeconds"),a.position().durationMs(),a.position().currentMs());}
             if(dest>=0){lastPolicySeek=now;requestSeek(a.owner(),a.id(),dest,a.position().durationMs());}
         }catch(ReflectiveOperationException|RuntimeException|LinkageError e){if(policyFuse.failure())HookDiagnostics.record(5,"播放策略连续异常，已停用: "+e.getClass().getSimpleName());}
     }

@@ -175,7 +175,8 @@ final class SettingsCatalog {
         add(items,"playbackQuality","默认画质策略","优先匹配原生可用画质；指定分辨率不可用时选择最近候选，实际效果待检测",Page.PLAYER,"画质与倍速",Kind.CHOICE,null);
         add(items,"engineQuality","高级画质策略：同步引擎候选","仅筛选实际存在的原生候选；跟随抖音时不筛选，不保证实际锁定",Page.PLAYER,"画质与倍速",Kind.FLAG,null);
         add(items,"defaultSpeed","播放倍速策略","跟随原生、指定倍速或继承上一次倍速；实际能力以原生播放器为准",Page.PLAYER,"画质与倍速",Kind.CHOICE,null);
-        add(items,"skipIntro","自动跳过片头（需 seek 校准）","",Page.PLAYER,"播放控制",Kind.CHOICE,null);
+        add(items,"skipIntro","自动跳过片头","需进度跳转校准；短视频仍保留至少5秒",Page.PLAYER,"播放控制",Kind.CHOICE,null);
+        add(items,"customIntroSeconds","自定义片头时长（秒）","选择自定义时生效，0–300；0 关闭",Page.PLAYER,"播放控制",Kind.FIELD,null);
         add(items,"calibrateSeek","进度跳转（候选：先在原生进度条拖动两次校准）","",Page.PLAYER,"播放控制",Kind.FLAG,null);
         add(items,"completionMode","播放结束行为","自动下一条仅适用于推荐流；A-B 循环优先",Page.PLAYER,"播放控制",Kind.CHOICE,null);
         add(items,"fullScreenGestures","双指全屏手势（横向进度、左亮度、右音量；实验）","",Page.PLAYER,"手势操作",Kind.FLAG,null);
@@ -228,8 +229,7 @@ final class SettingsCatalog {
         add(items,"images","图文","",Page.FILTER,"推荐流",Kind.FLAG,"enabled");
         for(int i=0;i<FeedRules.EXTRA_KEYS.size();i++)add(items,FeedRules.EXTRA_KEYS.get(i),FeedRules.EXTRA_NAMES.get(i),"",Page.FILTER,"推荐流",Kind.FLAG,"enabled");
         add(items,"noCaption","空文案","",Page.FILTER,"推荐流",Kind.FLAG,"enabled");
-        add(items,"filterDuplicates","过滤同一推荐页重复作品","",Page.FILTER,"推荐流",Kind.FLAG,"enabled");
-        add(items,"filterAcrossPages","跨页重复作品过滤（仅连续推荐请求；实验）","",Page.FILTER,"推荐流",Kind.FLAG,"enabled");
+        add(items,"duplicateScope","重复作品过滤范围","跨页仅在连续且已验证的推荐请求中有效",Page.FILTER,"推荐流",Kind.CHOICE,"enabled");
         add(items,"filterWatched","过滤本地观看历史中的作品（需开启观看历史）","同时依赖推荐流过滤与观看历史",Page.FILTER,"推荐流",Kind.FLAG,"watchHistory");
         add(items,"allowEmpty","高级：允许过滤整页","关闭时保留整页，避免空数据停止继续加载",Page.FILTER,"推荐流",Kind.FLAG,"enabled");
         add(items,"minLikes","最低点赞数","0 表示关闭",Page.FILTER,"作者与内容条件",Kind.FIELD,"enabled");

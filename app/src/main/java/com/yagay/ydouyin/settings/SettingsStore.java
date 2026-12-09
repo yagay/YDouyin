@@ -52,6 +52,7 @@ final class SettingsStore {
                     legacy=SettingsMetadata.legacyFlag(key);if(legacy!=null)editor.remove(legacy);
                     if(key.equals("defaultSpeed"))editor.remove("inheritSpeed");
                     if(key.equals("completionMode")){editor.remove("pauseOnComplete");editor.remove("autoNext");}
+                    if(key.equals("duplicateScope")){editor.remove("filterDuplicates");editor.remove("filterAcrossPages");}
                 }
                 if(!editor.commit())error="设置保存失败，请检查框架连接";
             }catch(IllegalArgumentException e){error="设置值无效，请检查数值与时长范围";}
@@ -97,6 +98,8 @@ final class SettingsStore {
             if(json.has("inheritSpeed"))result.put("defaultSpeed",SettingsRegistry.legacySpeed((Integer)result.getOrDefault("defaultSpeed",0),json.getBoolean("inheritSpeed")));
             if(json.optBoolean("hideLiveBanners"))result.put("hideLiveTaskBanner",true);
         }
+        if(!json.has("duplicateScope")&&(json.has("filterDuplicates")||json.has("filterAcrossPages")))
+            result.put("duplicateScope",SettingsRegistry.legacyDuplicates(json.optBoolean("filterDuplicates",false),json.optBoolean("filterAcrossPages",false)));
         // Schema 1 backups may contain count-only flags, including partial imports.
         for(String key:SettingsMetadata.CONTROL_KEYS){
             String legacy=SettingsRegistry.legacyCountKey(key);
