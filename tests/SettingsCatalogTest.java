@@ -23,7 +23,13 @@ public final class SettingsCatalogTest {
         check(flags.equals(SettingsRegistry.flagKeys()),"flag coverage");
         check(choices.equals(SettingsRegistry.choiceKeys()),"choice coverage");
         check(fields.equals(new HashSet<>(SettingsFields.ALL.stream().map(SettingsFields.Spec::key).toList())),"field coverage");
-        check(flags.size()==91&&choices.size()==23&&fields.size()==12,"preserve all original settings and add dynamic cleanup entry");
+        check(flags.size()==91+SettingsMetadata.CLEANUP_OPTIONS.size()&&choices.size()==23&&fields.size()==12,"preserve original settings plus fixed cleanup catalog");
+        for(var option:SettingsMetadata.CLEANUP_OPTIONS){
+            var item=SettingsCatalog.item(option.key());
+            check(item!=null&&item.page()==SettingsCatalog.Page.CLEANUP&&item.kind()==SettingsCatalog.Kind.FLAG,"fixed option catalog "+option.key());
+            check(!SettingsRegistry.flagDefault(option.key()),"fixed option opt-in "+option.key());
+            check(SettingsCatalog.bulk(item),"fixed option batch "+option.key());
+        }
         check(SettingsRegistry.flagDefault("moduleEnabled"),"master preserves previous behavior");
         check(SettingsRegistry.flagDefault("nativePanelSettings"),"native panel default preserved");
         check(!SettingsRegistry.flagDefault("enabled"),"filter default preserved");
