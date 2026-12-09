@@ -97,5 +97,6 @@ final class MediaTasks {
         catch(java.io.IOException|RuntimeException e){Toast.makeText(a,"原下载文件不可用，请重新下载",Toast.LENGTH_LONG).show();return false;}
         return switch(request.kind()){case "aac"->AudioExport.start(a,dm,request.first());case "mp3"->Mp3Export.start(a,dm,request.first());case "motion","samsung"->MotionPhotoExport.start(a,dm,request.first(),request.second(),request.kind().equals("samsung"));default->false;};
     }
+    static synchronized boolean idleForReload(){return JOBS.values().stream().allMatch(t->t.job.terminal());}
     static synchronized String summary(){var b=new StringBuilder("\nMedia tasks: submitted="+accepted.sum()+" finished="+finished.sum()+" rejected="+rejected.sum()+" unexpectedErrors="+failed.sum()+" discarded="+discarded.sum()+"\n");POOLS.forEach((key,p)->b.append(key).append(": running=").append(p.getActiveCount()).append(" queued=").append(p.getQueue().size()).append("\n"));JOBS.values().stream().skip(Math.max(0,JOBS.size()-20)).forEach(t->b.append(t.title()).append('\n'));return b.toString();}
 }

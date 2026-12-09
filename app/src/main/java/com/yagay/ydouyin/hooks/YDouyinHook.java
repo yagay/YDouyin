@@ -31,6 +31,23 @@ public final class YDouyinHook extends XposedModule {
     private volatile HomeTabRules homeTabs;
     private SharedPreferences preferences;
     private android.content.Context hostContext;
+    private android.app.Application hostApplication;
+    private ClassLoader hostLoader;
+    @Override public boolean onHotReloading(HotReloadingParam param){
+        if(!Options.TARGET.equals(android.app.Application.getProcessName())||hostApplication==null||hostLoader==null)return false;
+        if(android.os.Looper.myLooper()!=android.os.Looper.getMainLooper()){HookDiagnostics.record(5,"Hot reload deferred: callback not on main thread");return false;}
+        if(!MediaTasks.idleForReload())return false;
+        Object[] state={hostApplication,hostLoader,HostEvents.resumedSnapshot(hostApplication)};
+        param.setSavedInstanceState(state);
+        return !HostResources.active()||HostResources.stop();
+    }
+    @Override public void onHotReloaded(HotReloadedParam param){
+        super.onHotReloaded(param);
+        if(!Options.TARGET.equals(param.getProcessName())||!(param.getSavedInstanceState() instanceof Object[] state)||state.length!=3||!(state[0] instanceof android.app.Application app)||!(state[1] instanceof ClassLoader loader)||!(state[2] instanceof android.app.Activity[] resumed))return;
+        if(!started.compareAndSet(false,true))return;
+        Runnable init=()->{initialize(app,loader,app);HostEvents.restoreResumed(app,resumed);HookDiagnostics.record(4,"Hot reload: new generation initialized");};
+        if(android.os.Looper.myLooper()==android.os.Looper.getMainLooper())init.run();else new android.os.Handler(android.os.Looper.getMainLooper()).post(init);
+    }
     private final SharedPreferences.OnSharedPreferenceChangeListener listener =
             (prefs, key) -> {if(key!=null&&SettingsCatalog.item(key)!=null)DiagnosticEvents.record("HOST setting changed "+key);refreshRules(prefs);};
 
@@ -58,7 +75,7 @@ public final class YDouyinHook extends XposedModule {
 
     private void initialize(android.content.Context context, ClassLoader loader, android.app.Application application) {
         if (!Options.TARGET.equals(android.app.Application.getProcessName())) return;
-        hostContext=context.getApplicationContext();
+        hostContext=context.getApplicationContext();hostApplication=application;hostLoader=loader;
         HookDiagnostics.record(4,"HOST init");
         long build;
         try {

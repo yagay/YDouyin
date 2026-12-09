@@ -38,7 +38,7 @@ final class HostResources {
     static void confirmStop(Activity a){new ManagedDialog(a).setTitle("本次进程停用 YDouyin")
             .setMessage("卸载本模块已注册的 Hook、监听和定时任务，并尝试恢复界面。已开始的媒体任务允许结束；抖音原有下载不取消。不是热更新，重新打开抖音进程才能重新启用。")
             .setNegativeButton("取消",null).setPositiveButton("停用",(d,w)->{boolean ok=stop();Toast.makeText(a,ok?"已请求释放运行资源，请重启抖音后重新启用":"部分资源释放失败，请重启抖音",Toast.LENGTH_LONG).show();}).show();}
-    private static boolean stop(){
+    static boolean stop(){
         if(Looper.myLooper()!=Looper.getMainLooper())throw new IllegalStateException("main thread required");
         var releases=OWNED.beginStop();
         if(releases==null)return false;
@@ -49,7 +49,7 @@ final class HostResources {
         DIALOGS.clear();
         try{MenuCleanup.closeAll();}catch(RuntimeException|LinkageError e){ok=false;}
         for(View v:new ArrayList<>(VIEWS.keySet()))try{if(v!=null)remove(v);}catch(RuntimeException|LinkageError e){ok=false;}
-        VIEWS.clear();HostAdapters.clear();AwemeAdapter.clear();ok=ok&&RELEASE_FAILURES.get()==0;HookDiagnostics.record(4,"terminal host stop: release requested, ok="+ok+"; reload not enabled");return ok;
+        VIEWS.clear();HostAdapters.clear();AwemeAdapter.clear();ok=ok&&RELEASE_FAILURES.get()==0;HookDiagnostics.record(4,"terminal host stop: release requested, ok="+ok+"; generation resources released");return ok;
     }
     static String summary(){return "\nHost resources: active="+active()+" owners="+OWNED.names()+" releaseFailures="+RELEASE_FAILURES.get()+"\n";}
 }

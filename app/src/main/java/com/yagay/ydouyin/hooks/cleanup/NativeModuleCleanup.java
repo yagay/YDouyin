@@ -57,9 +57,10 @@ final class NativeModuleCleanup {
                 if(feedKey!=null&&SettingsRegistry.flag(prefs,"restoreControlsWhenPaused")){
                     discovery.trackFeed(item,v,feedKey,getter);return original;
                 }
-                if(!DynamicCleanupRules.exactKiwi(item.getClass().getName()))return original;
+                if(!DynamicCleanupRules.optionalKiwi(item.getClass().getName()))return original;
                 Object outer=parent.invoke(item);
-                if(outer!=null&&getter.invoke(outer)==v)return original;
+                for(int depth=0;outer!=null&&depth<24;depth++,outer=parent.invoke(outer))if(getter.invoke(outer)==v)return original;
+                if(outer!=null)return original;
                 String owner=scope(item,parent,base),identity=DynamicCleanupRules.kiwiKey(owner,item.getClass().getName());
                 if(identity!=null)NativeOwnedViewCleanup.track(v,Scene.KIWI_COMPONENT,identity,prefs);
                 return original;
