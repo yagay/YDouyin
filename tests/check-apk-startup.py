@@ -47,7 +47,7 @@ required=['Lcom/yagay/ydouyin/'+n+';' for n in ('SettingsActivity','YDouyinApp',
 required+=['Lio/github/libxposed/service/XposedService;','Lio/github/libxposed/service/XposedServiceHelper;']
 required+=['Lcom/yagay/xhongguo/ui/'+n+';' for n in ('UiTheme','UiPalette','UiMetrics','UiIcon','CommonUiComponents','SharedNavigation','SettingsSwitchDrawable')]
 required+=['Lcom/yagay/common/'+n+';' for n in ('SettingsTools','SettingsWriter','CommonExpansion','EvidenceLedger','EvidenceStage','EventJournal','ReportZip')]
-required+=['Lcom/yagay/xhongguo/ui/'+n+';' for n in ('CommonSettingsRow','CommonDashboardCards')]
+required+=['Lcom/yagay/xhongguo/ui/'+n+';' for n in ('CommonSettingsRow','CommonDashboardCards','CommonCatalogHost','CommonDashboardPages')]
 missing=set(required)-defined
 assert not missing, 'Missing packaged classes: '+str(sorted(missing))
 assert 'Lio/github/libxposed/api/XposedInterface;' not in defined, 'Framework API must remain compileOnly'

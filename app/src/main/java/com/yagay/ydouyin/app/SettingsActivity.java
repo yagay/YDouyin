@@ -14,6 +14,10 @@ import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.function.Consumer;
+import com.yagay.xhongguo.ui.CommonCatalogHost;
+import com.yagay.xhongguo.ui.CommonDashboardCards;
+import com.yagay.xhongguo.ui.CommonDashboardPages;
+import com.yagay.xhongguo.ui.CommonDetailDialogs;
 
 /** Standalone dashboard; the compact entry uses the very same SettingsSurface. */
 public class SettingsActivity extends Activity {
@@ -21,16 +25,23 @@ public class SettingsActivity extends Activity {
     private final Runnable serviceObserver=this::safeConnect;
     private SharedPreferences preferences,local;
     private SettingsConnection connected;
-    private String targetSummary="",connectionSummary="";
+    private static final String REFERENCE="41.4.0（410401）· APK 静态分析参考";
+    private String targetSummary="未安装或无法读取",connectionSummary="等待 LSPosed 连接",compatibility="待检测";
+    private boolean targetInstalled,referenceMatch,masterSaving,rootOperationRunning;
+    private String rootStatus="尚未检测",stopStatus="";
     private LinearLayout shell;
-    private com.google.android.material.bottomnavigation.BottomNavigationView navigation;
-    private static final int[] NAV_IDS={101,102,103,104};
-    private android.graphics.Insets safeInsets=android.graphics.Insets.NONE;
-    private FrameLayout body;
+    private CommonCatalogHost dashboard;
+    private CommonDashboardPages.StatusSlots statusSlots;
+    private CompoundButton master;
+    private SharedPreferences listenedPrefs;
+    private final SharedPreferences.OnSharedPreferenceChangeListener dashboardPrefs=(p,k)->runOnUiThread(()->{
+        if(!ready||isFinishing()||isDestroyed())return;
+        if(surface!=null)surface.connectionChanged();
+        refreshDashboard();
+    });
     private SettingsSurface surface;
     private int tab;
     private boolean ready;
-    private ScrollView dashboardScroll;
     private final int[] offsets=new int[4];
     boolean panelMode(){return false;}
     SharedPreferences prefs(){return preferences;}
@@ -48,106 +59,190 @@ public class SettingsActivity extends Activity {
         }catch(RuntimeException|LinkageError failure){startupFailure(failure);}
     }
     @Override protected void onResume(){super.onResume();if(ready){((YDouyinApp)getApplication()).observe(serviceObserver);safeConnect();}}
-    @Override protected void onPause(){((YDouyinApp)getApplication()).removeObserver(serviceObserver);super.onPause();}
-    @Override protected void onDestroy(){((YDouyinApp)getApplication()).removeObserver(serviceObserver);super.onDestroy();}
-    @Override protected void onSaveInstanceState(Bundle state){super.onSaveInstanceState(state);state.putInt("tab",tab);if(dashboardScroll!=null)offsets[tab]=dashboardScroll.getScrollY();state.putIntArray("dashboard_scroll",offsets.clone());if(surface!=null)surface.saveState(state);}
-    @Override public void onConfigurationChanged(Configuration config){super.onConfigurationChanged(config);if(ready)showTab(tab);}
-    @Override public void onBackPressed(){if(tab==1&&surface!=null&&surface.back())return;if(!panelMode()&&tab!=0){showTab(0);return;}super.onBackPressed();}
+    @Override protected void onPause(){if(dashboard!=null)dashboard.flushDraft();listenPrefs(null);((YDouyinApp)getApplication()).removeObserver(serviceObserver);super.onPause();}
+    @Override protected void onDestroy(){listenPrefs(null);((YDouyinApp)getApplication()).removeObserver(serviceObserver);super.onDestroy();}
+    @Override protected void onSaveInstanceState(Bundle state){super.onSaveInstanceState(state);state.putInt("tab",tab);rememberOffsets();state.putIntArray("dashboard_scroll",offsets.clone());if(surface!=null)surface.saveState(state);}
+    @Override public void onConfigurationChanged(Configuration config){super.onConfigurationChanged(config);if(ready)rebuildAppearance();}
+    @Override public void onBackPressed(){if(dashboard!=null&&dashboard.back())return;if(panelMode()&&surface!=null&&surface.back())return;super.onBackPressed();}
     private void buildShell(Bundle state){
-        var t=theme();shell=t.column();shell.setBackgroundColor(t.page);
-        body=new FrameLayout(this);shell.addView(body,new LinearLayout.LayoutParams(-1,0,1));
-        if(!panelMode()){
-            navigation=com.yagay.xhongguo.ui.SharedNavigation.create(this,t.shared,NAV_IDS,
-                new int[]{R.drawable.yd_nav_home,R.drawable.yd_nav_features,R.drawable.yd_nav_status,R.drawable.yd_nav_tools},
-                index->{if(tab!=index)showTab(index);return kotlin.Unit.INSTANCE;});
-            shell.addView(navigation,new LinearLayout.LayoutParams(-1,-2));
+        surface=new SettingsSurface(this);surface.restore(state);
+        if(panelMode()){
+            shell=theme().column();shell.addView(surface.view(),new LinearLayout.LayoutParams(-1,-1));
+            setContentView(shell);surface.refresh();return;
         }
-        if(!panelMode()){
-            shell.setOnApplyWindowInsetsListener((v,insets)->{
-                safeInsets=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());
-                applySafeInsets();
-                return insets;
-            });
-            shell.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
-                @Override public void onViewAttachedToWindow(View v){
-                    v.requestApplyInsets();
-                    v.post(()->{if(v==shell)applyWindowAppearance();});
-                }
-                @Override public void onViewDetachedFromWindow(View v){}
-            });
-        }
-        setContentView(shell);
-        if(!panelMode()){
-            try{getWindow().setDecorFitsSystemWindows(false);}
-            catch(RuntimeException|LinkageError failure){android.util.Log.w("YDouyinUi","Edge-to-edge setup unavailable",failure);}
-        }
-        surface=new SettingsSurface(this);surface.restore(state);showTab(tab);
+        readTarget();buildDashboard();
+    }
+    private void rememberOffsets(){if(dashboard!=null)for(int n:new int[]{0,2,3})offsets[n]=dashboard.dashboardOffset(n);}
+    private void rebuildAppearance(){
+        if(panelMode()){surface.refresh();return;}
+        rememberOffsets();
+        if(dashboard!=null)dashboard.flushDraft();
+        buildDashboard();
+    }
+    private void buildDashboard(){
+        var t=theme();
+        var host=new CommonCatalogHost(this,t.shared,local,
+            new int[]{R.drawable.yd_nav_home,R.drawable.yd_nav_features,R.drawable.yd_nav_status,R.drawable.yd_nav_tools},
+            "moduleEnabled",com.yagay.common.ModuleCapabilities.only(Set.of("moduleEnabled")),new String[]{"首页","功能","状态","工具"});
+        host.useDashboardLayout("YDouyin");host.compactDashboard(true);
+        host.attachExternalFeature(surface.view(),surface::back);
+        host.externalFeatureRoot(surface.isRoot());
+        int icon=getApplicationInfo().icon!=0?getApplicationInfo().icon:android.R.drawable.ic_menu_manage;
+        host.detailedDashboardHome("Y抖音","模块 "+moduleVersion(),icon,preferences==null?"等待 LSPosed 连接":"Hook 待验证",preferences!=null,
+            new CommonCatalogHost.DashboardClient("抖音",Options.TARGET,targetInstalled,targetSummary,compatibility),REFERENCE,
+            this::openDouyin,this::restartDouyin,this::shareDiagnostics,this::safeConnect,this::openReleases,"公开发布记录 · 手动查看");
+        master=host.toggle(host.content(0),"moduleEnabled","模块总开关","首次启用需要重启宿主",
+            Boolean.TRUE.equals(SettingsStore.read(preferences,SettingsCatalog.item("moduleEnabled"))),"");
+        host.setEditingEnabled(preferences!=null,"LSPosed 未连接 · 只读");
+        host.setOnDraftChanged(this::saveMaster);
+        host.setStatusRefresh(this::safeConnect);
+        dashboard=host;
+        statusSlots=CommonDashboardPages.status(t.shared,host.content(2),rootStatus,this::checkRoot,
+            moduleVersion(),REFERENCE,"Hook 注册不等于实际生效；其他版本仅动态匹配，未确认能力保留原生行为。",
+            List.of(action("功能检测详情","查看逐项配置及证据边界","grid",false,this::showFeatureStatus),
+                action("动态清理与原生分析","在抖音长按菜单查看宿主运行证据","scan",false,this::openDiagnosticSettings)),
+            List.of(action("导出诊断日志","用于核对运行与失效原因","file",false,this::shareDiagnostics)));
+        var evidenceGroups=new ArrayList<CommonDashboardCards.EvidenceGroup>();
+        for(String group:List.of("模块与配置","播放与原生接口","系统媒体与后台播放","界面与原生菜单","广告与内容过滤","动态清理与业务发现"))
+            evidenceGroups.add(new CommonDashboardCards.EvidenceGroup(group,List.of(new CommonDetailDialogs.Detail("待检测","尚无宿主运行快照","请在抖音视频长按菜单中运行功能状态或原生分析并导出日志"))));
+        statusSlots.getCards().evidenceGroups(statusSlots.getEvidence(),evidenceGroups);
+        renderTools();
+        shell=host.getView();
+        shell.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
+            @Override public void onViewAttachedToWindow(View v){v.requestApplyInsets();v.post(()->{if(v==shell)applyWindowAppearance();});}
+            @Override public void onViewDetachedFromWindow(View v){}
+        });
+        setContentView(shell);shell.requestApplyInsets();
+        host.onRouteChanged(route->{
+            if(dashboard!=host)return;tab=route;
+            if(route==1){surface.refresh();host.externalFeatureRoot(surface.isRoot());}
+            else refreshDashboard();
+        });
+        host.select(tab);for(int n:new int[]{0,2,3})host.restoreDashboardOffset(n,offsets[n]);
+        refreshDashboard();surface.connectionChanged();applyWindowAppearance();
     }
     private void applyWindowAppearance(){
-        // The floating settings Activity must not change the host's system bars.
         if(!ready||panelMode()||shell==null||!shell.isAttachedToWindow()||isFinishing()||isDestroyed())return;
         theme().applySystemBars(getWindow(),shell);
     }
-    @Override public void onWindowFocusChanged(boolean hasFocus){
-        super.onWindowFocusChanged(hasFocus);
-        if(hasFocus)applyWindowAppearance();
-    }
-    /** Only one bottom-inset owner. The navigation background extends through the system gesture area. */
-    private void applySafeInsets(){
-        if(shell==null||panelMode())return;
-        boolean visible=navigation!=null&&navigation.getVisibility()==View.VISIBLE;
-        shell.setPadding(safeInsets.left,safeInsets.top,safeInsets.right,visible?0:safeInsets.bottom);
-        if(navigation!=null)navigation.setPadding(0,0,0,visible?safeInsets.bottom:0);
-    }
-    void surfaceNavigation(boolean root){
-        if(navigation==null||panelMode())return;
-        navigation.setVisibility(tab!=1||root?View.VISIBLE:View.GONE);
-        applySafeInsets();
-    }
+    @Override public void onWindowFocusChanged(boolean hasFocus){super.onWindowFocusChanged(hasFocus);if(hasFocus)applyWindowAppearance();}
+    void surfaceNavigation(boolean root){if(dashboard!=null)dashboard.externalFeatureRoot(root);}
     private void showTab(int next){
-        if(dashboardScroll!=null)offsets[tab]=dashboardScroll.getScrollY();dashboardScroll=null;tab=next;
-        var t=theme();shell.setBackgroundColor(t.page);applyWindowAppearance();body.removeAllViews();renderNavigation(t);
-        if(tab==1){var view=surface.view();if(view.getParent() instanceof ViewGroup old)old.removeView(view);body.addView(view,new FrameLayout.LayoutParams(-1,-1));surface.refresh();return;}
-        surfaceNavigation(true);var scroll=new ScrollView(this);dashboardScroll=scroll;scroll.setFillViewport(true);var content=t.column();int pad=t.dp(t.padding());content.setPadding(pad,t.dp(12),pad,t.dp(24));
-        var pageLayout=t.column();
-        pageLayout.addView(t.components.toolbar(tab==0?"YDouyin":tab==2?"运行状态":"模块工具",null,null),new LinearLayout.LayoutParams(-1,-2));
-        scroll.addView(content);pageLayout.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));body.addView(pageLayout,new FrameLayout.LayoutParams(-1,-1));
-        if(tab==0)home(content,t);else if(tab==2)status(content,t);else tools(content,t);
-        int pos=offsets[tab];scroll.post(()->scroll.scrollTo(0,pos));
+        tab=Math.max(0,Math.min(3,next));
+        if(panelMode()){surface.refresh();return;}
+        if(dashboard!=null){dashboard.select(tab);refreshDashboard();}
     }
-    private void renderNavigation(UiTheme t){
-        if(navigation==null||panelMode())return;
-        com.yagay.xhongguo.ui.SharedNavigation.render(navigation,t.shared,NAV_IDS[tab]);
-        surfaceNavigation(tab!=1||surface==null||surface.isRoot());
-    }
-    private void note(LinearLayout p,UiTheme t,String s){var v=t.label(s,13,t.secondary,false);v.setPadding(t.dp(3),t.dp(8),t.dp(3),t.dp(8));p.addView(v);}
-    private void info(LinearLayout p,UiTheme t,String title,String value){
-        new com.yagay.xhongguo.ui.CommonDashboardCards(t.shared,p).line(p,title,value,"info",false,null);
+    private void readTarget(){
+        targetInstalled=false;referenceMatch=false;targetSummary="未安装或无法读取";compatibility="未安装或无法读取";
+        try{
+            var pi=getPackageManager().getPackageInfo(Options.TARGET,0);
+            targetInstalled=true;referenceMatch=pi.getLongVersionCode()==Options.BUILD;
+            targetSummary=pi.versionName+" ("+pi.getLongVersionCode()+")";
+            compatibility=referenceMatch?"APK 静态分析参考版本 · 真机待验证":"其他版本 · 动态适配待验证";
+        }catch(Exception ignored){}
     }
     private String moduleVersion(){try{PackageInfo i=getPackageManager().getPackageInfo(getPackageName(),0);return i.versionName+" ("+i.getLongVersionCode()+")";}catch(Exception e){return "未知";}}
-    private void home(LinearLayout p,UiTheme t){
-        var dashboard=new com.yagay.xhongguo.ui.CommonDashboardCards(t.shared,p);
-        dashboard.note("抖音综合增强模块 · LSPosed API 102");var card=dashboard.card();info(card,t,"模块版本",moduleVersion());t.divider(card);info(card,t,"框架与作用域",connectionSummary);t.divider(card);info(card,t,"目标客户端",targetSummary);
-        t.action(p,"打开抖音",this::openDouyin);t.action(p,"重启抖音（需 Root）",this::restartDouyin);t.action(p,"功能管理",()->showTab(1));t.action(p,"导出完整诊断日志 ZIP",this::shareDiagnostics);
-        note(p,t,"功能实际效果需以宿主运行证据为准。");
+    private void listenPrefs(SharedPreferences next){
+        if(listenedPrefs==next)return;
+        if(listenedPrefs!=null)try{listenedPrefs.unregisterOnSharedPreferenceChangeListener(dashboardPrefs);}catch(RuntimeException|LinkageError ignored){}
+        listenedPrefs=next;
+        if(next!=null)try{next.registerOnSharedPreferenceChangeListener(dashboardPrefs);}catch(RuntimeException|LinkageError ignored){}
     }
-    private void status(LinearLayout p,UiTheme t){
-        note(p,t,"独立 App 状态与宿主运行证据分开显示");var c=t.card(p);info(c,t,"Android API",String.valueOf(Build.VERSION.SDK_INT));t.divider(c);info(c,t,"模块版本",moduleVersion());t.divider(c);info(c,t,"框架连接",connectionSummary);t.divider(c);info(c,t,"目标版本",targetSummary);
-        if(preferences!=null){long flags=SettingsCatalog.all().stream().filter(i->i.kind()==SettingsCatalog.Kind.FLAG&&Boolean.TRUE.equals(SettingsStore.read(preferences,i))).count();t.divider(c);info(c,t,"已开启的配置",flags+" 项 · 不代表已生效");}
-        var evidence=t.card(p);info(evidence,t,"动态 Hook / 原生能力","独立进程无法直接读取实时宿主证据；请在抖音长按菜单使用功能运行状态或原生分析，导出报告。");
-        t.action(p,"打开抖音",this::openDouyin);t.action(p,"导出完整诊断日志 ZIP",this::shareDiagnostics);
+    private void saveMaster(){
+        if(master==null||masterSaving||dashboard==null)return;
+        var button=master;var bound=preferences;
+        if(bound==null){refreshDashboard();return;}
+        boolean value=button.isChecked();
+        masterSaving=true;button.setEnabled(false);
+        write(Map.of("moduleEnabled",value),error->{
+            masterSaving=false;
+            if(isDestroyed()||isFinishing())return;
+            if(error!=null)notifyUser(error);
+            refreshDashboard();
+            if(surface!=null)surface.connectionChanged();
+        });
     }
-    private void tools(LinearLayout p,UiTheme t){
-        note(p,t,"设置与诊断");t.action(p,"本地配置方案",this::profiles);t.action(p,"备份设置",()->pickBackup(true));t.action(p,"恢复设置",()->pickBackup(false));t.action(p,"恢复默认设置",this::resetDefaults);t.action(p,"重新扫描动态 Hook（下次启动）",this::resetMappings);
-        note(p,t,"原生功能分析在抖音长按菜单内运行。需要先开启“长按菜单显示诊断、原生功能分析及 ZIP 导出”。");
-        t.action(p,"前往原生分析入口",()->{showTab(1);surface.open(SettingsCatalog.Page.MODULE,"nativePanelDiagnostics");});t.action(p,"导出完整诊断日志 ZIP",this::shareDiagnostics);t.action(p,"打开抖音",this::openDouyin);t.action(p,"重启抖音（需 Root）",this::restartDouyin);
-        appearance(p,t);
+    private void refreshDashboard(){
+        if(dashboard==null||statusSlots==null)return;
+        dashboard.setEditingEnabled(preferences!=null,"LSPosed 未连接 · 只读");
+        if(!masterSaving&&preferences!=null)
+            dashboard.syncExternal(Map.of("moduleEnabled",SettingsStore.read(preferences,SettingsCatalog.item("moduleEnabled"))),Map.of());
+        if(masterSaving&&master!=null)master.setEnabled(false);
+        dashboard.updateDashboardStatus("抖音",preferences==null?"等待 LSPosed 连接":"Hook 待验证",preferences!=null,false);
+        var cards=statusSlots.getCards();var client=statusSlots.getClient();client.removeAllViews();
+        cards.clientSummary(client,"抖音",Options.TARGET,targetInstalled,targetSummary,compatibility,connectionSummary,preferences!=null,false);
+        var counts=statusSlots.getCounts();counts.removeAllViews();
+        var configured=new LinkedHashMap<String,Integer>();
+        if(preferences!=null){
+            int on=0,off=0;
+            for(var item:SettingsCatalog.all())if(item.kind()==SettingsCatalog.Kind.FLAG){
+                if(Boolean.TRUE.equals(SettingsStore.read(preferences,item)))on++;else off++;
+            }
+            configured.put("已开启配置",on);configured.put("未开启配置",off);
+        }
+        cards.statusCounts(counts,configured,preferences==null?"未连接 LSPosed，无法读取已保存配置。":"配置统计不代表 Hook 已注册或实际生效。");
+        statusSlots.getRoot().value(rootStatus);
+    }
+    private void showFeatureStatus(){
+        var rows=new ArrayList<CommonDetailDialogs.Detail>();
+        for(var item:SettingsCatalog.all()){
+            String value="配置不可读";
+            if(preferences!=null){
+                Object raw=SettingsStore.read(preferences,item);
+                value=switch(item.kind()){
+                    case FLAG->Boolean.TRUE.equals(raw)?"已开启配置":"未开启配置";
+                    case CHOICE->SettingsRegistry.labels(item.key())[(Integer)raw];
+                    case FIELD->"已读取配置（内容不展示）";
+                };
+            }
+            rows.add(new CommonDetailDialogs.Detail(item.page().title,item.title(),value+" · 宿主运行证据未取得"));
+        }
+        CommonDetailDialogs.details(theme().shared,"抖音功能检测","此页仅展示独立模块可读取的配置。未取得宿主快照，不能标记已注册、已观察或生效。",rows,true);
+    }
+    private static CommonDashboardPages.Action action(String title,String summary,String icon,boolean danger,Runnable callback){
+        return new CommonDashboardPages.Action(title,summary,icon,danger,callback);
+    }
+    private static CommonDashboardPages.Section section(String title,CommonDashboardPages.Action... actions){
+        return new CommonDashboardPages.Section(title,List.of(actions));
+    }
+    private void renderTools(){
+        if(dashboard==null)return;var t=theme();
+        CommonDashboardPages.tools(t.shared,dashboard.content(3),List.of(
+            section("抖音版本",action("当前安装版本",targetSummary+" · "+compatibility,"file",false,null),
+                action("下载正式版","仅打开官方渠道，不保证提供指定历史版本","file",false,this::showHostDownload),
+                action("抖音应用信息","系统应用管理","status",false,this::openHostInfo)),
+            section("配置管理",action("本地配置方案","保存和应用配置快照","file",false,this::profiles),
+                action("备份设置","","file",false,()->pickBackup(true)),
+                action("恢复设置","导入前预览差异","refresh",false,()->pickBackup(false)),
+                action("恢复默认设置","重置模块功能配置","refresh",true,this::resetDefaults)),
+            section("诊断工具",action("导出诊断日志","ZIP · Hook 与运行日志","file",false,this::shareDiagnostics),
+                action("诊断设置","长按菜单诊断及原生分析入口","tune",false,this::openDiagnosticSettings),
+                action("重新扫描动态 Hook","下次完全重启宿主生效","refresh",false,this::resetMappings)),
+            section("关于与支持",action("YDouyin 项目","查看源码、问题反馈及发布信息","file",false,()->openExternal("https://github.com/yagay/YDouyin")),
+                action("检查模块更新","查看公开发布记录","refresh",false,this::openReleases)),
+            section("进程管理",action("重新启动抖音","需要 Root，不清除账号或缓存","refresh",true,this::restartDouyin),
+                action("强制停止抖音",stopStatus.isBlank()?"停止进程，不清除账号或缓存":stopStatus,"status",true,()->stopHost(false)))
+        ));
+        appearance(dashboard.content(3),t);
+    }
+    private void openDiagnosticSettings(){showTab(1);surface.open(SettingsCatalog.Page.MODULE,"nativePanelDiagnostics");}
+    private void openExternal(String url){try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));}catch(RuntimeException e){notifyUser("无法打开链接");}}
+    private void openReleases(){openExternal("https://github.com/yagay/YDouyin/releases");}
+    private void showHostDownload(){theme().dialog().setTitle("下载抖音正式版").setMessage("参考适配版本：41.4.0（410401）。官网可能提供更新版本，不保证提供指定历史版本。").setNegativeButton("关闭",null).setPositiveButton("抖音官网",(d,w)->openExternal("https://www.douyin.com/")).show();}
+    private void openHostInfo(){try{startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+Options.TARGET)));}catch(RuntimeException e){notifyUser("无法打开应用信息");}}
+    private void checkRoot(){
+        if(rootOperationRunning)return;rootOperationRunning=true;rootStatus="正在检测…";refreshDashboard();
+        new Thread(()->{
+            boolean ok=com.yagay.hook.CommonRootCommand.authorized();
+            runOnUiThread(()->{rootOperationRunning=false;rootStatus=ok?"已授权":"未授权或不可用";if(!isFinishing()&&!isDestroyed())refreshDashboard();});
+        },"YDouyin-root-check").start();
     }
     void appearance(LinearLayout p,UiTheme t){
-        note(p,t,"模块外观（仅模块界面）");t.action(p,"主题 · "+new String[]{"跟随系统","浅色","深色","纯黑"}[Math.max(0,Math.min(3,local.getInt("ui_theme",0)))],()->appearanceChoice("主题","ui_theme",new String[]{"跟随系统","浅色","深色","纯黑"}));
-        t.action(p,"密度 · "+(t.compact?"紧凑":"标准"),()->appearanceChoice("界面密度","ui_density",new String[]{"标准","紧凑"}));
-        t.action(p,"主题颜色 · "+com.yagay.xhongguo.ui.UiPalette.INSTANCE.choice(t.shared.getPaletteId()).getName(),this::choosePalette);
-        t.action(p,"长按设置面板高度 · "+panelHeight()+"%",this::panelHeightDialog);
+        var cards=new CommonDashboardCards(t.shared,p);var group=cards.section("模块外观");
+        cards.action(group,"主题",new String[]{"跟随系统","浅色","深色","纯黑"}[Math.max(0,Math.min(3,local.getInt("ui_theme",0)))],"tune",false,()->appearanceChoice("主题","ui_theme",new String[]{"跟随系统","浅色","深色","纯黑"}));
+        cards.action(group,"界面密度",t.compact?"紧凑":"标准","tune",false,()->appearanceChoice("界面密度","ui_density",new String[]{"标准","紧凑"}));
+        cards.action(group,"主题颜色",com.yagay.xhongguo.ui.UiPalette.INSTANCE.choice(t.shared.getPaletteId()).getName(),"tune",false,this::choosePalette);
+        cards.action(group,"长按设置面板高度",panelHeight()+"%","tune",false,this::panelHeightDialog);
     }
     private void migratePalette(){
         if(local.getBoolean("common_palette_v1",false))return;
@@ -157,21 +252,21 @@ public class SettingsActivity extends Activity {
     int panelHeight(){return Math.max(35,Math.min(95,local.getInt("ui_panel_height",78)));}
     private void panelHeightDialog(){
         com.yagay.xhongguo.ui.CommonSettingsEditors.percent(theme().shared,"模块长按设置面板高度",35,95,panelHeight(),null,n->{
-            local.edit().putInt("ui_panel_height",n).apply();showTab(tab);return kotlin.Unit.INSTANCE;
+            local.edit().putInt("ui_panel_height",n).apply();rebuildAppearance();return kotlin.Unit.INSTANCE;
         });
     }
     private void appearanceChoice(String title,String key,String[] values){
         int selected=Math.max(0,Math.min(values.length-1,local.getInt(key,0)));
         com.yagay.xhongguo.ui.CommonSettingsEditors.choices(theme().shared,title,values,selected,n->{
             if(key.equals("ui_color")&&n==7){customColor();return kotlin.Unit.INSTANCE;}
-            local.edit().putInt(key,n).apply();showTab(tab);return kotlin.Unit.INSTANCE;
+            local.edit().putInt(key,n).apply();rebuildAppearance();return kotlin.Unit.INSTANCE;
         });
     }
     private void choosePalette(){
         var current=theme().shared;
         com.yagay.xhongguo.ui.CommonPaletteEditor.choose(current,"主题颜色",current.getPaletteId(),id->{
             if(id==com.yagay.xhongguo.ui.UiPalette.CUSTOM)customColor();
-            else{local.edit().putInt("ui_color",id).apply();showTab(tab);}
+            else{local.edit().putInt("ui_color",id).apply();rebuildAppearance();}
             return kotlin.Unit.INSTANCE;
         });
     }
@@ -179,13 +274,13 @@ public class SettingsActivity extends Activity {
         var current=theme().shared;
         com.yagay.xhongguo.ui.CommonPaletteEditor.custom(current,current.getCustomRgb(),(rgb,done)->{
             local.edit().putInt("ui_color",com.yagay.xhongguo.ui.UiPalette.CUSTOM).putInt("ui_custom_rgb",rgb).apply();
-            done.run();showTab(tab);return kotlin.Unit.INSTANCE;
+            done.run();rebuildAppearance();return kotlin.Unit.INSTANCE;
         });
     }
     private void safeConnect(){
         if(!ready)return;
         try{
-            try{var target=getPackageManager().getPackageInfo(Options.TARGET,0);targetSummary="抖音 "+target.versionName+"（"+target.getLongVersionCode()+"）"+(target.getLongVersionCode()==Options.BUILD?" · 静态分析参考":" · 动态匹配");}catch(android.content.pm.PackageManager.NameNotFoundException e){targetSummary="未找到国内版抖音";}
+            String previousTarget=targetSummary;boolean previousInstalled=targetInstalled;readTarget();
             SettingsConnection service=((YDouyinApp)getApplication()).service();
             if(service!=connected||preferences==null){preferences=null;connected=service;if(service!=null)try{if(service.apiVersion()>=102)preferences=service.preferences(Options.GROUP);}catch(RuntimeException|LinkageError ignored){}}
             connectionSummary="等待 LSPosed API 102，请启用模块及抖音作用域";
@@ -193,8 +288,10 @@ public class SettingsActivity extends Activity {
             if(preferences!=null)try{connectionSummary=service.frameworkName()+" · API "+service.apiVersion()+(service.hasScope(Options.TARGET)?" · 抖音作用域已启用":" · 请勾选抖音作用域");}catch(RuntimeException|LinkageError e){connectionSummary="远程设置已连接";}
             // The feature surface already exists. Update bindings instead of replacing
             // its toolbar, search field and scroll tree on every service notification.
-            if(tab==1&&surface!=null)surface.connectionChanged();
-            else showTab(tab);
+            listenPrefs(preferences);
+            if(surface!=null)surface.connectionChanged();
+            if(!panelMode()&&dashboard!=null&&(previousInstalled!=targetInstalled||!previousTarget.equals(targetSummary))&&!masterSaving)rebuildAppearance();
+            else refreshDashboard();
         }catch(RuntimeException|LinkageError failure){startupFailure(failure);}
     }
     private void startupFailure(Throwable failure){ready=false;preferences=null;((YDouyinApp)getApplication()).removeObserver(serviceObserver);String report=StartupDiagnostics.describe("SettingsActivity",failure);DiagnosticEvents.record("APP settings UI failure "+failure.getClass().getSimpleName());var s=new ScrollView(this);var p=new LinearLayout(this);p.setOrientation(LinearLayout.VERTICAL);var title=new TextView(this);title.setText("YDouyin 设置启动失败\n"+report);title.setTextIsSelectable(true);p.addView(title);var b=new Button(this);b.setText("分享启动诊断");b.setOnClickListener(v->share(report));p.addView(b);var retry=new Button(this);retry.setText("重试");retry.setOnClickListener(v->recreate());p.addView(retry);s.addView(p);setContentView(s);}
@@ -202,16 +299,30 @@ public class SettingsActivity extends Activity {
     void notifyUser(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
     private boolean connected(){if(preferences!=null)return true;notifyUser("请先连接 LSPosed");return false;}
     private void openDouyin(){Intent intent=getPackageManager().getLaunchIntentForPackage(Options.TARGET);if(intent!=null)startActivity(intent);else notifyUser("未找到国内版抖音");}
-    private void restartDouyin(){
-        theme().dialog().setTitle("重启抖音").setMessage("通过 Root 强制停止抖音后重新打开；不会清除账号或缓存。需要 Root 授权。").setNegativeButton("取消",null).setPositiveButton("确认",(d,w)->{
-            new Thread(()->{boolean ok=false;java.lang.Process process=null;try{process=new ProcessBuilder("su","-c","am force-stop "+Options.TARGET).redirectErrorStream(true).start();ok=process.waitFor(12,java.util.concurrent.TimeUnit.SECONDS)&&process.exitValue()==0;}catch(Exception ignored){}finally{if(process!=null&&process.isAlive())process.destroyForcibly();}final boolean success=ok;runOnUiThread(()->{if(!isFinishing()&&!isDestroyed()){if(success)openDouyin();else notifyUser("无法重启，请手动强制停止抖音后重新打开");}});},"YDouyin-Restart").start();
-        }).show();
+    private void restartDouyin(){stopHost(true);}
+    private void stopHost(boolean relaunch){
+        if(rootOperationRunning)return;
+        if(!targetInstalled){notifyUser("未找到国内版抖音");return;}
+        theme().dialog().setTitle(relaunch?"重新启动抖音":"强制停止抖音")
+            .setMessage("需要 Root。只操作当前 Android 用户的抖音，不清除账号或缓存，会中断当前播放。")
+            .setNegativeButton("取消",null).setPositiveButton("确认",(d,w)->{
+                if(rootOperationRunning)return;rootOperationRunning=true;
+                new Thread(()->{
+                    var result=com.yagay.hook.CommonRootCommand.stopPackage(Options.TARGET,Set.of(Options.TARGET),true);
+                    runOnUiThread(()->{
+                        rootOperationRunning=false;stopStatus=result.ok()?"已停止":"操作失败："+result.status();
+                        if(isFinishing()||isDestroyed())return;
+                        if(tab==3&&dashboard!=null){int offset=dashboard.dashboardOffset(3);renderTools();dashboard.restoreDashboardOffset(3,offset);}
+                        if(result.ok()&&relaunch)openDouyin();else notifyUser(stopStatus);
+                    });
+                },"YDouyin-root-stop").start();
+            }).show();
     }
     private void share(String report){startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,report),"分享 YDouyin 诊断"));}
     private void shareDiagnostics(){DiagnosticExportActivity.open(this); }
     private void resetMappings(){if(!connected())return;theme().dialog().setTitle("重新扫描动态 Hook").setMessage("下次完全退出并重启抖音时重新扫描；保留其他设置。").setNegativeButton("取消",null).setPositiveButton("确认",(d,w)->write(Map.of("mappingResetToken",UUID.randomUUID().toString()),e->notifyUser(e==null?"已请求重新扫描":e))).show();}
     private void resetDefaults(){if(!connected())return;com.yagay.xhongguo.ui.CommonSettingsPage.confirm(theme().shared,"恢复默认设置","重置全部模块功能配置，不删除账号、观看或下载记录。模块外观保留。","恢复",()->{apply(SettingsStore.defaults());return kotlin.Unit.INSTANCE;});}
-    private void apply(Map<String,Object> values){write(values,e->{if(!isFinishing()&&!isDestroyed()){notifyUser(e==null?"设置已保存":e);showTab(tab);}});}
+    private void apply(Map<String,Object> values){write(values,e->{if(!isFinishing()&&!isDestroyed()){notifyUser(e==null?"设置已保存":e);if(surface!=null)surface.connectionChanged();refreshDashboard();}});}
     private void pickBackup(boolean export){if(!connected())return;Intent i=com.yagay.common.BackupTransport.intent(!export,"YDouyin-settings.json");try{startActivityForResult(i,export?EXPORT_SETTINGS:IMPORT_SETTINGS);}catch(RuntimeException e){notifyUser("系统文件选择器不可用");}}
     @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if(result!=RESULT_OK||data==null||data.getData()==null||!connected())return;try{
         Uri uri=data.getData();

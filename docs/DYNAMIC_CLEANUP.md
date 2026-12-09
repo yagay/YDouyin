@@ -52,3 +52,6 @@ Search mixed cards are now filtered at a proven full-list presentation boundary 
 ### Pagination and consolidated runtime status
 
 Full refresh and incremental search-card routes use independently validated signatures and native notification contracts. A filtered append/prepend must preserve the previously bound list by reference identity and order, otherwise fail open. Dynamic management shows selected/candidate and hit counts; diagnostics list exact guard registration/call states for native contracts and protected skips. No claim of complete real-device effects or arbitrary Compose/Lynx child coverage.
+
+## Shared module dashboard
+The standalone home/status/tools routes now follow YToutiao's Xhongguo-derived common dashboard. Feature settings and compact host settings retain their existing typed storage and renderer. Independent status displays configuration counts only; host evidence remains available from the actual Douyin menu diagnostic export.

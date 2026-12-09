@@ -31,3 +31,6 @@ CommonSettingsEditors supplies themed single-choice dialogs, percentage sliders 
 
 ## Settings page primitives
 CommonSettingsPage shares scrolling content, grouped favorite selection, and confirmation dialogs. BindingRefresh guards nested binding updates. The caller still owns routes, settings eligibility, persistence and feature state.
+
+## Shared full dashboard (0.2.18)
+Home uses CommonCatalogHost.detailedDashboardHome, status/tools use CommonDashboardPages. The feature route retains the existing validated SettingsSurface (including the floating panel). Root operations use CommonRootCommand. No independent duplicate bottom navigation or module master on the standalone feature page.

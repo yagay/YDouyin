@@ -167,7 +167,7 @@ final class SettingsSurface {
             return;
         }
         if(page==null){
-            var master=t.card(content);addItem(master,SettingsCatalog.item("moduleEnabled"),false);
+            if(owner.panelMode()){var master=t.card(content);addItem(master,SettingsCatalog.item("moduleEnabled"),false);}
             var pins=favorites();note(content,"常用功能");var card=t.card(content);
             for(String key:pins){var i=SettingsCatalog.item(key);if(i!=null&&!key.equals("moduleEnabled"))addItem(card,i,true);}
             card.addView(t.components.navigationRow("管理常用功能","选择固定在首页的功能","tune",null,()->{chooseFavorites();return kotlin.Unit.INSTANCE;}));
@@ -177,7 +177,6 @@ final class SettingsSurface {
             return;
         }
         note(content,page.summary+" · 长按查看说明、收藏或定位"+(SettingsCatalog.page(page).stream().anyMatch(SettingsCatalog::bulk)?" · 数字为已选择/可选项":""));
-        if(page==SettingsCatalog.Page.MODULE&&!owner.panelMode())owner.appearance(content,t);
         var groups=com.yagay.common.SettingsTools.groups(SettingsCatalog.page(page),SettingsCatalog.Item::group);
         var card=t.card(content);
         for(var entry:groups.entrySet()){
