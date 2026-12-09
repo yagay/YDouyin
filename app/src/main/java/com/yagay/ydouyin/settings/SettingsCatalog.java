@@ -49,7 +49,7 @@ final class SettingsCatalog {
         case "模块状态"->new GroupInfo("模块总开关与启动状态","status");
         case "长按菜单入口"->new GroupInfo("模块设置、播放工具与媒体功能","menu");
         case "诊断"->new GroupInfo("运行记录与过滤统计","scan");
-        case "视频右侧控件"->new GroupInfo("图标、数字及作者关注区域","panel-right");
+        case "视频右侧控件"->new GroupInfo("点赞、评论、分享、收藏均整组控制；作者头像与关注按钮一起隐藏","panel-right");
         case "视频信息区域"->new GroupInfo("文案、音乐信息","info");
         case "视频业务卡片"->new GroupInfo("地点及视频详情业务卡片","layers");
         case "暂停与浮层控件"->new GroupInfo("暂停搜同款及恢复控件","window");
@@ -86,7 +86,7 @@ final class SettingsCatalog {
             case "搜索页清理"->k.contains("Ai")||k.contains("Entrance")||k.contains("Visual")?"搜索入口":k.contains("Reason")||k.contains("Badge")||k.contains("Tag")?"结果附加信息":"搜索结果与推荐";
             case "直播间清理"->k.contains("Banner")||k.contains("Commerce")||k.contains("Welfare")?"运营推广":k.contains("Guide")||k.contains("Follow")||k.contains("Swipe")?"操作引导":"推荐与互动";
             case "消息页清理"->k.contains("Merchant")||k.contains("FansGroup")||k.contains("Notice")?"会话及运营入口":"私信建议与引导";
-            case "视频右侧控件"->k.startsWith("hide")&&k.endsWith("Count")?"数字标签":"图标与可见度";
+            case "视频右侧控件"->"";
             default->"";
         };
     }
@@ -202,17 +202,13 @@ final class SettingsCatalog {
         add(items,"hideNavigationBar","在抖音首页隐藏系统导航栏","",Page.DISPLAY,"视频与进度",Kind.FLAG,null);
         add(items,"cleanModeDanmaku","清屏时保留已开启的弹幕","",Page.DISPLAY,"弹幕与清屏",Kind.FLAG,null);
         add(items,"rainbowDanmaku","纯文字弹幕逐字彩虹色（候选，重新加载弹幕生效）","",Page.DISPLAY,"弹幕与清屏",Kind.FLAG,null);
-        add(items,"controlAlpha","右侧图标统一可见度","0–100，100 为抖音默认",Page.CLEANUP,"播放器控件",Kind.FIELD,null);
+        add(items,"controlAlpha","右侧控件统一可见度","0–100；点赞、评论、收藏、分享按整组控制；100 为抖音默认",Page.CLEANUP,"播放器控件",Kind.FIELD,null);
         add(items,"restoreControlsWhenPaused","当前播放未运行时恢复右侧控件（候选）","",Page.CLEANUP,"播放器控件",Kind.FLAG,null);
-        add(items,"alphaLike","点赞图标","",Page.CLEANUP,"播放器控件",Kind.CHOICE,null);
-        add(items,"alphaComment","评论图标","",Page.CLEANUP,"播放器控件",Kind.CHOICE,null);
-        add(items,"alphaShare","分享图标","",Page.CLEANUP,"播放器控件",Kind.CHOICE,null);
-        add(items,"alphaCollect","收藏图标","",Page.CLEANUP,"播放器控件",Kind.CHOICE,null);
+        add(items,"alphaLike","点赞","同时控制图标与数字",Page.CLEANUP,"播放器控件",Kind.CHOICE,null);
+        add(items,"alphaComment","评论","同时控制图标与数字",Page.CLEANUP,"播放器控件",Kind.CHOICE,null);
+        add(items,"alphaShare","分享","同时控制图标与数字",Page.CLEANUP,"播放器控件",Kind.CHOICE,null);
+        add(items,"alphaCollect","收藏","同时控制图标与数字",Page.CLEANUP,"播放器控件",Kind.CHOICE,null);
         add(items,"alphaMusic","音乐封面","",Page.CLEANUP,"播放器控件",Kind.CHOICE,null);
-        add(items,"hideLikeControlCount","隐藏点赞数量","仅确认的独立数字标签",Page.CLEANUP,"播放器控件",Kind.FLAG,null);
-        add(items,"hideCommentControlCount","隐藏评论数量","仅确认的独立数字标签",Page.CLEANUP,"播放器控件",Kind.FLAG,null);
-        add(items,"hideShareControlCount","隐藏分享数量","仅确认的独立数字标签",Page.CLEANUP,"播放器控件",Kind.FLAG,null);
-        add(items,"hideCollectControlCount","隐藏收藏数量","仅确认的独立数字标签",Page.CLEANUP,"播放器控件",Kind.FLAG,null);
         add(items,"alphaTopTab","首页顶部栏","",Page.CLEANUP,"首页导航",Kind.CHOICE,null);
         add(items,"alphaBottomTab","首页底部栏","",Page.CLEANUP,"首页导航",Kind.CHOICE,null);
         for(var opt:HomeTabRules.TOP)add(items,opt.key(),opt.label(),"需重新打开抖音",Page.CLEANUP,"首页导航",Kind.FLAG,null);for(var opt:HomeTabRules.BOTTOM)add(items,opt.key(),opt.label(),"需重新打开抖音",Page.CLEANUP,"首页导航",Kind.FLAG,null);

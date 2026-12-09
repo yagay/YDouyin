@@ -4,12 +4,12 @@ package com.yagay.ydouyin;
 final class SettingsMetadata {
     private SettingsMetadata() {}
     static final String[] ZONES = {"TopLeft", "TopRight", "BottomLeft", "BottomRight"};
-    static final String[] CONTROL_ALPHA_LABELS = {"跟随统一设置", "100%（原样）", "75%", "50%", "25%", "隐藏控件（优先整行）", "仅隐藏图标"};
+    static final String[] CONTROL_ALPHA_LABELS = {"跟随统一设置", "100%（原样）", "75%", "50%", "25%", "隐藏（整个控件）"};
     static final String[] BAR_KEYS = {"alphaTopTab", "alphaBottomTab"};
     static final String[] BAR_LABELS = {"首页顶部栏", "首页底部栏"};
     static final String[] BAR_ALPHA_LABELS = {"跟随抖音", "100%（原样）", "75%", "50%", "25%", "隐藏"};
     static final String[] CONTROL_KEYS = {"alphaLike", "alphaComment", "alphaShare", "alphaCollect", "alphaMusic"};
-    static final String[] CONTROL_LABELS = {"点赞图标", "评论图标", "分享图标", "收藏图标", "音乐封面"};
+    static final String[] CONTROL_LABELS = {"点赞", "评论", "分享", "收藏", "音乐封面"};
     static final String[] MENU_KEYS = {"hideMenuReport", "hideMenuDislike", "hideMenuDuet", "hideMenuTemplate", "hideMenuWallpaper", "hideMenuQRCode", "hideMenuShareTargets", "hideMenuPromote"};
     static final String[] MENU_LABELS = {"举报", "不感兴趣", "合拍", "拍同款", "设为壁纸", "二维码", "外部分享渠道", "作品推广"};
     static final String[] PROMOTION_KEYS = {"hideRedPacketPromotion", "hideReturningRedPacketPromotion", "hideShareCouponPromotion", "hidePoiCouponPromotion", "hideRedPacketCompensation", "hideReturningRedPacketCompensation"};
@@ -47,7 +47,7 @@ final class SettingsMetadata {
         new CleanupOption("hideNativeEmojiCollect","隐藏收藏为表情","原生长按菜单","NATIVE_MENU","class","LPPCollectToEmojiModule"),
         new CleanupOption("hideNativeSharedAlbum","隐藏共享相册","原生长按菜单","NATIVE_MENU","class","LPPIMSharedAlbumModule"),
         new CleanupOption("hideNativeBgShare","隐藏后台播放分享入口","原生长按菜单","NATIVE_MENU","class","LPPFeedShareBgPlayModule"),
-        new CleanupOption("hideFeedAvatar","隐藏作者头像与关注区域","播放器控件","FEED_MODULE","class","FeedAvatarModule"),
+        new CleanupOption("hideFeedAvatar","隐藏作者头像及关注按钮","播放器控件","FEED_MODULE","class","FeedAvatarModule"),
         new CleanupOption("hideFeedSearch","隐藏视频底部搜索推荐","视频底部与引导","FEED_MODULE","class","FeedNormalSearchBarModule,FeedCommonPrioritySearchBarModule"),
         new CleanupOption("hideFeedPoiGoods","隐藏地点商品卡","视频底部与引导","FEED_MODULE","class","FeedPoiSpuCardModule"),
         new CleanupOption("hideFeedPoiRating","隐藏地点评分与点评","视频底部与引导","FEED_MODULE","class","FeedPoiRatingInfoModule,FeedPoiUserRateModule,FeedPoiCommentCardModule"),

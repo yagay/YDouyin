@@ -23,7 +23,7 @@ final class SettingsRegistry {
         "calibrateSeek", "nativeSeekTimes", "hideStatusBar", "hideNavigationBar", "saveCommentMedia", "copyVoiceId",
         "saveLoadedVoice", "hideNoticeBadges", "downloadWifiOnly", "downloadDeduplicate", "nativePanelHistory", "nativePanelDownloads",
         "nativePanelMusic", "sharePanelSave", "cleanShareLink", "forceOfflineEnabled", "hideSplashAds", "hideDuxBadges",
-        "hideLikeControlCount", "hideCommentControlCount", "hideShareControlCount", "hideCollectControlCount", "nativePanelCleanup", "nativePanelPrivacy", "nativePanelOfflineStatus", "nativePanelDiagnostics", "diagnostics"))m.put(key,"nativePanelSettings".equals(key));
+        "nativePanelCleanup", "nativePanelPrivacy", "nativePanelOfflineStatus", "nativePanelDiagnostics", "diagnostics"))m.put(key,"nativePanelSettings".equals(key));
         for(String key:FeedRules.EXTRA_KEYS)m.put(key,false);
         for(String key:SettingsMetadata.MENU_KEYS)m.put(key,false);
         for(var option:SettingsMetadata.CLEANUP_OPTIONS)m.put(option.key(),false);
@@ -47,6 +47,33 @@ final class SettingsRegistry {
     static boolean flag(SharedPreferences p,String key){boolean fallback=flagDefault(key);try{return p.getBoolean(key,fallback);}catch(ClassCastException e){return fallback;}}
     static String[] labels(String key){String[] value=CHOICES.get(key);if(value==null)throw new IllegalArgumentException("Unknown choice: "+key);return value.clone();}
     static boolean validChoice(String key,int value){String[] options=CHOICES.get(key);if(options==null)throw new IllegalArgumentException("Unknown choice: "+key);return value>=0&&value<options.length;}
-    static int choice(SharedPreferences p,String key){try{int value=p.getInt(key,0);return validChoice(key,value)?value:0;}catch(ClassCastException e){return 0;}}
+    static String legacyCountKey(String key){
+        return switch(key){case "alphaLike"->"hideLikeControlCount";case "alphaComment"->"hideCommentControlCount";case "alphaShare"->"hideShareControlCount";case "alphaCollect"->"hideCollectControlCount";default->null;};
+    }
+    static int normalizeChoice(String key,int raw,boolean oldCountHidden){
+        if(Arrays.asList(SettingsMetadata.CONTROL_KEYS).contains(key)&&(oldCountHidden||raw==6))return 5;
+        return validChoice(key,raw)?raw:0;
+    }
+    static int choice(SharedPreferences p,String key){
+        int raw=0;boolean oldCount=false;
+        try{raw=p.getInt(key,0);}catch(ClassCastException ignored){}
+        String legacy=legacyCountKey(key);
+        if(legacy!=null)try{oldCount=p.getBoolean(legacy,false);}catch(ClassCastException ignored){}
+        return normalizeChoice(key,raw,oldCount);
+    }
+    static String controlKeyForModule(String identity){
+        if(identity==null)return null;
+        return switch(identity.substring(identity.lastIndexOf('.')+1)){
+            case "FeedDiggModule"->"alphaLike";case "FeedCommentModule"->"alphaComment";
+            case "FeedShareModule"->"alphaShare";case "FeedCollectModule"->"alphaCollect";default->null;
+        };
+    }
+    static int controlOpacity(SharedPreferences p,String key){
+        int selected=choice(p,key);
+        return switch(selected){case 1->100;case 2->75;case 3->50;case 4->25;case 5->0;default->SettingsFields.number(p,"controlAlpha");};
+    }
+    static boolean nativeControlHidden(SharedPreferences p,String key){
+        return key!=null&&!flag(p,"restoreControlsWhenPaused")&&controlOpacity(p,key)==0;
+    }
     static void assertBindings(Set<String> flags,Set<String> choices){if(!flagKeys().equals(flags)||!choiceKeys().equals(choices))throw new IllegalStateException("Settings UI/schema mismatch");}
 }

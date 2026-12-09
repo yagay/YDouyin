@@ -38,6 +38,7 @@ final class SettingsStore {
                     else if(e.getValue() instanceof Integer n)editor.putInt(e.getKey(),n);
                     else editor.putString(e.getKey(),(String)e.getValue());
                 }
+                for(String key:validated.keySet()){String legacy=SettingsRegistry.legacyCountKey(key);if(legacy!=null)editor.remove(legacy);}
                 if(!editor.commit())error="设置保存失败，请检查框架连接";
             }catch(IllegalArgumentException e){error="设置值无效，请检查数值与时长范围";}
              catch(RuntimeException|LinkageError e){error="设置保存失败："+e.getClass().getSimpleName();}
@@ -68,7 +69,15 @@ final class SettingsStore {
             Object raw=switch(item.kind()){
                 case FLAG->json.getBoolean(item.key());case CHOICE->json.getInt(item.key());case FIELD->json.getString(item.key());
             };
+            if(item.kind()==SettingsCatalog.Kind.CHOICE&&Arrays.asList(SettingsMetadata.CONTROL_KEYS).contains(item.key())){
+                int n=(Integer)raw;if(n==6)raw=5;
+            }
             result.put(item.key(),validate(item.key(),raw));
+        }
+        // Schema 1 backups may contain count-only flags, including partial imports.
+        for(String key:SettingsMetadata.CONTROL_KEYS){
+            String legacy=SettingsRegistry.legacyCountKey(key);
+            if(legacy!=null&&json.has(legacy)&&json.getBoolean(legacy))result.put(key,5);
         }
         return result;
     }

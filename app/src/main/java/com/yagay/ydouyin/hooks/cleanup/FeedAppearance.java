@@ -32,7 +32,7 @@ final class FeedAppearance implements Application.ActivityLifecycleCallbacks {
     static final String[] BAR_ALPHA_LABELS = SettingsMetadata.BAR_ALPHA_LABELS;
     static final String[] CONTROL_KEYS = SettingsMetadata.CONTROL_KEYS;
     static final String[] CONTROL_LABELS = SettingsMetadata.CONTROL_LABELS;
-    private static final int[] ALPHA_VALUES = {-1, 100, 75, 50, 25, 0, 0};
+    private static final int[] ALPHA_VALUES = {-1, 100, 75, 50, 25, 0};
 
     private static FeedAppearance installed;
     private final WeakHashMap<Activity,Boolean> cleanSessions=new WeakHashMap<>();
@@ -108,7 +108,7 @@ final class FeedAppearance implements Application.ActivityLifecycleCallbacks {
         View.OnAttachStateChangeListener listener;
         Float originalAlpha, appliedAlpha;
         int hiddenVisibility=-1;
-        java.lang.ref.WeakReference<View> hiddenTarget,countTarget;
+        java.lang.ref.WeakReference<View> hiddenTarget,alphaTarget;
         android.view.ViewTreeObserver.OnPreDrawListener first;
         android.view.ViewTreeObserver firstObserver;
     }
@@ -175,57 +175,41 @@ final class FeedAppearance implements Application.ActivityLifecycleCallbacks {
         if(previous!=null&&previous.isAlive())previous.removeOnPreDrawListener(listener);
         var current=view.getViewTreeObserver();if(current!=previous&&current.isAlive())current.removeOnPreDrawListener(listener);
     }
-    private static String countKey(String key){
-        if(key==null)return null;
-        return switch(key){case "alphaLike"->"hideLikeControlCount";case "alphaComment"->"hideCommentControlCount";case "alphaShare"->"hideShareControlCount";case "alphaCollect"->"hideCollectControlCount";default->null;};
-    }
     private void applyOpacity(View view) {
         ControlState state = controls.get(view);
         if (state == null) return;
         String key=keyFor(view);
         boolean temporary=sessionClean(view),paused=!isBar(view)&&SettingsRegistry.flag(prefs,"restoreControlsWhenPaused")&&Boolean.FALSE.equals(playing);
         int configured=temporary?0:paused?100:configured(key);
-        int choice=key==null?0:SettingsRegistry.choice(prefs,key);
         restoreOpacity(view);
-        String countKey=countKey(key);
-        if(!temporary&&!paused&&countKey!=null&&SettingsRegistry.flag(prefs,countKey)){
-            View count=compactCount(view);
-            if(count!=null&&count.getVisibility()==View.VISIBLE){
-                count.setVisibility(View.GONE);state.countTarget=new java.lang.ref.WeakReference<>(count);
-            }
-        }
-        if (configured < 0 || configured >= 100) return;
-        state.originalAlpha = view.getAlpha();
-        state.appliedAlpha = state.originalAlpha * configured / 100f;
-        view.setAlpha(state.appliedAlpha);
-        if (configured == 0 && view.getVisibility() == View.VISIBLE) {
-            View target=view;
-            int visibility=View.INVISIBLE;
-            // Collapse only a verified small linear row consisting of this icon and a count.
-            // Do not collapse entire navigation bars, native render containers or temporary clean mode.
-            if(!isBar(view)&&!temporary&&choice!=6){
-                View row=compactControlRow(view);
-                if(row!=null){target=row;visibility=View.GONE;}
-                else if(view.getParent() instanceof android.widget.LinearLayout)visibility=View.GONE;
-            }
-            if(target.getVisibility()==View.VISIBLE){
-                target.setVisibility(visibility);
-                state.hiddenTarget=new java.lang.ref.WeakReference<>(target);
-                state.hiddenVisibility=visibility;
-            }
+        if(configured<0||configured>=100)return;
+        boolean paired=SettingsRegistry.legacyCountKey(key==null?"":key)!=null;
+        // Do not create a floating number or orphaned icon. Native modules are
+        // the primary full-row gate; the fallback must prove a paired layout.
+        View row=paired?compactControlRow(view):null;
+        if(paired&&row==null)return;
+        View target=row==null?view:row;
+        state.originalAlpha=target.getAlpha();
+        state.appliedAlpha=state.originalAlpha*configured/100f;
+        state.alphaTarget=new java.lang.ref.WeakReference<>(target);
+        target.setAlpha(state.appliedAlpha);
+        if(configured==0&&target.getVisibility()==View.VISIBLE){
+            int visibility=!isBar(view)&&!temporary&&(row!=null||view.getParent() instanceof android.widget.LinearLayout)?View.GONE:View.INVISIBLE;
+            target.setVisibility(visibility);
+            state.hiddenTarget=new java.lang.ref.WeakReference<>(target);
+            state.hiddenVisibility=visibility;
         }
     }
 
     private void restoreOpacity(View view) {
         ControlState state = controls.get(view);
         if (state == null) return;
-        if (state.originalAlpha != null && state.appliedAlpha != null
-                && com.yagay.hook.ReversibleValue.owns(view.getAlpha(),state.appliedAlpha)) view.setAlpha(state.originalAlpha);
+        View alpha=state.alphaTarget==null?null:state.alphaTarget.get();
+        if(alpha!=null&&state.originalAlpha!=null&&state.appliedAlpha!=null
+                &&com.yagay.hook.ReversibleValue.owns(alpha.getAlpha(),state.appliedAlpha))alpha.setAlpha(state.originalAlpha);
         View target=state.hiddenTarget==null?null:state.hiddenTarget.get();
         if(target!=null&&state.hiddenVisibility>=0&&com.yagay.hook.ReversibleValue.owns(target.getVisibility(),state.hiddenVisibility))target.setVisibility(View.VISIBLE);
-        View count=state.countTarget==null?null:state.countTarget.get();
-        if(count!=null&&count.getVisibility()==View.GONE)count.setVisibility(View.VISIBLE);
-        state.countTarget=null;state.originalAlpha = null; state.appliedAlpha = null; state.hiddenTarget=null;state.hiddenVisibility=-1;
+        state.alphaTarget=null;state.originalAlpha=null;state.appliedAlpha=null;state.hiddenTarget=null;state.hiddenVisibility=-1;
     }
 
     private static View compactControlRow(View icon){

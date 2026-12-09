@@ -69,3 +69,6 @@ Added four more fixed options for fans group assistant, notification promotion, 
 
 ### Category organization
 Fixed cleanup choices use business subpages; host-local dynamic management uses the same business category titles where a scene has a known scope. Shared dynamic framework scenes remain separate. The dynamic picker displays all overlapping fixed-option names without changing native selection semantics or stored rules. Module appearance and local settings panel are canonical settings pages with tool shortcuts.
+
+### Unified right-side controls
+Likes, comments, shares and collects have one canonical opacity/hide setting each. Native FeedDigg/Comment/Share/Collect visibility is the primary whole-component hide boundary; the fallback applies opacity/visibility to a proven icon/count pair only. Old count-only flags and option 6 are read as whole-control hide; writing the canonical setting removes the deprecated count flag. Schema-1 backup imports also normalize old values. Avatar and follow remain one FeedAvatarModule setting. Native gate is disabled for the opacity rules when pause-restore is enabled, leaving the reversible paired-view fallback responsible. No changes to dynamic rule identities.

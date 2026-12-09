@@ -14,6 +14,7 @@ final class NativeCleanupDecision {
         if(SettingsRegistry.flag(prefs,"nativePanelCleanup"))return true;
         for(Scene s:scenes){
             if(!DynamicCleanupRules.selected(s).isEmpty())return true;
+            if(s==Scene.FEED_MODULE)for(String key:SettingsMetadata.CONTROL_KEYS)if(SettingsRegistry.legacyCountKey(key)!=null&&SettingsRegistry.nativeControlHidden(prefs,key))return true;
             for(var option:SettingsMetadata.cleanupOptions(s.name()))if(SettingsRegistry.flag(prefs,option.key()))return true;
             if(s==Scene.NATIVE_MENU&&(SettingsRegistry.flag(prefs,"hideMenuPromote")||SettingsRegistry.flag(prefs,"hideMenuDuet")||SettingsRegistry.flag(prefs,"hideMenuQRCode")))return true;
         }
@@ -33,6 +34,7 @@ final class NativeCleanupDecision {
     static boolean selectedKnown(SharedPreferences prefs,Scene scene,String key){
         if(!HostResources.active()||key==null)return false;
         if(DynamicCleanupRules.selected(scene).contains(key))return true;
+        if(scene==Scene.FEED_MODULE&&SettingsRegistry.nativeControlHidden(prefs,SettingsRegistry.controlKeyForModule(key)))return true;
         for(var option:SettingsMetadata.cleanupOptions(scene.name()))
             if(SettingsRegistry.flag(prefs,option.key())&&option.matches(key))return true;
         String legacy=legacyKey(scene,key);
@@ -52,6 +54,7 @@ final class NativeCleanupDecision {
     static void applied(SharedPreferences prefs,Scene scene,String identity){
         String key=DynamicCleanupRules.key(scene,identity);if(key==null)return;
         DynamicCleanupRules.hit(scene,1);
+        if(scene==Scene.FEED_MODULE){String control=SettingsRegistry.controlKeyForModule(key);if(SettingsRegistry.nativeControlHidden(prefs,control))APPLIED.computeIfAbsent(control,k->new LongAdder()).increment();}
         for(var option:SettingsMetadata.cleanupOptions(scene.name()))
             if(SettingsRegistry.flag(prefs,option.key())&&option.matches(key))APPLIED.computeIfAbsent(option.key(),k->new LongAdder()).increment();
         String legacy=legacyKey(scene,key);

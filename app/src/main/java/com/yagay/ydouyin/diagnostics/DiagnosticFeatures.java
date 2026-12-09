@@ -45,7 +45,8 @@ final class DiagnosticFeatures {
         if(key.startsWith("nativePanel"))return "HostLongPress-1";
         if(group.equals("推荐流")||group.equals("作者与内容条件"))return "YDouyinHook-3";
         if(group.equals("首页导航")&&!key.startsWith("alpha"))return "YDouyinHook-2";
-        if(group.equals("播放器控件")||key.startsWith("alpha"))return "FeedAppearance-1";
+        if(SettingsRegistry.legacyCountKey(key)!=null)return "NativeModuleCleanup-visibility";
+        if(group.equals("视频右侧控件")||key.startsWith("alpha"))return "FeedAppearance-1";
         if(Arrays.asList(SettingsMetadata.MENU_KEYS).contains(key))return "MenuCleanup-1";
         // Not every option has its own interceptor. Do not guess a guard identity.
         return "";

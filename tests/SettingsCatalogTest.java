@@ -23,7 +23,7 @@ public final class SettingsCatalogTest {
         check(flags.equals(SettingsRegistry.flagKeys()),"flag coverage");
         check(choices.equals(SettingsRegistry.choiceKeys()),"choice coverage");
         check(fields.equals(new HashSet<>(SettingsFields.ALL.stream().map(SettingsFields.Spec::key).toList())),"field coverage");
-        check(flags.size()==91+SettingsMetadata.CLEANUP_OPTIONS.size()&&choices.size()==23&&fields.size()==12,"preserve original settings plus fixed cleanup catalog");
+        check(flags.size()==87+SettingsMetadata.CLEANUP_OPTIONS.size()&&choices.size()==23&&fields.size()==12,"preserve original settings plus fixed cleanup catalog");
         for(var option:SettingsMetadata.CLEANUP_OPTIONS){
             var item=SettingsCatalog.item(option.key());
             check(item!=null&&(item.page()==SettingsCatalog.Page.CLEANUP||item.page()==SettingsCatalog.Page.ADS)&&item.kind()==SettingsCatalog.Kind.FLAG,"fixed option catalog "+option.key());
@@ -42,6 +42,14 @@ public final class SettingsCatalogTest {
         check(SettingsCatalog.search("playbackquality").stream().anyMatch(i->i.key().equals("playbackQuality")),"search case insensitive");
         check(SettingsCatalog.search("不存在的项目zzzz").isEmpty(),"empty result");
         check(SettingsCatalog.item("unknown")==null,"unknown key");
+        for(String key:List.of("alphaLike","alphaComment","alphaShare","alphaCollect")){
+            check(SettingsCatalog.item(SettingsRegistry.legacyCountKey(key))==null,"no count-only setting "+key);
+            check(SettingsRegistry.labels(key).length==6&&!SettingsRegistry.validChoice(key,6),"no icon-only choice "+key);
+            check(SettingsRegistry.normalizeChoice(key,6,false)==5&&SettingsRegistry.normalizeChoice(key,1,true)==5,"legacy cleanup becomes whole control "+key);
+            check(SettingsRegistry.normalizeChoice(key,1,false)==1,"preserve original opacity "+key);
+        }
+        check(SettingsRegistry.controlKeyForModule("homepage_hot|com.ss.android.ugc.aweme.feed.quick.uimodule.FeedDiggModule").equals("alphaLike"),"native group identity");
+        check(SettingsRegistry.controlKeyForModule("com.ss.android.ugc.aweme.feed.FeedDiggModuleFake")==null,"reject unrelated module");
         System.out.println(checks+" production catalog / schema checks passed");
     }
 }
