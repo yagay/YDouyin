@@ -45,16 +45,17 @@ final class DynamicPromotionDiscovery {
     private static Map<String,Method> discover(HostDexSearch bridge,ClassLoader loader)throws ReflectiveOperationException{
         Class<?> base=Class.forName(BASE+"BaseStateTask",false,loader);
         Class<?> context=Class.forName(BASE+"PopViewContext",false,loader);
-        var methods=bridge.findMethod(FindMethod.create().matcher(MethodMatcher.create().name("getTask").paramCount(0).returnType(base.getName())));
-        if(methods.size()>512){HookDiagnostics.record(5,"Dynamic promotion registry query exceeded budget");return Map.of();}
+        var methods=bridge.findMethod(FindMethod.create().matcher(MethodMatcher.create().name("getTask").paramCount(0)));
+        if(methods.size()>2048){HookDiagnostics.record(5,"Dynamic promotion registry query exceeded budget");return Map.of();}
         var links=new LinkedHashMap<String,Set<Method>>();
         var reverse=new HashMap<Method,Set<String>>();
         for(var data:methods){
             Method factory;
             try{factory=data.getMethodInstance(loader);}catch(ReflectiveOperationException|LinkageError e){continue;}
-            if(factory.getReturnType()!=base||Modifier.isAbstract(factory.getModifiers())||Modifier.isStatic(factory.getModifiers()))continue;
+            if(!base.isAssignableFrom(factory.getReturnType())||Modifier.isAbstract(factory.getModifiers())||Modifier.isStatic(factory.getModifiers())||factory.isBridge()||factory.isSynthetic())continue;
             String registry=factory.getDeclaringClass().getName();
             var targets=links.computeIfAbsent(registry,k->new LinkedHashSet<>());
+            Class<?> declared=factory.getReturnType();if(declared!=base)try{Method gate=declared.getDeclaredMethod("canShowBySync",context);if(gate.getReturnType()==boolean.class&&!Modifier.isStatic(gate.getModifiers())&&!Modifier.isAbstract(gate.getModifiers())){targets.add(gate);reverse.computeIfAbsent(gate,k->new LinkedHashSet<>()).add(registry);}}catch(NoSuchMethodException|LinkageError ignored){}
             for(var invoke:data.getInvokes()){
                 if(!"<init>".equals(invoke.getMethodName()))continue;
                 try{

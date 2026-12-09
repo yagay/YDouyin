@@ -161,6 +161,7 @@ final class FeedAppearance implements Application.ActivityLifecycleCallbacks {
         FeedAppearance i=installed;Activity a=viewActivity(view);
         return i!=null&&a!=null&&i.active.containsKey(a)&&a.hasWindowFocus()&&Boolean.FALSE.equals(i.playing)&&!i.sessionClean(view);
     }
+    static boolean ownsWithin(View root){FeedAppearance i=installed;if(i==null)return false;for(View v:i.controls.keys()){var s=i.controls.get(v);View target=s==null||s.alphaTarget==null?null:s.alphaTarget.get();for(int n=0;target!=null&&n<16;n++,target=target.getParent() instanceof View p?p:null)if(target==root)return true;}return false;}
     static void releaseWithin(View root){
         FeedAppearance i=installed;if(i==null)return;
         for(View v:i.controls.keys().toArray(new View[0])){
@@ -207,13 +208,14 @@ final class FeedAppearance implements Application.ActivityLifecycleCallbacks {
         boolean temporary=sessionClean(view),paused=!isBar(view)&&SettingsRegistry.flag(prefs,"restoreControlsWhenPaused")&&Boolean.FALSE.equals(playing);
         int configured=temporary?0:paused?100:configured(key);
         restoreOpacity(view);
-        if(NativeOwnedViewCleanup.ownsFeedView(view)||configured<0||configured>=100)return;
+        if(NativeOwnedViewCleanup.ownsFeedView(view)||ScopedViewCleanup.ownsFeedControl(view)||configured<0||configured>=100)return;
         boolean paired=SettingsRegistry.legacyCountKey(key==null?"":key)!=null;
         // Do not create a floating number or orphaned icon. Native modules are
         // the primary full-row gate; the fallback must prove a paired layout.
         View row=paired?compactControlRow(view):null;
         if(paired&&row==null){FeatureEvidence.unresolved(key);return;}
         View target=row==null?view:row;
+        if(ScopedViewCleanup.ownsFeedControl(target))return;
         state.originalAlpha=target.getAlpha();
         state.appliedAlpha=state.originalAlpha*configured/100f;
         state.alphaTarget=new java.lang.ref.WeakReference<>(target);

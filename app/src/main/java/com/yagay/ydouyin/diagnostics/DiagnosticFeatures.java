@@ -50,7 +50,7 @@ final class DiagnosticFeatures {
         if(key.startsWith("nativePanel"))return "HostLongPress-1";
         if(Set.of("ads","enabled","live","shopping","images","noCaption","filterDuplicates","filterAcrossPages","filterWatched","allowEmpty","minLikes","keywords","captionRegex","authorRules","topicRules","durationMin","durationMax","metadataAll").contains(key)||FeedRules.EXTRA_KEYS.contains(key))return "YDouyinHook-3";
         if(group.equals("首页导航")&&!key.startsWith("alpha"))return "YDouyinHook-2";
-        if(SettingsRegistry.legacyCountKey(key)!=null)return "NativeModuleCleanup-visibility";
+        if(SettingsRegistry.controlChoice(key))return "NativeModuleCleanup-visibility / FeedAppearance / scoped native rows";
         if(group.equals("视频右侧控件")||key.equals("controlAlpha")||key.equals("restoreControlsWhenPaused")||key.startsWith("alpha"))return "FeedAppearance-1";
         if(Arrays.asList(SettingsMetadata.MENU_KEYS).contains(key))return "MenuCleanup-1";
         // Not every option has its own interceptor. Do not guess a guard identity.

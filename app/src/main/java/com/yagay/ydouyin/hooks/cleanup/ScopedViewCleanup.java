@@ -25,8 +25,9 @@ final class ScopedViewCleanup implements Application.ActivityLifecycleCallbacks 
     static void install(Application a,SharedPreferences p){
         var value=new ScopedViewCleanup(p);instance=value;
         value.callbacks.register(a,value);
-        value.callbacks.register(p,(s,k)->{if(k==null||k.equals("nativePanelCleanup"))value.sync();});
+        value.callbacks.register(p,(s,k)->{if(k==null||k.equals("nativePanelCleanup")||k.startsWith("alpha")||k.equals("controlAlpha")||k.equals("hideFeedAvatar")||k.equals("restoreControlsWhenPaused"))value.callbacks.run(value::sync);});
     }
+    static boolean ownsFeedControl(View v){var i=instance;if(i==null)return false;for(var s:i.sessions.values())if(s.feedControls.owns(v))return true;return false;}
     static void refresh(){var value=instance;if(value!=null&&value.callbacks.active())value.callbacks.run(value::sync);}
     static void inspect(Activity a){
         var value=instance;
@@ -40,7 +41,7 @@ final class ScopedViewCleanup implements Application.ActivityLifecycleCallbacks 
     private void ensure(Activity a){
         if(!resumed.contains(a)||a.isDestroyed()||a.isFinishing())return;
         String owner=a.getClass().getName();
-        boolean enabled=DynamicCleanupRules.pageOwner(owner)&&(discovering()||DynamicCleanupRules.selected(Scene.PAGE).stream().anyMatch(k->DynamicCleanupRules.belongs(k,owner)));
+        boolean enabled=DynamicCleanupRules.pageOwner(owner)&&(discovering()||FeedControlDiscovery.enabled(prefs)||DynamicCleanupRules.selected(Scene.PAGE).stream().anyMatch(k->DynamicCleanupRules.belongs(k,owner)));
         View root=enabled?a.findViewById(android.R.id.content):null;
         Session old=sessions.get(a);
         if(old!=null&&(old.closed||root==null||old.root!=root)){old.close();sessions.remove(a);old=null;}
@@ -64,6 +65,7 @@ final class ScopedViewCleanup implements Application.ActivityLifecycleCallbacks 
         FragmentCleanupScope.Snapshot scopes;
         Set<String> observedScopes=Set.of();
         final Set<View> hidden=Collections.newSetFromMap(new WeakHashMap<>());
+        final FeedControlDiscovery feedControls=new FeedControlDiscovery(prefs);
         final HookFuse fuse=new HookFuse(3);
         ViewTreeObserver observer;
         boolean dirty=true,closed,skipUsed,changed;
@@ -94,27 +96,30 @@ final class ScopedViewCleanup implements Application.ActivityLifecycleCallbacks 
             if(closed||!callbacks.active()||!root.isAttachedToWindow())return;
             try{
                 var selected=DynamicCleanupRules.selected(Scene.PAGE);
-                if(!discovering()&&selected.stream().noneMatch(k->DynamicCleanupRules.belongs(k,owner))){restoreAll();return;}
+                if(!discovering()&&!FeedControlDiscovery.enabled(prefs)&&selected.stream().noneMatch(k->DynamicCleanupRules.belongs(k,owner))){restoreAll();return;}
                 Activity a=activity.get();if(a==null){restoreAll();return;}
                 scopes=FragmentCleanupScope.capture(a,root);
                 if(scopes.uncertain()){observedScopes=Set.of();CleanupStructureEvidence.uncertain();restoreAll();return;}
                 var nodes=new ArrayDeque<View>();nodes.add(root);
+                var feedRows=new LinkedHashMap<View,String>();
                 var candidates=new LinkedHashMap<String,List<View>>();
                 int examined=0,hybrid=0,duplicates=0;
                 while(!nodes.isEmpty()){
                     if(++examined>1600){CleanupStructureEvidence.budget();observedScopes=Set.of();restoreAll();return;} // fail open on incomplete uniqueness evidence
                     View v=nodes.removeFirst();
-                    if(v!=root&&(v.getVisibility()!=View.VISIBLE&&!hidden.contains(v)))continue;
+                    if(v!=root&&(v.getVisibility()!=View.VISIBLE&&!hidden.contains(v)&&!feedControls.ownsRoot(v)))continue;
                     if(v!=root&&opaque(v)){if(hybrid(v))hybrid++;continue;}
                     if(v!=root){
+                        if(FeedControlDiscovery.enabled(prefs)){String role=FeedControlDiscovery.role(v,scopes,owner);if(role!=null&&safeSize(v)&&safeSubtree(v))feedRows.put(v,role);}
                         String key=identity(v);
                         if(key!=null&&safeSize(v)&&safeSubtree(v))candidates.computeIfAbsent(key,k->new ArrayList<>()).add(v);
                     }
                     if(v instanceof ViewGroup g){if(examined+nodes.size()+g.getChildCount()>1600){CleanupStructureEvidence.budget();observedScopes=Set.of();restoreAll();return;}for(int i=0;i<g.getChildCount();i++)nodes.addLast(g.getChildAt(i));}
                 }
+                changed|=feedControls.reconcile(feedRows);
                 var wanted=Collections.newSetFromMap(new IdentityHashMap<View,Boolean>());
                 var observed=new ArrayList<String>();
-                candidates.forEach((k,views)->{if(views.size()==1){observed.add(k);if(selected.contains(k))wanted.add(views.get(0));}});
+                candidates.forEach((k,views)->{if(views.size()==1){observed.add(k);if(selected.contains(k)&&!feedControls.owns(views.get(0)))wanted.add(views.get(0));}});
                 for(var entry:candidates.values())if(entry.size()!=1)duplicates++;
                 var scopeSet=new LinkedHashSet<String>();for(String key:observed){String s=DynamicCleanupRules.scopeOf(key);if(s!=null)scopeSet.add(s);}
                 observedScopes=Set.copyOf(scopeSet);
@@ -145,7 +150,7 @@ final class ScopedViewCleanup implements Application.ActivityLifecycleCallbacks 
             }catch(android.content.res.Resources.NotFoundException e){return null;}
         }
         boolean safeSize(View v){
-            if(hidden.contains(v))return true;
+            if(hidden.contains(v)||feedControls.ownsRoot(v))return true;
             long area=(long)v.getWidth()*v.getHeight(),total=(long)root.getWidth()*root.getHeight();
             return area>0&&total>0&&area*3<total;
         }
@@ -170,7 +175,7 @@ final class ScopedViewCleanup implements Application.ActivityLifecycleCallbacks 
             return n.contains("recyclerview")||n.contains("viewpager")||n.contains("lynx")||n.contains("compose")||n.contains("surface")||n.contains("player");
         }
         void restore(View v){if(hidden.remove(v)&&v.getVisibility()==View.GONE){v.setVisibility(View.VISIBLE);changed=true;}}
-        void restoreAll(){for(View v:new ArrayList<>(hidden))try{restore(v);}catch(RuntimeException|LinkageError e){HostResources.releaseFailed("page cleanup",e);}}
+        void restoreAll(){changed|=feedControls.clear();for(View v:new ArrayList<>(hidden))try{restore(v);}catch(RuntimeException|LinkageError e){HostResources.releaseFailed("page cleanup",e);}}
         void close(){if(closed)return;closed=true;try{unbind();root.removeOnAttachStateChangeListener(this);}finally{restoreAll();}}
     }
 }

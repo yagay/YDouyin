@@ -83,7 +83,7 @@ final class ExtendedHooks {
             isolated("原生时间",()->NativeTimeHook.install(module, bridge, loader, preferences, mappings));
             isolated("画质候选",()->PlaybackQualityHook.install(module, bridge, loader, preferences, mappings));
             isolated("引擎画质候选",()->EngineQualityHook.install(module, bridge, loader, preferences,mappings));
-            isolated("预加载画质候选",()->PreloadQualityHook.install(module,context,loader,preferences));
+            isolated("预加载画质候选",()->PreloadQualityHook.install(module,context,loader,preferences,bridge));
             isolated("推广弹窗",()->PromotionHooks.install(module, bridge, loader, preferences, mappings,context));
             isolated("分享数据源清理",()->NativeShareCleanup.install(module,bridge,loader,preferences,mappings,context));
             isolated("锚点业务清理",()->NativeAnchorCleanup.install(module,bridge,loader,preferences));
