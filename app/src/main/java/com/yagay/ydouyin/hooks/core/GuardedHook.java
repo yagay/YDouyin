@@ -60,6 +60,15 @@ final class GuardedHook {
             }
         }
     }
+    record Counts(long registered,long callbacks,long errors,long isolated){}
+    static Counts counts(String name){
+        long registered=0,calls=0,errors=0,isolated=0;
+        for(var e:STATES.entrySet())if(e.getKey().startsWith(name+"#")){
+            var state=e.getValue();if(!state.installed)continue;
+            registered++;calls+=state.calls.sum();errors+=state.errors.sum();if(state.fuse.open())isolated++;
+        }
+        return new Counts(registered,calls,errors,isolated);
+    }
     static String observation(String name) {
         int installed=0,opened=0;long calls=0,failures=0;
         for(var e:STATES.entrySet())if(e.getKey().startsWith(name+"#")){

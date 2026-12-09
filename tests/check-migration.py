@@ -128,7 +128,7 @@ check(bars.index('if(!decor.isAttachedToWindow')<bars.index('WindowCompat.getIns
 check('CommonDashboardPages.status' in ui and 'CommonDashboardPages.standardTools' in ui and 'host.detailedDashboardHome' in ui,'all three dashboard pages use shared templates')
 check('SettingsStore.write(preferences,changes,callback)' in ui and 'SettingsStore.write(bound,delta,error->' in ui,'home master uses validated settings writer')
 check('if(owner.panelMode()){var master=' in surface,'master belongs to dashboard; panel retains own master')
-check('宿主运行证据未取得' in ui and 'compatibility,connectionSummary,preferences!=null,false' in ui,'configuration not presented as runtime evidence')
+check('宿主运行证据未取得' in ui and '共享入口证据，不代表逐项生效' in ui,'configuration not presented as runtime evidence')
 exporter=source_file('DiagnosticExportActivity.java').read_text()
 diagnostic=source_file('DiagnosticFeatures.java').read_text()
 guard=source_file('GuardedHook.java').read_text()
@@ -160,3 +160,5 @@ print(f'{count} desktop SQL / static settings contract checks passed')
 
 check('host.managedValue(' in ui and 'host.draftChanges()' in ui,'native typed catalog and validated write')
 check('CommonAppearance.rows' in ui,'shared appearance actions')
+
+check('CommonRuntimeSnapshot.readRoot' in ui and 'runtimeEvidence.build()==targetBuild' in ui,'build-scoped runtime evidence')

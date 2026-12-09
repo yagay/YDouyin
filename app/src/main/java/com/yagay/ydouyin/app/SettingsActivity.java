@@ -39,6 +39,10 @@ public class SettingsActivity extends Activity {
     private String savedFeaturePage;
     private final Map<String,Object> confirmedSettings=new LinkedHashMap<>();
     private boolean pendingAppearance;
+    private long targetBuild;
+    private com.yagay.hook.CommonRuntimeSnapshot.Snapshot runtimeEvidence;
+    private boolean evidenceReading;
+    private com.yagay.xhongguo.ui.CommonModuleUpdater moduleUpdater;
     private SharedPreferences listenedPrefs;
     private final SharedPreferences.OnSharedPreferenceChangeListener dashboardPrefs=(p,k)->runOnUiThread(this::onDashboardPreferenceChanged);
     private SettingsSurface surface;
@@ -100,17 +104,18 @@ public class SettingsActivity extends Activity {
         int icon=getApplicationInfo().icon!=0?getApplicationInfo().icon:android.R.drawable.ic_menu_manage;
         host.detailedDashboardHome("Y抖音","模块 "+moduleVersion(),icon,preferences==null?"等待 LSPosed 连接":"Hook 待验证",preferences!=null,
             new CommonCatalogHost.DashboardClient("抖音",Options.TARGET,targetInstalled,targetSummary,compatibility),REFERENCE,
-            this::openDouyin,this::restartDouyin,this::shareDiagnostics,this::safeConnect,this::openReleases,"公开发布记录 · 手动查看");
+            this::openDouyin,this::restartDouyin,this::shareDiagnostics,this::safeConnect,this::openReleases,updater().statusText());
         master=host.toggle(host.content(0),"moduleEnabled","模块总开关","首次启用需要重启宿主",
             Boolean.TRUE.equals(currentSettings().get("moduleEnabled")),"");
         buildFeatureCatalog(host);
         host.setEditingEnabled(preferences!=null,"LSPosed 未连接 · 只读");
         host.setOnDraftChanged(this::saveMaster);
-        host.setStatusRefresh(this::safeConnect);
+        host.setStatusRefresh(()->requestRuntimeEvidence(false));
         dashboard=host;
         statusSlots=CommonDashboardPages.status(t.shared,host.content(2),rootStatus,this::checkRoot,
             moduleVersion(),REFERENCE,"Hook 注册不等于实际生效；其他版本仅动态匹配，未确认能力保留原生行为。",
             List.of(action("功能检测详情","查看逐项配置及证据边界","grid",false,this::showFeatureStatus),
+                action("读取宿主运行证据","需要 Root · 仅读取结构化快照","refresh",false,()->requestRuntimeEvidence(false)),
                 action("动态清理与原生分析","在抖音长按菜单查看宿主运行证据","scan",false,this::openDiagnosticSettings)),
             List.of(action("导出诊断日志","用于核对运行与失效原因","file",false,this::shareDiagnostics)));
         var evidenceGroups=new ArrayList<CommonDashboardCards.EvidenceGroup>();
@@ -145,10 +150,10 @@ public class SettingsActivity extends Activity {
         if(dashboard!=null){dashboard.select(tab);refreshDashboard();}
     }
     private void readTarget(){
-        targetInstalled=false;referenceMatch=false;targetSummary="未安装或无法读取";compatibility="未安装或无法读取";
+        targetInstalled=false;referenceMatch=false;targetBuild=0;targetSummary="未安装或无法读取";compatibility="未安装或无法读取";
         try{
             var pi=getPackageManager().getPackageInfo(Options.TARGET,0);
-            targetInstalled=true;referenceMatch=pi.getLongVersionCode()==Options.BUILD;
+            targetInstalled=true;targetBuild=pi.getLongVersionCode();referenceMatch=targetBuild==Options.BUILD;
             targetSummary=pi.versionName+" ("+pi.getLongVersionCode()+")";
             compatibility=referenceMatch?"APK 静态分析参考版本 · 真机待验证":"其他版本 · 动态适配待验证";
         }catch(Exception ignored){}
@@ -247,22 +252,47 @@ public class SettingsActivity extends Activity {
         if(dashboard==null||statusSlots==null)return;
         dashboard.setEditingEnabled(preferences!=null&&!masterSaving,masterSaving?"正在保存设置":"LSPosed 未连接 · 只读");
         if(!masterSaving&&preferences!=null)dashboard.syncExternal(currentSettings(),Map.of());
-        dashboard.updateDashboardClient(new CommonCatalogHost.DashboardClient("抖音",Options.TARGET,targetInstalled,targetSummary,compatibility),preferences==null?"等待 LSPosed 连接":"Hook 待验证",preferences!=null,false);
+        boolean observed=runtimeEvidence!=null&&runtimeEvidence.build()==targetBuild;
+        if(!observed)runtimeEvidence=null;
+        String runtimeStatus=observed?"有历史运行快照 · "+new java.text.SimpleDateFormat("MM-dd HH:mm:ss",Locale.getDefault()).format(new Date(runtimeEvidence.time())):preferences==null?"等待 LSPosed 连接":"Hook 待验证";
+        dashboard.updateDashboardClient(new CommonCatalogHost.DashboardClient("抖音",Options.TARGET,targetInstalled,targetSummary,compatibility),runtimeStatus,preferences!=null,observed);
         var cards=statusSlots.getCards();var client=statusSlots.getClient();client.removeAllViews();
-        cards.clientSummary(client,"抖音",Options.TARGET,targetInstalled,targetSummary,compatibility,connectionSummary,preferences!=null,false);
+        cards.clientSummary(client,"抖音",Options.TARGET,targetInstalled,targetSummary,compatibility,observed?runtimeStatus:connectionSummary,preferences!=null,observed);
         var counts=statusSlots.getCounts();counts.removeAllViews();
         var configured=new LinkedHashMap<String,Integer>();
-        if(preferences!=null){
+        if(observed){
+            for(var row:runtimeEvidence.rows())configured.merge(com.yagay.hook.CommonRuntimeSnapshot.title(row.state()),1,Integer::sum);
+        }else if(preferences!=null){
             int on=0,off=0;
             for(var item:SettingsCatalog.all())if(item.kind()==SettingsCatalog.Kind.FLAG){
                 if(Boolean.TRUE.equals(SettingsStore.read(preferences,item)))on++;else off++;
             }
             configured.put("已开启配置",on);configured.put("未开启配置",off);
         }
-        cards.statusCounts(counts,configured,preferences==null?"未连接 LSPosed，无法读取已保存配置。":"配置统计不代表 Hook 已注册或实际生效。");
+        cards.statusCounts(counts,configured,observed?runtimeStatus+" · 共享入口证据，不代表逐项生效":preferences==null?"未连接 LSPosed，无法读取已保存配置。":"配置统计不代表 Hook 已注册或实际生效。");
+        var groups=new LinkedHashMap<String,List<CommonDetailDialogs.Detail>>();
+        for(var page:SettingsCatalog.Page.values())groups.put(page.title,new ArrayList<>());
+        if(observed)for(var row:runtimeEvidence.rows()){
+            var item=SettingsCatalog.item(row.key());if(item==null)continue;
+            String state=com.yagay.hook.CommonRuntimeSnapshot.title(row.state());
+            groups.get(item.page().title).add(new CommonDetailDialogs.Detail(state,item.title(),com.yagay.hook.CommonRuntimeSnapshot.describe(row)));
+            dashboard.featureEvidence(item.key(),"最近宿主证据："+state);
+        }
+        else for(var item:SettingsCatalog.all())dashboard.featureEvidence(item.key(),"");
+        var sections=new ArrayList<CommonDashboardCards.EvidenceGroup>();
+        groups.forEach((title,entries)->sections.add(new CommonDashboardCards.EvidenceGroup(title,entries)));
+        cards.evidenceGroups(statusSlots.getEvidence(),sections,evidenceExpansion);
+        dashboard.refreshEvidence();
         statusSlots.getRoot().value(rootStatus);
     }
     private void showFeatureStatus(){
+        if(runtimeEvidence!=null&&runtimeEvidence.build()==targetBuild){
+            var details=new ArrayList<CommonDetailDialogs.Detail>();
+            for(var row:runtimeEvidence.rows()){
+                var item=SettingsCatalog.item(row.key());if(item!=null)details.add(new CommonDetailDialogs.Detail(com.yagay.hook.CommonRuntimeSnapshot.title(row.state()),item.title(),com.yagay.hook.CommonRuntimeSnapshot.describe(row)));
+            }
+            CommonDetailDialogs.details(theme().shared,"抖音功能检测","历史宿主快照；共享入口注册与回调不代表单项功能已生效。",details,true);return;
+        }
         var rows=new ArrayList<CommonDetailDialogs.Detail>();
         for(var item:SettingsCatalog.all()){
             String value="配置不可读";
@@ -277,6 +307,26 @@ public class SettingsActivity extends Activity {
             rows.add(new CommonDetailDialogs.Detail(item.page().title,item.title(),value+" · 宿主运行证据未取得"));
         }
         CommonDetailDialogs.details(theme().shared,"抖音功能检测","此页仅展示独立模块可读取的配置。未取得宿主快照，不能标记已注册、已观察或生效。",rows,true);
+    }
+    private void requestRuntimeEvidence(boolean open){
+        if(evidenceReading||!targetInstalled)return;
+        theme().dialog().setTitle("读取宿主运行证据").setMessage("需要 Root 授权，只读取当前用户抖音的结构化诊断快照。先打开抖音并返回本模块以生成记录。不会读取内容或账号数据。")
+            .setNegativeButton("取消",null).setPositiveButton("读取",(d,w)->{
+                if(evidenceReading)return;evidenceReading=true;
+                long build=targetBuild;String directory;
+                try{directory=getPackageManager().getApplicationInfo(Options.TARGET,0).dataDir;}
+                catch(Exception e){evidenceReading=false;notifyUser("无法读取宿主路径");return;}
+                new Thread(()->{
+                    var result=com.yagay.hook.CommonRuntimeSnapshot.readRoot(directory,Options.TARGET,build,SettingsCatalog.all().stream().map(SettingsCatalog.Item::key).toList());
+                    runOnUiThread(()->{
+                        evidenceReading=false;if(isDestroyed()||isFinishing())return;
+                        readTarget();if(build!=targetBuild)return;
+                        runtimeEvidence=result;refreshDashboard();
+                        if(result==null)notifyUser("未取得有效快照，请检查 Root 或先打开抖音");
+                        else if(open)showFeatureStatus();
+                    });
+                },"YDouyin-evidence-read").start();
+            }).show();
     }
     private static CommonDashboardPages.Action action(String title,String summary,String icon,boolean danger,Runnable callback){
         return new CommonDashboardPages.Action(title,summary,icon,danger,callback);
@@ -297,7 +347,7 @@ public class SettingsActivity extends Activity {
                 action("诊断设置","长按菜单诊断及原生分析入口","tune",false,this::openDiagnosticSettings),
                 action("重新扫描动态 Hook","下次完全重启宿主生效","refresh",false,this::resetMappings)),
             List.of(action("YDouyin 项目","查看源码、问题反馈及发布信息","file",false,()->openExternal("https://github.com/yagay/YDouyin")),
-                action("检查模块更新","查看公开发布记录","refresh",false,this::openReleases)),
+                action("检查模块更新","校验正式发布清单及安装签名","refresh",false,this::openReleases)),
             List.of(action("重新启动抖音","需要 Root，不清除账号或缓存","refresh",true,this::restartDouyin),
                 action("强制停止抖音",stopStatus.isBlank()?"停止进程，不清除账号或缓存":stopStatus,"status",true,()->stopHost(false))),
             List.of()
@@ -306,7 +356,12 @@ public class SettingsActivity extends Activity {
     }
     private void openDiagnosticSettings(){if(dashboard!=null)dashboard.locateSetting("nativePanelDiagnostics");else if(surface!=null)surface.open(SettingsCatalog.Page.MODULE,"nativePanelDiagnostics");}
     private void openExternal(String url){try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));}catch(RuntimeException e){notifyUser("无法打开链接");}}
-    private void openReleases(){openExternal("https://github.com/yagay/YDouyin/releases");}
+    private com.yagay.xhongguo.ui.CommonModuleUpdater updater(){
+        if(moduleUpdater==null)moduleUpdater=new com.yagay.xhongguo.ui.CommonModuleUpdater(this,"yagay/YDouyin","YDouyin-release.apk","latest.json",()->theme().shared,
+            ()->{if(dashboard!=null)dashboard.updateDashboardUpdate(moduleUpdater.statusText());});
+        return moduleUpdater;
+    }
+    private void openReleases(){updater().checkInteractive();}
     private void showHostDownload(){theme().dialog().setTitle("下载抖音正式版").setMessage("参考适配版本：41.4.0（410401）。官网可能提供更新版本，不保证提供指定历史版本。").setNegativeButton("关闭",null).setPositiveButton("抖音官网",(d,w)->openExternal("https://www.douyin.com/")).show();}
     private void openHostInfo(){if(!com.yagay.common.CommonModuleActions.appInfo(this,Options.TARGET))notifyUser("无法打开应用信息");}
     private void checkRoot(){

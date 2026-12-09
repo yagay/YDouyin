@@ -35,6 +35,20 @@ final class DiagnosticFeatures {
         // Not every option has its own interceptor. Do not guess a guard identity.
         return "";
     }
+    static List<com.yagay.hook.CommonFeatureReport.Row> runtimeRows(SharedPreferences prefs){
+        var rows=new ArrayList<com.yagay.hook.CommonFeatureReport.Row>();
+        boolean master=SettingsRegistry.flag(prefs,"moduleEnabled");
+        for(var item:SettingsCatalog.all()){
+            String key=item.key(),route=evidenceRoute(item);
+            boolean enabled=item.kind()!=SettingsCatalog.Kind.FLAG||SettingsRegistry.flag(prefs,key);
+            var counts=route.isEmpty()?new GuardedHook.Counts(0,0,0,0):GuardedHook.counts(route);
+            // Shared route registration/callback evidence, never infer per-feature visible effect.
+            String state=com.yagay.hook.CommonFeatureDiagnostics.state(enabled,master,key.equals("moduleEnabled"),
+                counts.registered(),0,counts.callbacks(),0,counts.errors(),counts.isolated());
+            rows.add(new com.yagay.hook.CommonFeatureReport.Row(key,state,Map.of("registered",counts.registered(),"callbacks",counts.callbacks(),"errors",counts.errors(),"isolated",counts.isolated())));
+        }
+        return List.copyOf(rows);
+    }
     static String report(SharedPreferences prefs,Function<String,String> evidence){
         var out=new StringBuilder("YDouyin complete settings catalog\n");
         out.append("Configuration source: ").append(prefs==null?"unavailable (defaults only)":"remote preferences").append('\n');

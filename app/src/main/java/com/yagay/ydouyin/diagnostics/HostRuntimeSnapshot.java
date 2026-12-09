@@ -1,0 +1,46 @@
+package com.yagay.ydouyin;
+
+import android.app.Activity;
+import android.app.Application;
+import android.content.SharedPreferences;
+import android.os.Bundle;
+import android.os.SystemClock;
+import android.util.AtomicFile;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.atomic.AtomicLong;
+
+/** Event-driven private host snapshot, no periodic task, network transfer or exported writer. */
+final class HostRuntimeSnapshot implements Application.ActivityLifecycleCallbacks{
+    private final Application application;
+    private final SharedPreferences preferences;
+    private final long build;
+    private final AtomicLong last=new AtomicLong(-10_000);
+    private HostRuntimeSnapshot(Application a,SharedPreferences p,long build){application=a;preferences=p;this.build=build;}
+    static void install(Application a,SharedPreferences p,long build){
+        if(p==null)return;
+        var snapshot=new HostRuntimeSnapshot(a,p,build);
+        a.registerActivityLifecycleCallbacks(snapshot);
+        HostResources.own("runtime-evidence-snapshot",()->a.unregisterActivityLifecycleCallbacks(snapshot));
+    }
+    private void capture(){
+        long now=SystemClock.elapsedRealtime(),previous=last.get();
+        if(now-previous<1000||!last.compareAndSet(previous,now))return;
+        HookRegistry.scan(()->{
+            FileOutputStream out=null;AtomicFile file=null;
+            try{
+                String data=com.yagay.hook.CommonRuntimeSnapshot.encode(Options.TARGET,build,System.currentTimeMillis(),DiagnosticFeatures.runtimeRows(preferences));
+                file=new AtomicFile(new File(application.getFilesDir(),"ycommon-runtime-v1.txt"));
+                out=file.startWrite();out.write(data.getBytes(StandardCharsets.UTF_8));file.finishWrite(out);out=null;
+            }catch(Exception|LinkageError e){if(file!=null&&out!=null)file.failWrite(out);HookDiagnostics.record(5,"Runtime snapshot unavailable "+e.getClass().getSimpleName());}
+        });
+    }
+    public void onActivityResumed(Activity a){capture();}
+    public void onActivityPaused(Activity a){capture();}
+    public void onActivityCreated(Activity a,Bundle b){}
+    public void onActivityStarted(Activity a){}
+    public void onActivityStopped(Activity a){}
+    public void onActivitySaveInstanceState(Activity a,Bundle b){}
+    public void onActivityDestroyed(Activity a){}
+}
