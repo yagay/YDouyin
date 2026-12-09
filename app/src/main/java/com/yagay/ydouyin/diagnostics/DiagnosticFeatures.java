@@ -22,18 +22,19 @@ final class DiagnosticFeatures {
             case "ANCHOR"->"NativeAnchorCleanup-provider";
             case "SHARE_ACTION"->"NativeShareCleanup-SHARE_ACTION";
             case "SHARE_CHANNEL"->"NativeShareCleanup-SHARE_CHANNEL";
+            case "POPUP"->"DynamicPromotionDiscovery";
             default->"";
         };
         if(key.equals("moduleEnabled"))return "YDouyinHook-1";
         if(key.equals("diagnostics"))return "YDouyinHook-3";
         if(key.equals("playbackQuality"))return "PlaybackQualityHook-1";
         if(key.equals("engineQuality"))return "EngineQualityHook-1";
-        if(key.equals("defaultSpeed")||key.equals("inheritSpeed"))return "ExtendedHooks-1";
-        if(key.equals("autoNext")||key.equals("pauseOnComplete"))return "ExtendedHooks-4";
+        if(key.equals("defaultSpeed"))return "ExtendedHooks-1";
+        if(key.equals("completionMode"))return "ExtendedHooks-4";
         if(key.equals("fullScreenGestures"))return "FullScreenGestures";
         if(key.startsWith("double")||key.equals("zonedGestures"))return "ExtendedHooks-3";
         if(key.startsWith("long")&&i.page()==SettingsCatalog.Page.PLAYER||key.equals("zonedLongPress"))return "HostLongPress-2";
-        if(group.equals("观看时间"))return "WatchTimer-1";
+        if(Set.of("watchTimer","watchCumulative","watchWarn","idleTimer").contains(key))return "WatchTimer-1";
         if(key.equals("nativeSeekTimes"))return "NativeTimeHook-1";
         if(key.equals("cleanModeDanmaku"))return "CleanModeHooks-1";
         if(key.equals("rainbowDanmaku"))return "RainbowDanmakuHook-1";
@@ -43,7 +44,7 @@ final class DiagnosticFeatures {
         if(key.equals("sharePanelSave"))return "ShareMediaHook-2";
         if(key.equals("saveCommentMedia")||key.equals("copyVoiceId")||key.equals("saveLoadedVoice"))return "CommentMediaHook-1";
         if(key.startsWith("nativePanel"))return "HostLongPress-1";
-        if(group.equals("推荐流")||group.equals("作者与内容条件"))return "YDouyinHook-3";
+        if(key.equals("ads")||group.equals("推荐流")||group.equals("作者与内容条件"))return "YDouyinHook-3";
         if(group.equals("首页导航")&&!key.startsWith("alpha"))return "YDouyinHook-2";
         if(SettingsRegistry.legacyCountKey(key)!=null)return "NativeModuleCleanup-visibility";
         if(group.equals("视频右侧控件")||key.startsWith("alpha"))return "FeedAppearance-1";
@@ -56,7 +57,14 @@ final class DiagnosticFeatures {
         boolean master=SettingsRegistry.flag(prefs,"moduleEnabled");
         for(var item:SettingsCatalog.all()){
             String key=item.key(),route=evidenceRoute(item);
-            boolean enabled=item.kind()!=SettingsCatalog.Kind.FLAG||SettingsRegistry.flag(prefs,key);
+            boolean enabled=switch(item.kind()){
+                case FLAG->SettingsRegistry.flag(prefs,key);
+                case CHOICE->SettingsRegistry.choice(prefs,key)!=0;
+                case FIELD->!Objects.equals(SettingsStore.read(prefs,item),SettingsStore.defaultValue(item));
+            };
+            if(SettingsRegistry.legacyCountKey(key)!=null||key.equals("alphaMusic"))enabled=SettingsRegistry.controlOpacity(prefs,key)<100;
+            if(item.parent()!=null&&!SettingsRegistry.flag(prefs,item.parent()))enabled=false;
+            if(key.equals("filterWatched")&&!SettingsRegistry.flag(prefs,"enabled"))enabled=false;
             var counts=route.isEmpty()?new GuardedHook.Counts(0,0,0,0):GuardedHook.counts(route);
             // Shared route registration/callback evidence, never infer per-feature visible effect.
             long actions=NativeCleanupDecision.hits(key);

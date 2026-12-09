@@ -17,7 +17,7 @@ final class SettingsRegistry {
         for(String key:List.of(
         "enabled", "live", "ads", "shopping", "images", "noCaption",
         "filterDuplicates", "filterAcrossPages", "filterWatched", "allowEmpty", "metadataAll", "fullScreenGestures", "watchHistory",
-        "inheritSpeed", "engineQuality", "watchCumulative", "watchWarn", "pauseOnComplete", "autoNext",
+        "engineQuality", "watchCumulative", "watchWarn", 
         "zonedGestures", "nativePanelSettings", "nativePanelSave", "nativePanelTools", "zonedLongPress", "cleanModeDanmaku",
         "rainbowDanmaku", "pauseWhenBackground", "resumeWhenForeground", "originalAspect", "restoreControlsWhenPaused", "highRefreshRate",
         "calibrateSeek", "nativeSeekTimes", "hideStatusBar", "hideNavigationBar", "saveCommentMedia", "copyVoiceId",
@@ -25,15 +25,15 @@ final class SettingsRegistry {
         "nativePanelMusic", "sharePanelSave", "cleanShareLink", "forceOfflineEnabled", "hideSplashAds", "hideDuxBadges",
         "nativePanelCleanup", "nativePanelPrivacy", "nativePanelOfflineStatus", "nativePanelDiagnostics", "diagnostics"))m.put(key,"nativePanelSettings".equals(key));
         for(String key:FeedRules.EXTRA_KEYS)m.put(key,false);
-        for(String key:SettingsMetadata.MENU_KEYS)m.put(key,false);
-        for(var option:SettingsMetadata.CLEANUP_OPTIONS)m.put(option.key(),false);
+        for(String key:SettingsMetadata.MENU_KEYS)m.put(SettingsMetadata.canonicalFlag(key),false);
+        for(var option:SettingsMetadata.CLEANUP_OPTIONS)m.put(SettingsMetadata.canonicalFlag(option.key()),false);
         for(String key:SettingsMetadata.PROMOTION_KEYS)m.put(key,false);
         for(var option:HomeTabRules.TOP)m.put(option.key(),false);
         for(var option:HomeTabRules.BOTTOM)m.put(option.key(),false);
         return Collections.unmodifiableMap(m);
     }
     private static Map<String,String[]> choices(){var m=new LinkedHashMap<String,String[]>();
-        m.put("defaultSpeed",PlaybackPolicy.SPEED_LABELS);m.put("skipIntro",PlaybackPolicy.INTRO_LABELS);
+        m.put("defaultSpeed",java.util.stream.Stream.concat(Arrays.stream(PlaybackPolicy.SPEED_LABELS),java.util.stream.Stream.of("继承上一次倍速")).toArray(String[]::new));m.put("completionMode",new String[]{"跟随抖音","播完暂停","自动下一条"});m.put("skipIntro",PlaybackPolicy.INTRO_LABELS);
         m.put("playbackQuality",QualitySelection.LABELS);m.put("watchTimer",SettingsMetadata.WATCH_LABELS);m.put("idleTimer",SettingsMetadata.IDLE_LABELS);
         m.put("doubleTap",GESTURES);for(String zone:SettingsMetadata.ZONES){m.put("double"+zone,ZONE_GESTURES);m.put("long"+zone,LONG_ACTIONS);}
         for(String key:SettingsMetadata.CONTROL_KEYS)m.put(key,SettingsMetadata.CONTROL_ALPHA_LABELS);
@@ -43,8 +43,21 @@ final class SettingsRegistry {
     }
     static Set<String> flagKeys(){return FLAGS.keySet();}
     static Set<String> choiceKeys(){return CHOICES.keySet();}
-    static boolean flagDefault(String key){Boolean value=FLAGS.get(key);if(value==null)throw new IllegalArgumentException("Unknown flag: "+key);return value;}
-    static boolean flag(SharedPreferences p,String key){boolean fallback=flagDefault(key);try{return p.getBoolean(key,fallback);}catch(ClassCastException e){return fallback;}}
+    static boolean flagDefault(String key){Boolean value=FLAGS.get(SettingsMetadata.canonicalFlag(key));if(value==null)throw new IllegalArgumentException("Unknown flag: "+key);return value;}
+    static boolean rawFlag(SharedPreferences p,String key,boolean fallback){try{return p.getBoolean(key,fallback);}catch(ClassCastException e){return fallback;}}
+    static boolean flag(SharedPreferences p,String key){
+        key=SettingsMetadata.canonicalFlag(key);
+        if(key.equals("inheritSpeed"))return choice(p,"defaultSpeed")==7;
+        if(key.equals("pauseOnComplete"))return choice(p,"completionMode")==1;
+        if(key.equals("autoNext"))return choice(p,"completionMode")==2;
+        boolean value=rawFlag(p,key,flagDefault(key));
+        String legacy=SettingsMetadata.legacyFlag(key);
+        if(legacy!=null)value|=rawFlag(p,legacy,false);
+        if(key.equals("hideLiveTaskBanner")&&!rawFlag(p,"cleanupPolicyV2",false))value|=rawFlag(p,"hideLiveBanners",false);
+        return value;
+    }
+    static int legacyCompletion(boolean pause,boolean next){return pause?1:next?2:0;}
+    static int legacySpeed(int raw,boolean inherit){return raw==0&&inherit?7:raw;}
     static String[] labels(String key){String[] value=CHOICES.get(key);if(value==null)throw new IllegalArgumentException("Unknown choice: "+key);return value.clone();}
     static boolean validChoice(String key,int value){String[] options=CHOICES.get(key);if(options==null)throw new IllegalArgumentException("Unknown choice: "+key);return value>=0&&value<options.length;}
     static String legacyCountKey(String key){
@@ -56,7 +69,9 @@ final class SettingsRegistry {
     }
     static int choice(SharedPreferences p,String key){
         int raw=0;boolean oldCount=false;
-        try{raw=p.getInt(key,0);}catch(ClassCastException ignored){}
+        int fallback=key.equals("completionMode")?legacyCompletion(rawFlag(p,"pauseOnComplete",false),rawFlag(p,"autoNext",false)):0;
+        try{raw=p.getInt(key,fallback);}catch(ClassCastException ignored){}
+        if(key.equals("defaultSpeed"))raw=legacySpeed(raw,rawFlag(p,"inheritSpeed",false));
         String legacy=legacyCountKey(key);
         if(legacy!=null)try{oldCount=p.getBoolean(legacy,false);}catch(ClassCastException ignored){}
         return normalizeChoice(key,raw,oldCount);

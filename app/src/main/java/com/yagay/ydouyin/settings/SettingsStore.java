@@ -33,12 +33,21 @@ final class SettingsStore {
                 int max=(Integer)validated.getOrDefault("durationMax",read(prefs,SettingsCatalog.item("durationMax")));
                 MetadataFilter.validateDuration(min,max);
                 var editor=prefs.edit();
+                if(validated.containsKey("hideLiveBanners")||validated.containsKey("hideLiveTaskBanner")){
+                    if(!validated.containsKey("hideLiveTaskBanner"))editor.putBoolean("hideLiveTaskBanner",SettingsRegistry.flag(prefs,"hideLiveTaskBanner"));
+                    editor.putBoolean("cleanupPolicyV2",true);
+                }
                 for(var e:validated.entrySet()){
                     if(e.getValue() instanceof Boolean b)editor.putBoolean(e.getKey(),b);
                     else if(e.getValue() instanceof Integer n)editor.putInt(e.getKey(),n);
                     else editor.putString(e.getKey(),(String)e.getValue());
                 }
-                for(String key:validated.keySet()){String legacy=SettingsRegistry.legacyCountKey(key);if(legacy!=null)editor.remove(legacy);}
+                for(String key:validated.keySet()){
+                    String legacy=SettingsRegistry.legacyCountKey(key);if(legacy!=null)editor.remove(legacy);
+                    legacy=SettingsMetadata.legacyFlag(key);if(legacy!=null)editor.remove(legacy);
+                    if(key.equals("defaultSpeed"))editor.remove("inheritSpeed");
+                    if(key.equals("completionMode")){editor.remove("pauseOnComplete");editor.remove("autoNext");}
+                }
                 if(!editor.commit())error="设置保存失败，请检查框架连接";
             }catch(IllegalArgumentException e){error="设置值无效，请检查数值与时长范围";}
              catch(RuntimeException|LinkageError e){error="设置保存失败："+e.getClass().getSimpleName();}
@@ -58,12 +67,12 @@ final class SettingsStore {
     }
     static JSONObject snapshot(SharedPreferences prefs)throws JSONException{
         if(prefs==null)throw new IllegalStateException("no connection");
-        JSONObject data=new JSONObject().put("schema",1);
+        JSONObject data=new JSONObject().put("schema",2);
         for(var item:SettingsCatalog.all())data.put(item.key(),read(prefs,item));
         return data;
     }
     static Map<String,Object> importValues(JSONObject json)throws JSONException{
-        if(json.getInt("schema")!=1)throw new JSONException("Unknown schema");
+        int schema=json.getInt("schema");if(schema!=1&&schema!=2)throw new JSONException("Unknown schema");
         var result=new LinkedHashMap<String,Object>();
         for(var item:SettingsCatalog.all())if(json.has(item.key())){
             Object raw=switch(item.kind()){
@@ -73,6 +82,15 @@ final class SettingsStore {
                 int n=(Integer)raw;if(n==6)raw=5;
             }
             result.put(item.key(),validate(item.key(),raw));
+        }
+        if(schema==1){
+            for(String key:List.of("hideCommentSearch","hideShareExternal")){
+                String legacy=SettingsMetadata.legacyFlag(key);
+                if(json.has(legacy))result.put(key,Boolean.TRUE.equals(result.get(key))||json.getBoolean(legacy));
+            }
+            if(json.has("pauseOnComplete")||json.has("autoNext"))result.put("completionMode",SettingsRegistry.legacyCompletion(json.optBoolean("pauseOnComplete"),json.optBoolean("autoNext")));
+            if(json.has("inheritSpeed"))result.put("defaultSpeed",SettingsRegistry.legacySpeed((Integer)result.getOrDefault("defaultSpeed",0),json.getBoolean("inheritSpeed")));
+            if(json.optBoolean("hideLiveBanners"))result.put("hideLiveTaskBanner",true);
         }
         // Schema 1 backups may contain count-only flags, including partial imports.
         for(String key:SettingsMetadata.CONTROL_KEYS){

@@ -12,6 +12,16 @@ final class SettingsMetadata {
     static final String[] CONTROL_LABELS = {"点赞", "评论", "分享", "收藏", "音乐封面"};
     static final String[] MENU_KEYS = {"hideMenuReport", "hideMenuDislike", "hideMenuDuet", "hideMenuTemplate", "hideMenuWallpaper", "hideMenuQRCode", "hideMenuShareTargets", "hideMenuPromote"};
     static final String[] MENU_LABELS = {"举报", "不感兴趣", "合拍", "拍同款", "设为壁纸", "二维码", "外部分享渠道", "作品推广"};
+    static String canonicalFlag(String key){return switch(key){
+        case "hideCommentSearchModule"->"hideCommentSearch";
+        case "hideMenuShareTargets"->"hideShareExternal";
+        default->key;
+    };}
+    static String legacyFlag(String key){return switch(key){
+        case "hideCommentSearch"->"hideCommentSearchModule";
+        case "hideShareExternal"->"hideMenuShareTargets";
+        default->null;
+    };}
     static final String[] PROMOTION_KEYS = {"hideRedPacketPromotion", "hideReturningRedPacketPromotion", "hideShareCouponPromotion", "hidePoiCouponPromotion", "hideRedPacketCompensation", "hideReturningRedPacketCompensation"};
     static final String[] PROMOTION_LABELS = {"红包推广", "回流红包推广", "分享优惠券推广", "地点优惠券推广", "红包补偿推广", "回流红包补偿推广"};
     /** Fixed options reuse the same scene validation and native contract as dynamic rules. */
@@ -65,7 +75,7 @@ final class SettingsMetadata {
         new CleanupOption("hideAnchorEffect","隐藏特效与合拍锚点","视频业务锚点","ANCHOR","token","effect,duet"),
         new CleanupOption("hideAnchorReserve","隐藏直播预约锚点","视频业务锚点","ANCHOR","token","reserve"),
         new CleanupOption("hideAnchorWelfare","隐藏公益锚点","视频业务锚点","ANCHOR","token","welfare"),
-        new CleanupOption("hideCommentSearch","隐藏评论顶部搜索入口","评论区清理","SEARCH_ENTRANCE","exact","half_screen_top_loupe"),
+        new CleanupOption("hideCommentSearch","隐藏评论顶部搜索","评论区清理","SEARCH_ENTRANCE","exact","half_screen_top_loupe"),
         new CleanupOption("hideCommentAnchor","隐藏评论区业务锚点","评论区清理","COMMENT_MODULE","class","CommentAnchorModule"),
         new CleanupOption("hideCommentProfileAnchor","隐藏评论区主页锚点","评论区清理","COMMENT_MODULE","class","CommentProfileAnchorModule"),
         new CleanupOption("hideCommentSearchModule","隐藏评论顶部搜索组件","评论区清理","COMMENT_MODULE","class","CommentPageSearchModule"),
@@ -73,7 +83,7 @@ final class SettingsMetadata {
         new CleanupOption("hideImSuggest","隐藏私信智能回复建议","消息页清理","IM_COMPONENT","class","SmartAssistantSuggestMsgUI"),
         new CleanupOption("hideImEmoji","隐藏私信表情推荐","消息页清理","IM_COMPONENT","class","RecommendEmojiUI"),
         new CleanupOption("hideImInspire","隐藏私信灵感引导卡","消息页清理","IM_COMPONENT","class","DSInspireGuideCardUI"),
-        new CleanupOption("hideLiveBanners","隐藏直播运营横幅","直播间清理","LIVE_WIDGET","class","BottomRightBannerWidget,TopRightBannerWidget,TopLeftActivityBannerWidget,ActivityTopBannerWidget,TaskBannerKmpWidget"),
+        new CleanupOption("hideLiveBanners","隐藏直播运营横幅","直播间清理","LIVE_WIDGET","class","BottomRightBannerWidget,TopRightBannerWidget,TopLeftActivityBannerWidget,ActivityTopBannerWidget"),
         new CleanupOption("hideLiveSwipe","隐藏直播切换推荐","直播间清理","LIVE_WIDGET","class","RecommendSwipeWidget"),
         new CleanupOption("hideLiveFollow","隐藏直播关注引导","直播间清理","LIVE_WIDGET","class","FollowGuideWidget"),
         new CleanupOption("hideLiveGame","隐藏直播游戏推荐","直播间清理","LIVE_WIDGET","class","GameSuggestionWidget"),
@@ -177,6 +187,18 @@ final class SettingsMetadata {
         new CleanupOption("hideProfileRecentUsers","隐藏个人主页最近浏览用户卡","个人主页清理","PROFILE_CARD","token","recent_user,visited_user"),
         new CleanupOption("hideImFansGroupAssistant","隐藏消息页粉丝群助手","消息页清理","IM_COMPONENT","class","FansGroupAssistantEntry,FansGroupAssistantLayoutUI"),
         new CleanupOption("hideImNoticeGuide","隐藏消息通知开启推广引导","消息页清理","IM_COMPONENT","class","NoticePushGuideUI,DuoshanNoticePushBannerUI"),
+        new CleanupOption("hideNativeReason","隐藏视频推荐原因","原生长按菜单","NATIVE_MENU","class","LPPVideoReasonModule"),
+        new CleanupOption("hideNativeSimilarGroup","隐藏二维码相似群组","原生长按菜单","NATIVE_MENU","class","LPPOutSideQrCodeSimilarGroupModule"),
+        new CleanupOption("hideNativeBatchDownload","隐藏批量下载","原生长按菜单","NATIVE_MENU","class","LPPBatchDownloadVideoModule"),
+        new CleanupOption("hideNativeBubble","隐藏气泡设置入口","原生长按菜单","NATIVE_MENU","class","LPPBubbleSwitchModule"),
+        new CleanupOption("hideNativeCleanModeSetting","隐藏清屏设置入口","原生长按菜单","NATIVE_MENU","class","LPPCleanModeSettingModule"),
+        new CleanupOption("hideNativeDanmakuSetting","隐藏弹幕设置入口","原生长按菜单","NATIVE_MENU","class","LPPDanmakuSettingModule"),
+        new CleanupOption("hideNativeCollect","隐藏长按菜单收藏入口","原生长按菜单","NATIVE_MENU","class","LPPCollectModule"),
+        new CleanupOption("hideNativeBgSettings","隐藏后台播放设置入口","原生长按菜单","NATIVE_MENU","class","LPPBgPlaySettingsModule"),
+        new CleanupOption("hideNativeKeepBg","隐藏持续后台播放入口","原生长按菜单","NATIVE_MENU","class","LPPKeepBGPlayModule"),
+        new CleanupOption("hideNativeCreateMix","隐藏创建合集入口","原生长按菜单","NATIVE_MENU","class","LPPCreateMixOldLongPressPanelModule"),
+        new CleanupOption("hideFeedProgress","隐藏视频底部进度条","视频信息区域","FEED_MODULE","class","FeedBottomProgressModule"),
+        new CleanupOption("hideFeedSubtitle","隐藏视频字幕","视频信息区域","FEED_MODULE","class","FeedSubtitleModule"),
         new CleanupOption("hideLiveTaskBanner","隐藏直播动态任务横幅","直播间清理","LIVE_WIDGET","class","TaskBannerKmpWidget"),
         new CleanupOption("hideLiveShareGuide","隐藏直播分享与进群弹窗引导","直播间清理","LIVE_WIDGET","class","ShareGuideWidget")
     );

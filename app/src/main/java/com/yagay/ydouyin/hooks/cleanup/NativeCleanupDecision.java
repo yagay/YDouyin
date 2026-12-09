@@ -56,7 +56,7 @@ final class NativeCleanupDecision {
         DynamicCleanupRules.hit(scene,1);
         if(scene==Scene.FEED_MODULE){String control=SettingsRegistry.controlKeyForModule(key);if(SettingsRegistry.nativeControlHidden(prefs,control))APPLIED.computeIfAbsent(control,k->new LongAdder()).increment();}
         for(var option:SettingsMetadata.cleanupOptions(scene.name()))
-            if(SettingsRegistry.flag(prefs,option.key())&&option.matches(key))APPLIED.computeIfAbsent(option.key(),k->new LongAdder()).increment();
+            if(SettingsRegistry.flag(prefs,option.key())&&option.matches(key))APPLIED.computeIfAbsent(SettingsMetadata.canonicalFlag(option.key()),k->new LongAdder()).increment();
         String legacy=legacyKey(scene,key);
         if(legacy!=null&&SettingsRegistry.flag(prefs,legacy))APPLIED.computeIfAbsent(legacy,k->new LongAdder()).increment();
     }

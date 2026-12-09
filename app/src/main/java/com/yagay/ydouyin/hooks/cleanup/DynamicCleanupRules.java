@@ -138,13 +138,13 @@ final class DynamicCleanupRules {
     static boolean nativeMenu(String type){
         return type!=null&&type.length()<=180&&(type.startsWith(AWEME+"feed.long_press_panel.modules.business.")||type.startsWith(AWEME+"search.entrance.visual.lpp.")&&Set.of("LPPSearchPictureModule","LPPSearchVideoSnapshotModule").contains(type.substring(type.lastIndexOf('.')+1)))
             &&type.substring(type.lastIndexOf('.')+1).matches("(?i)(?:LPP[A-Za-z0-9]+Module|LongPressPanel[A-Za-z0-9]+Module)")
-            &&!type.contains("$")&&!sensitive(type)&&!type.matches(".*(?:Root|BatchOperation|Config|TopModule|DefaultItem|Setting|Settings).*");
+            &&!type.contains("$")&&!sensitive(type)&&(!type.matches(".*(?:Root|BatchOperation|Config|TopModule|DefaultItem|Setting|Settings).*")||Set.of("LPPCleanModeSettingModule","LPPDanmakuSettingModule","LPPBgPlaySettingsModule").contains(simple(type)));
     }
     private static final Set<String> FEED_EXACT=Set.of(
         "FeedAvatarModule","FeedCollectModule","FeedCommentModule","FeedDiggModule","FeedShareModule",
         "FeedVideoMusicBlockModule","FeedCommonPrioritySearchBarModule","FeedNormalSearchBarModule",
         "FeedPoiDouHotTagModule","FeedPoiRatingInfoModule","FeedPoiUserRateModule","FeedPoiSpuCardModule",
-        "FeedPoiCommentCardModule","FeedPoiKeyUserGuideCardModule","FeedBottomShareCompleteModule","FeedC2InternalGuideModule","FeedTitleModule","DetailPagePanelAnchorModule");
+        "FeedPoiCommentCardModule","FeedPoiKeyUserGuideCardModule","FeedBottomShareCompleteModule","FeedC2InternalGuideModule","FeedTitleModule","DetailPagePanelAnchorModule","FeedBottomProgressModule","FeedSubtitleModule");
     private static String simple(String type){return type.substring(type.lastIndexOf('.')+1);}
     private static boolean exactFamily(String type,String prefix,Set<String> names){return type!=null&&type.startsWith(AWEME+prefix)&&!type.contains("$")&&!sensitive(type)&&names.contains(simple(type));}
     private static final Set<String> GROUP_ENTRANCES=Set.of("FeedEnterGroupEntranceModule","FeedEnterFormatEntranceModule");

@@ -23,13 +23,19 @@ public final class SettingsCatalogTest {
         check(flags.equals(SettingsRegistry.flagKeys()),"flag coverage");
         check(choices.equals(SettingsRegistry.choiceKeys()),"choice coverage");
         check(fields.equals(new HashSet<>(SettingsFields.ALL.stream().map(SettingsFields.Spec::key).toList())),"field coverage");
-        check(flags.size()==87+SettingsMetadata.CLEANUP_OPTIONS.size()&&choices.size()==23&&fields.size()==12,"preserve original settings plus fixed cleanup catalog");
+        check(flags.size()==82+SettingsMetadata.CLEANUP_OPTIONS.size()&&choices.size()==24&&fields.size()==12,"preserve original settings plus fixed cleanup catalog");
         for(var option:SettingsMetadata.CLEANUP_OPTIONS){
-            var item=SettingsCatalog.item(option.key());
+            var item=SettingsCatalog.item(SettingsMetadata.canonicalFlag(option.key()));
             check(item!=null&&(item.page()==SettingsCatalog.Page.CLEANUP||item.page()==SettingsCatalog.Page.ADS)&&item.kind()==SettingsCatalog.Kind.FLAG,"fixed option catalog "+option.key());
             check(!SettingsRegistry.flagDefault(option.key()),"fixed option opt-in "+option.key());
             check(SettingsCatalog.bulk(item),"fixed option batch "+option.key());
         }
+        check(SettingsCatalog.item("hideCommentSearchModule")==null&&SettingsCatalog.item("hideMenuShareTargets")==null,"duplicate controls collapsed");
+        check(SettingsCatalog.item("pauseOnComplete")==null&&SettingsCatalog.item("autoNext")==null&&SettingsCatalog.item("inheritSpeed")==null,"mutually exclusive modes");
+        check(SettingsRegistry.legacyCompletion(true,true)==1&&SettingsRegistry.legacyCompletion(false,true)==2,"completion migration priority");
+        check(SettingsRegistry.legacySpeed(0,true)==7&&SettingsRegistry.legacySpeed(3,true)==3,"speed migration priority");
+        check(SettingsCatalog.item("ads").parent()==null,"independent ad filter");
+        check(!SettingsMetadata.cleanupOption("hideLiveBanners").matches("com.bytedance.android.live.TaskBannerKmpWidget"),"task banner is separate");
         check(SettingsCatalog.item("cleanShareLink").page()==SettingsCatalog.Page.MEDIA,"share enhancement");
         check(SettingsCatalog.item("nativePanelCleanup").page()==SettingsCatalog.Page.MODULE,"dynamic entry");
         check(!SettingsCatalog.bulk(SettingsCatalog.item("hideMenuReport"))&&!SettingsCatalog.bulk(SettingsCatalog.item("hideMenuDislike")),"feedback excluded from bulk");

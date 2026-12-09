@@ -61,7 +61,7 @@ final class SettingsCatalog {
         case "模块入口"->new GroupInfo("模块入口和宿主动态发现","bell");
         case "设置面板"->new GroupInfo("长按菜单高度","panel-bottom");
         case "播放时间管理"->new GroupInfo("定时退出及观看时长","clock");
-        case "信息流广告"->new GroupInfo("依赖内容过滤总开关的推荐流广告过滤","shield-off");
+        case "信息流广告"->new GroupInfo("独立推荐流广告过滤","shield-off");
         case "推广弹窗"->new GroupInfo("开屏及固定、动态推广任务","shield-off");
         default->throw new IllegalArgumentException("Unknown settings group "+group);
     };}
@@ -141,14 +141,16 @@ final class SettingsCatalog {
         }
         if(g.equals("开屏与推广")||g.equals("推广动态清理")){p=Page.ADS;g="推广弹窗";}
         // The feed advertisement filter still depends on the content-filter master; keep that master reachable in its original page.
-        if(k.equals("ads")){p=Page.ADS;g="信息流广告";hint="依赖内容过滤总开关；在内容过滤中启用";}
+        if(k.equals("ads")){p=Page.ADS;g="信息流广告";hint="独立广告过滤，不依赖内容过滤总开关；保留整页保护";}
         if(g.equals("观看历史与缓存"))g=k.equals("watchHistory")?"观看记录":"下载与缓存";
         if(g.equals("保存与下载"))g=Set.of("sharePanelSave","saveCommentMedia","copyVoiceId","saveLoadedVoice").contains(k)?"媒体工具":"下载与缓存";
         if(g.equals("观看时间"))g="播放时间管理";
         if(g.equals("长按菜单入口")&&k.equals("nativePanelHeight"))g="设置面板";
         if(k.equals("nativePanelDiagnostics"))g="诊断";
-        if(k.equals("hideLiveBanners"))hint="包含普通运营横幅及动态任务横幅；任务横幅也可单独隐藏（任一开关开启即隐藏）";
-        if(k.equals("hideLiveTaskBanner"))hint="仅控制动态任务横幅；若普通运营横幅总项已开启，关闭此项不会恢复";
+        if(k.equals("hideLiveBanners"))hint="仅普通运营横幅，不包含动态任务横幅";
+        if(k.equals("hideLiveTaskBanner"))hint="仅控制动态任务横幅；旧版运营横幅配置自动迁移";
+        if(k.equals("hideCommentSearch"))hint="同时处理原生搜索入口和评论顶部搜索组件";
+        if(k.equals("hideShareExternal"))hint="同时处理原生分享渠道及旧版菜单回退";
         if(k.equals("hideMenuReport")||k.equals("hideMenuDislike"))hint="独立手动设置，不参加批量清理；建议保留原生反馈入口";
         if(k.startsWith("hideSidebar")||k.startsWith("hideProfile"))hint+="；同类业务规则与独立组件开关可能共同命中，恢复时需同时关闭相关规则";
         return new Item(k,i.title(),hint,p,g,i.kind(),i.parent());
@@ -171,12 +173,10 @@ final class SettingsCatalog {
         add(items,"moduleEnabled","模块总开关","变更后完全重启抖音；关闭不清除设置",Page.MODULE,"模块状态",Kind.FLAG,null);
         add(items,"playbackQuality","播放画质候选（实验）","",Page.PLAYER,"画质与倍速",Kind.CHOICE,null);
         add(items,"engineQuality","同时筛选播放引擎码率（实验，不保证锁定画质）","仅筛选实际存在的原生候选",Page.PLAYER,"画质与倍速",Kind.FLAG,null);
-        add(items,"defaultSpeed","默认播放倍速（候选）","",Page.PLAYER,"画质与倍速",Kind.CHOICE,null);
-        add(items,"inheritSpeed","切换视频时保留播放倍速","",Page.PLAYER,"画质与倍速",Kind.FLAG,null);
+        add(items,"defaultSpeed","播放倍速策略","跟随原生、指定倍速或继承上一次倍速；实际能力以原生播放器为准",Page.PLAYER,"画质与倍速",Kind.CHOICE,null);
         add(items,"skipIntro","自动跳过片头（需 seek 校准）","",Page.PLAYER,"播放控制",Kind.CHOICE,null);
         add(items,"calibrateSeek","进度跳转（候选：先在原生进度条拖动两次校准）","",Page.PLAYER,"播放控制",Kind.FLAG,null);
-        add(items,"pauseOnComplete","播放结束后自动暂停","",Page.PLAYER,"播放控制",Kind.FLAG,null);
-        add(items,"autoNext","推荐流播完自动切换下一条","",Page.PLAYER,"播放控制",Kind.FLAG,null);
+        add(items,"completionMode","播放结束行为","自动下一条仅适用于推荐流；A-B 循环优先",Page.PLAYER,"播放控制",Kind.CHOICE,null);
         add(items,"fullScreenGestures","双指全屏手势（横向进度、左亮度、右音量；实验）","",Page.PLAYER,"手势操作",Kind.FLAG,null);
         add(items,"doubleTap","双击视频","",Page.PLAYER,"手势操作",Kind.CHOICE,null);
         add(items,"zonedGestures","按屏幕四个区域设置双击","",Page.PLAYER,"手势操作",Kind.FLAG,null);
@@ -216,12 +216,12 @@ final class SettingsCatalog {
         add(items,"hideNoticeBadges","隐藏消息通知数字角标（指定原生控件）","",Page.CLEANUP,"菜单与消息角标",Kind.FLAG,null);
         add(items,"hideDuxBadges","隐藏 Dux 通用数字及圆点角标（候选，影响多个页面）","",Page.CLEANUP,"菜单与消息角标",Kind.FLAG,null);
         add(items,"cleanShareLink","复制分享链接时仅保留链接","",Page.CLEANUP,"菜单与消息角标",Kind.FLAG,null);
-        for(int i=0;i<SettingsMetadata.MENU_KEYS.length;i++)add(items,SettingsMetadata.MENU_KEYS[i],"隐藏"+SettingsMetadata.MENU_LABELS[i],"候选",Page.CLEANUP,"菜单与消息角标",Kind.FLAG,null);
-        for(var option:SettingsMetadata.CLEANUP_OPTIONS)add(items,option.key(),option.title(),
+        for(int i=0;i<SettingsMetadata.MENU_KEYS.length;i++)if(SettingsMetadata.canonicalFlag(SettingsMetadata.MENU_KEYS[i]).equals(SettingsMetadata.MENU_KEYS[i]))add(items,SettingsMetadata.MENU_KEYS[i],"隐藏"+SettingsMetadata.MENU_LABELS[i],"候选",Page.CLEANUP,"菜单与消息角标",Kind.FLAG,null);
+        for(var option:SettingsMetadata.CLEANUP_OPTIONS)if(SettingsMetadata.canonicalFlag(option.key()).equals(option.key()))add(items,option.key(),option.title(),
             "基于当前 APK 原生结构或业务身份；无需先发现，实际命中待验证；关闭后下次绑定恢复",Page.CLEANUP,option.group(),Kind.FLAG,null);
         add(items,"enabled","启用内容过滤","",Page.FILTER,"推荐流",Kind.FLAG,null);
         add(items,"live","直播","",Page.FILTER,"推荐流",Kind.FLAG,"enabled");
-        add(items,"ads","平台广告","",Page.FILTER,"推荐流",Kind.FLAG,"enabled");
+        add(items,"ads","平台广告","",Page.FILTER,"推荐流",Kind.FLAG,null);
         add(items,"shopping","带货与购物卡片","",Page.FILTER,"推荐流",Kind.FLAG,"enabled");
         add(items,"images","图文","",Page.FILTER,"推荐流",Kind.FLAG,"enabled");
         for(int i=0;i<FeedRules.EXTRA_KEYS.size();i++)add(items,FeedRules.EXTRA_KEYS.get(i),FeedRules.EXTRA_NAMES.get(i),"",Page.FILTER,"推荐流",Kind.FLAG,"enabled");

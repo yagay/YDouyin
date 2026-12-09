@@ -235,12 +235,12 @@ final class ExtendedHooks {
                     Object selected=current.invoke(owner);
                     if(selected==null||!java.util.Objects.equals(aid.invoke(selected),eventAid.invoke(payload))||eventAid.invoke(payload)==null)return original;
                     if(PlaybackSession.loopOwnsCompletion(active,(String)eventAid.invoke(payload)))return original;
-                    if (SettingsRegistry.flag(preferences,"pauseOnComplete")) {
+                    if (SettingsRegistry.choice(preferences,"completionMode")==1) {
                         Method action=pause.get();if(action!=null)action.invoke(owner,true);
                         return original;
                     }
                     Method advance=next.get();
-                    if (advance != null && SettingsRegistry.flag(preferences,"autoNext")
+                    if (advance != null && SettingsRegistry.choice(preferences,"completionMode")==2
                             && "homepage_hot".equals(page.invoke(owner))
                             && activity.invoke(owner) instanceof android.app.Activity screen
                             && screen.hasWindowFocus()

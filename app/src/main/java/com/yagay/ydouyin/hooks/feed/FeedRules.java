@@ -8,13 +8,15 @@ record FeedRules(boolean enabled, boolean live, boolean ads, boolean shopping, b
                  boolean noCaption, boolean allowEmpty, int minLikes, List<String> keywords,
                  boolean diagnostics, boolean hideLiveTab, int extra, List<com.google.re2j.Pattern> regex, MetadataFilter.Rules metadata, boolean duplicates, boolean watched, boolean acrossPages) {
     static FeedRules read(SharedPreferences prefs) {
-        return new FeedRules(Options.flag(prefs, "enabled"), Options.flag(prefs, "live"),
-                Options.flag(prefs, "ads"), Options.flag(prefs, "shopping"),
-                Options.flag(prefs, "images"), Options.flag(prefs, "noCaption"),
-                Options.flag(prefs, "allowEmpty"), SettingsFields.number(prefs,"minLikes"),
-                Options.keywords(prefs.getString("keywords", "")), Options.flag(prefs, "diagnostics"),
-                Options.flag(prefs, "hideLiveTab"), extraMask(prefs),
-                Options.regex(prefs.getString("captionRegex", "")), MetadataFilter.Rules.read(prefs), Options.flag(prefs,"filterDuplicates"),Options.flag(prefs,"filterWatched")&&Options.flag(prefs,"watchHistory"),Options.flag(prefs,"filterAcrossPages"));
+        boolean content=Options.flag(prefs,"enabled"),ads=Options.flag(prefs,"ads");
+        return new FeedRules(content||ads,content&&Options.flag(prefs,"live"),ads,content&&Options.flag(prefs,"shopping"),
+                content&&Options.flag(prefs,"images"),content&&Options.flag(prefs,"noCaption"),
+                content&&Options.flag(prefs,"allowEmpty"),content?SettingsFields.number(prefs,"minLikes"):0,
+                content?Options.keywords(prefs.getString("keywords","")):List.of(),Options.flag(prefs,"diagnostics"),
+                Options.flag(prefs,"hideLiveTab"),content?extraMask(prefs):0,
+                content?Options.regex(prefs.getString("captionRegex","")):List.of(),
+                content?MetadataFilter.Rules.read(prefs):new MetadataFilter.Rules(List.of(),List.of(),0,0,false),
+                content&&Options.flag(prefs,"filterDuplicates"),content&&Options.flag(prefs,"filterWatched")&&Options.flag(prefs,"watchHistory"),content&&Options.flag(prefs,"filterAcrossPages"));
     }
 
     static final List<String> EXTRA_KEYS = List.of(
