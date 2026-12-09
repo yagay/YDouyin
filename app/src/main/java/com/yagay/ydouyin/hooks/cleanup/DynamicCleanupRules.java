@@ -5,12 +5,42 @@ import java.util.*;
 /** Exact, scene-qualified rules; no old-build tables or wildcard text matches. */
 final class DynamicCleanupRules {
     enum Scene {
-        TOP("顶部导航"), BOTTOM("底部导航"), LONG_PRESS("视频长按菜单"), SHARE("分享菜单");
+        TOP("顶部导航"), BOTTOM("底部导航"), LONG_PRESS("视频长按菜单"), SHARE("分享菜单"), PAGE("页面动态组件"), POPUP("推广弹窗任务");
         final String title;
         Scene(String title){this.title=title;}
         boolean navigation(){return this==TOP||this==BOTTOM;}
     }
     static final int LIMIT=160;
+    private static final EnumMap<Scene,Long> HITS=new EnumMap<>(Scene.class);
+    static synchronized void hit(Scene scene,int n){if(n>0)HITS.merge(scene,(long)n,Long::sum);}
+    static synchronized String summary(){
+        var out=new StringBuilder("\nDynamic cleanup (counts only; not device verification)\n");
+        for(Scene s:Scene.values())out.append(s.name()).append(" observed=").append(FOUND.getOrDefault(s,new LinkedHashSet<>()).size()).append(" selected=").append(selected(s).size()).append(" applied=").append(HITS.getOrDefault(s,0L)).append('\n');
+        return out.toString();
+    }
+    private static final Set<String> OPTIONAL=Set.of("anchor","banner","promotion","coupon","redpacket","red_packet","guide","bubble","badge","hot_search","related_search","search_suggest","follow_button","follow_btn","follow_icon","ad_card","advert","shop_card","goods_card","task_entry","game_entry","mall_entry","ai_entry","live_entry","activity_entry","poi_entry","miniapp","mini_app","shortcut","benefit","welfare","rank_entry","top_search","guess_search","share_recommend","friend_recommend");
+    private static final Set<String> CRITICAL=Set.of("root","recycler","pager","surface","video_player","input","login","password","security","verify","permission","privacy","report","navigation","titlebar","toolbar","confirm","payment","checkout","conversation_list","message_list","chat_input","settings");
+    static boolean optionalResource(String name){
+        if(name==null||!name.matches("[A-Za-z0-9_]{3,100}"))return false;
+        String normalized="_"+name.replaceAll("([a-z0-9])([A-Z])","$1_$2").toLowerCase(Locale.ROOT)+"_";
+        for(String token:CRITICAL)if(normalized.contains("_"+token+"_"))return false;
+        for(String token:OPTIONAL)if(normalized.contains("_"+token+"_"))return true;
+        return false;
+    }
+    static boolean pageOwner(String name){
+        if(name==null||!name.startsWith("com.ss.android.ugc.aweme.")||!name.matches("[A-Za-z0-9_.$]{1,180}"))return false;
+        return !name.toLowerCase(Locale.ROOT).matches(".*(?:login|security|verify|captcha|permission|privacy|payment|checkout|password|account|setting|report).*");
+    }
+    static String pageKey(String owner,String resource,String parent,String type){
+        if(!pageOwner(owner)||!optionalResource(resource)||parent==null||!parent.matches("[A-Za-z0-9_]{1,100}")||type==null||!type.matches("[A-Za-z0-9_.$]{1,160}"))return null;
+        return owner+"|"+resource+"|"+parent+"|"+type;
+    }
+    static boolean belongs(String key,String owner){return key!=null&&key.startsWith(owner+"|");}
+    static boolean popupRegistry(String name){
+        if(name==null||!name.startsWith("com.ss.android.ugc.aweme.")||!name.matches("[A-Za-z0-9_.$]{1,180}"))return false;
+        String n=name.toLowerCase(Locale.ROOT);
+        return n.endsWith("registry")&&n.matches(".*(?:redpacket|coupon|promotion|goldbooster).*")&&!n.matches(".*(?:login|security|verify|captcha|payment|checkout|privacy|permission|password|account|report).*");
+    }
     // JVM-only scene state; host persistence and UI are adapters, not required by settings schema.
     private static final EnumMap<Scene,Set<String>> SELECTED=new EnumMap<>(Scene.class);
     private static final EnumMap<Scene,LinkedHashSet<String>> FOUND=new EnumMap<>(Scene.class);
@@ -28,7 +58,14 @@ final class DynamicCleanupRules {
     static String key(Scene scene,String value){
         if(value==null)return null;
         String s=value.trim();
-        if(s.isEmpty()||s.length()>80||s.codePoints().anyMatch(Character::isISOControl))return null;
+        if(s.isEmpty()||s.codePoints().anyMatch(Character::isISOControl))return null;
+        if(scene==Scene.PAGE){
+            if(s.length()>550)return null;
+            String[] parts=s.split("\\|",-1);
+            return parts.length==4?pageKey(parts[0],parts[1],parts[2],parts[3]):null;
+        }
+        if(scene==Scene.POPUP)return popupRegistry(s)||s.equals("splash_ad_enter")||s.equals("splash_ad_foreground")?s:null;
+        if(s.length()>80)return null;
         if(scene.navigation()){
             if(!s.matches("homepage_[A-Za-z0-9_]{1,64}"))return null;
             if(Set.of("homepage_hot","homepage_home","homepage_home_tab","homepage_recommend").contains(s))return null;
@@ -47,6 +84,7 @@ final class DynamicCleanupRules {
         if(!scene.navigation()||tabs.stream().anyMatch(v->!(v instanceof String)))return tabs;
         var out=new ArrayList<>(tabs);
         out.removeIf(v->key(scene,(String)v)!=null&&(fixed.contains(v)||matches(scene,dynamic,(String)v,Collections.frequency(tabs,v))));
-        return out.isEmpty()||out.size()==tabs.size()?tabs:out;
+        if(out.isEmpty()||out.size()==tabs.size())return tabs;
+        hit(scene,tabs.size()-out.size());return out;
     }
 }

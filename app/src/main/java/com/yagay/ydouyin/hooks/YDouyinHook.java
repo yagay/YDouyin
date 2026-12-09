@@ -81,6 +81,8 @@ public final class YDouyinHook extends XposedModule {
             HookDiagnostics.log(this, Log.ERROR, TAG, "无法连接远程设置，Hook 未加载", error);
             return;
         }
+        isolated("动态清理规则",()->DynamicCleanup.init(context));
+        isolated("页面动态清理",()->ScopedViewCleanup.install(application,preferences));
         isolated("原生功能分析",()->RuntimeAnalyzer.initialize(this,loader,build));
         isolated("原生服务观察",()->NativeObservations.install(this,loader,preferences));
         isolated("播放控件",()->new FeedAppearance(preferences).install(application, loader, this));

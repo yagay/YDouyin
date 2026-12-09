@@ -16,6 +16,16 @@ public final class DynamicCleanupSmokeTest {
         check(!DynamicCleanupRules.matches(Scene.SHARE,Set.of("活动"),"活动中心",1));
         check(!DynamicCleanupRules.matches(Scene.LONG_PRESS,Set.of("动态清理管理"),"动态清理管理",1));
         DynamicCleanupRules.select(Scene.TOP,Set.of());check(DynamicCleanupRules.selected(Scene.TOP).isEmpty());
-        System.out.println("9 dynamic cleanup smoke checks passed");
+        String owner="com.ss.android.ugc.aweme.main.MainActivity";
+        String key=DynamicCleanupRules.pageKey(owner,"related_search_anchor","video_controls","android.widget.TextView");
+        check(key!=null&&DynamicCleanupRules.key(Scene.PAGE,key).equals(key));
+        check(DynamicCleanupRules.pageKey(owner,"login_banner","root","android.widget.TextView")==null);
+        check(DynamicCleanupRules.pageKey(owner,"main_recycler","root","android.view.View")==null);
+        check(DynamicCleanupRules.pageKey("com.ss.android.ugc.aweme.security.VerifyActivity","coupon_banner","root","android.view.View")==null);
+        check(DynamicCleanupRules.belongs(key,owner)&&!DynamicCleanupRules.belongs(key,"other"));
+        check(DynamicCleanupRules.key(Scene.POPUP,"com.ss.android.ugc.aweme.goldbooster.popup.BigRedPacketRegistry")!=null);
+        check(DynamicCleanupRules.key(Scene.POPUP,"com.ss.android.ugc.aweme.payment.CouponRegistry")==null);
+        check(DynamicCleanupRules.key(Scene.POPUP,"splash_ad_enter")!=null);
+        System.out.println("17 dynamic cleanup smoke checks passed");
     }
 }

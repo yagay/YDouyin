@@ -13,7 +13,9 @@ final class SplashGate {
                 var target=HostMethods.named(task,"canShowBySync",boolean.class,context);
                 if(target.getReturnType()!=boolean.class)throw new NoSuchMethodException();
                 HookRegistry.contract(module,target,GuardedHook.wrap("SplashGate-1", chain -> {
-                    if(SettingsRegistry.flag(prefs,"hideSplashAds"))return false;
+                    var scene=DynamicCleanupRules.Scene.POPUP;String id=suffix.startsWith("Enter")?"splash_ad_enter":"splash_ad_foreground";
+                    if(SettingsRegistry.flag(prefs,"nativePanelCleanup"))DynamicCleanupRules.observe(scene,java.util.List.of(id));
+                    if(SettingsRegistry.flag(prefs,"hideSplashAds")||DynamicCleanupRules.selected(scene).contains(id)){DynamicCleanupRules.hit(scene,1);return false;}
                     return chain.proceed();
                 }),()->HostMethods.named(task,"canShowBySync",boolean.class,context));
                 HookDiagnostics.log(module,Log.INFO,"YDouyin","开屏广告条件入口已匹配："+suffix);

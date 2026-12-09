@@ -85,7 +85,7 @@ final class MenuCleanup implements ViewTreeObserver.OnGlobalLayoutListener, View
             // Restore previously modified rows whose recycled content no longer matches.
             for (View row : hidden.snapshot(MENU_OWNER)) if (!candidates.contains(row)) restore(row);
             for (View row:candidates) if (row.getVisibility()==View.VISIBLE) {
-                row.setVisibility(hidden.claim(row,MENU_OWNER,View.GONE,View.VISIBLE));changedSinceDraw=true;
+                row.setVisibility(hidden.claim(row,MENU_OWNER,View.GONE,View.VISIBLE));changedSinceDraw=true;DynamicCleanupRules.hit(scene,1);
             }
             fuse.success();
         } catch(RuntimeException | LinkageError e) {

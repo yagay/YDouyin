@@ -107,7 +107,8 @@ final class FeedAppearance implements Application.ActivityLifecycleCallbacks {
     private static final class ControlState {
         View.OnAttachStateChangeListener listener;
         Float originalAlpha, appliedAlpha;
-        boolean invisibleByModule;
+        int hiddenVisibility=-1;
+        java.lang.ref.WeakReference<View> hiddenTarget;
     }
 
     private int configured(View view) {
@@ -159,8 +160,20 @@ final class FeedAppearance implements Application.ActivityLifecycleCallbacks {
         state.appliedAlpha = state.originalAlpha * configured / 100f;
         view.setAlpha(state.appliedAlpha);
         if (configured == 0 && view.getVisibility() == View.VISIBLE) {
-            view.setVisibility(View.INVISIBLE);
-            state.invisibleByModule = true;
+            View target=view;
+            int visibility=View.INVISIBLE;
+            // Collapse only a verified small linear row consisting of this icon and a count.
+            // Do not collapse entire navigation bars, native render containers or temporary clean mode.
+            if(!isBar(view)&&!sessionClean(view)){
+                View row=compactControlRow(view);
+                if(row!=null){target=row;visibility=View.GONE;}
+                else if(view.getParent() instanceof android.widget.LinearLayout)visibility=View.GONE;
+            }
+            if(target.getVisibility()==View.VISIBLE){
+                target.setVisibility(visibility);
+                state.hiddenTarget=new java.lang.ref.WeakReference<>(target);
+                state.hiddenVisibility=visibility;
+            }
         }
     }
 
@@ -169,8 +182,18 @@ final class FeedAppearance implements Application.ActivityLifecycleCallbacks {
         if (state == null) return;
         if (state.originalAlpha != null && state.appliedAlpha != null
                 && com.yagay.hook.ReversibleValue.owns(view.getAlpha(),state.appliedAlpha)) view.setAlpha(state.originalAlpha);
-        if (state.invisibleByModule && com.yagay.hook.ReversibleValue.owns(view.getVisibility(),View.INVISIBLE)) view.setVisibility(View.VISIBLE);
-        state.originalAlpha = null; state.appliedAlpha = null; state.invisibleByModule = false;
+        View target=state.hiddenTarget==null?null:state.hiddenTarget.get();
+        if(target!=null&&state.hiddenVisibility>=0&&com.yagay.hook.ReversibleValue.owns(target.getVisibility(),state.hiddenVisibility))target.setVisibility(View.VISIBLE);
+        state.originalAlpha = null; state.appliedAlpha = null; state.hiddenTarget=null;state.hiddenVisibility=-1;
+    }
+
+    private static View compactControlRow(View icon){
+        if(!(icon.getParent() instanceof android.widget.LinearLayout row)||!(row.getParent() instanceof android.widget.LinearLayout))return null;
+        if(row.getChildCount()!=2||row.getWidth()<=0||row.getHeight()<=0)return null;
+        View other=row.getChildAt(0)==icon?row.getChildAt(1):row.getChildAt(0);
+        if(!(other instanceof android.widget.TextView text)||other.isClickable()||other.isLongClickable())return null;
+        CharSequence raw=text.getText();if(raw==null||!raw.toString().trim().matches("[0-9０-９.,+万亿wWkK]+"))return null;
+        return row;
     }
 
     private void refreshControls() {

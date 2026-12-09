@@ -27,7 +27,6 @@ final class HostLongPress {
     private float y;
 
     void install(YDouyinHook module, Context context, ClassLoader loader, SharedPreferences prefs) {
-        DynamicCleanup.init(context);
         try {
             Class<?> panel = Class.forName(PANEL, false, loader);
             Class<?> params = Class.forName(PREFIX + "long_press_panel.model.LongPressPanelParams", false, loader);
@@ -88,7 +87,7 @@ final class HostLongPress {
         });
         if (SettingsRegistry.flag(prefs,"nativePanelSettings")||SettingsRegistry.flag(prefs,"nativePanelDiagnostics")) add(row,"导出日志 ZIP",()->{dialog.dismiss();HookDiagnostics.export(activity,prefs);});
         if (SettingsRegistry.flag(prefs,"nativePanelDiagnostics")) {add(row,"原生功能分析",()->{dialog.dismiss();RuntimeAnalyzer.show(activity);});add(row,"功能运行状态",()->{dialog.dismiss();HookFeatureStatus.show(activity,prefs);});add(row,"本进程停用",()->{dialog.dismiss();HostResources.confirmStop(activity);});}
-        if (SettingsRegistry.flag(prefs,"nativePanelCleanup")) add(row,"动态清理管理",()->{dialog.dismiss();DynamicCleanup.show(activity);});
+        if (SettingsRegistry.flag(prefs,"nativePanelCleanup")) {add(row,"动态清理管理",()->{dialog.dismiss();DynamicCleanup.show(activity);});add(row,"识别当前页面",()->{dialog.dismiss();ScopedViewCleanup.inspect(activity);});}
         if (SettingsRegistry.flag(prefs,"nativePanelPrivacy")) add(row,"消息与隐私",()->{dialog.dismiss();NativeSettings.show(activity);});
         if (SettingsRegistry.flag(prefs,"nativePanelOfflineStatus")) add(row,"离线缓存",()->{dialog.dismiss();OfflineStatus.show(activity,prefs);});
         if(SettingsRegistry.flag(prefs,"nativePanelHistory"))add(row,"观看历史",()->{dialog.dismiss();WatchHistory.show(activity);});
