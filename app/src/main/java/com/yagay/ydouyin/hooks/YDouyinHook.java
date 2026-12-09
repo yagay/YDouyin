@@ -290,7 +290,7 @@ public final class YDouyinHook extends XposedModule {
             Object stats = access.getStats().invoke(item);
             if (stats != null) {
                 long count = access.diggCount().getLong(stats);
-                if (count > 0 && count < current.minLikes()) return 6;
+                if (count >= 0 && count < current.minLikes()) return 6;
             }
         }
         if (access.metadata() != null && access.metadata().matches(item, current.metadata())) {

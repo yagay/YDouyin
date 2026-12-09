@@ -173,7 +173,7 @@ final class SettingsCatalog {
         var items=new LinkedHashMap<String,Item>();
         add(items,"moduleEnabled","模块总开关","变更后完全重启抖音；关闭不清除设置",Page.MODULE,"模块状态",Kind.FLAG,null);
         add(items,"playbackQuality","默认画质策略","优先匹配原生可用画质；指定分辨率不可用时选择最近候选，实际效果待检测",Page.PLAYER,"画质与倍速",Kind.CHOICE,null);
-        add(items,"engineQuality","高级画质策略：同步引擎候选","仅筛选实际存在的原生候选；跟随抖音时不筛选，不保证实际锁定",Page.PLAYER,"画质与倍速",Kind.FLAG,null);
+        add(items,"engineQuality","高级画质策略：同步引擎候选","统一筛选播放引擎及预加载的原生码率候选；跟随抖音时不筛选，不保证最终 ABR 锁定",Page.PLAYER,"画质与倍速",Kind.FLAG,null);
         add(items,"defaultSpeed","播放倍速策略","跟随原生、指定倍速或继承上一次倍速；实际能力以原生播放器为准",Page.PLAYER,"画质与倍速",Kind.CHOICE,null);
         add(items,"skipIntro","自动跳过片头","需进度跳转校准；短视频仍保留至少5秒",Page.PLAYER,"播放控制",Kind.CHOICE,null);
         add(items,"customIntroSeconds","自定义片头时长（秒）","选择自定义时生效，0–300；0 关闭",Page.PLAYER,"播放控制",Kind.FIELD,null);
