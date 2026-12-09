@@ -55,3 +55,6 @@ Full refresh and incremental search-card routes use independently validated sign
 
 ## Shared module dashboard
 The standalone home/status/tools routes now follow YToutiao's Xhongguo-derived common dashboard. Feature settings and compact host settings retain their existing typed storage and renderer. Independent status displays configuration counts only; host evidence remains available from the actual Douyin menu diagnostic export.
+
+## Shared catalog migration (0.2.23)
+The standalone feature page uses CommonCatalogHost directly, with native Boolean/Integer/String values, dependencies, search, favorites, grouped bulk selection, and the original SettingsStore validation. The injected compact panel retains its existing renderer and validated storage. No direct unvalidated preference writes are introduced.
