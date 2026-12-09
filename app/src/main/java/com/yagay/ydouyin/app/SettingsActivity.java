@@ -43,6 +43,7 @@ public class SettingsActivity extends Activity {
     private com.yagay.hook.CommonRuntimeSnapshot.Snapshot runtimeEvidence;
     private boolean evidenceReading;
     private com.yagay.xhongguo.ui.CommonModuleUpdater moduleUpdater;
+    private com.yagay.xhongguo.ui.CommonModuleEntry moduleEntry;
     private SharedPreferences listenedPrefs;
     private final SharedPreferences.OnSharedPreferenceChangeListener dashboardPrefs=(p,k)->runOnUiThread(this::onDashboardPreferenceChanged);
     private SettingsSurface surface;
@@ -62,9 +63,12 @@ public class SettingsActivity extends Activity {
             SettingsCatalog.all();
             if(state!=null){savedFeaturePage=state.getString("common_feature_page");evidenceExpansion.setExpanded(state.getString("evidence_group"));int[] saved=state.getIntArray("dashboard_scroll");if(saved!=null&&saved.length==offsets.length)System.arraycopy(saved,0,offsets,0,offsets.length);}
             buildShell(state);ready=true;DiagnosticEvents.record("APP settings UI ready");safeConnect();
+            if(!panelMode()&&state==null)entry().handle(getIntent());
         }catch(RuntimeException|LinkageError failure){startupFailure(failure);}
     }
-    @Override protected void onResume(){super.onResume();if(ready){((YDouyinApp)getApplication()).observe(serviceObserver);safeConnect();applyWindowAppearance();}}
+    @Override protected void onResume(){super.onResume();if(ready){((YDouyinApp)getApplication()).observe(serviceObserver);safeConnect();applyWindowAppearance();if(!panelMode())entry().refresh(false);}}
+    @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(ready&&!panelMode()){safeConnect();entry().handle(intent);}}
+    @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results){super.onRequestPermissionsResult(code,permissions,results);if(!panelMode())entry().permissionResult(code,results);}
     @Override protected void onPause(){dashboardHandler.removeCallbacks(dashboardRefresh);if(dashboard!=null)dashboard.flushDraft();listenPrefs(null);((YDouyinApp)getApplication()).removeObserver(serviceObserver);super.onPause();}
     @Override protected void onDestroy(){dashboardHandler.removeCallbacks(dashboardRefresh);listenPrefs(null);((YDouyinApp)getApplication()).removeObserver(serviceObserver);super.onDestroy();}
     @Override protected void onSaveInstanceState(Bundle state){super.onSaveInstanceState(state);state.putInt("tab",tab);state.putString("evidence_group",evidenceExpansion.getExpanded());if(dashboard!=null)state.putString("common_feature_page",dashboard.currentPage());rememberOffsets();state.putIntArray("dashboard_scroll",offsets.clone());if(surface!=null)surface.saveState(state);}
@@ -94,6 +98,7 @@ public class SettingsActivity extends Activity {
         host.rememberPosition(true);
         var cleanup=SettingsCatalog.all().stream().filter(SettingsCatalog::bulk).map(SettingsCatalog.Item::key).toList();
         host.cleanupKeys(cleanup);host.checkboxKeys(cleanup);
+        host.parentMasterKeys(SettingsCatalog.all().stream().filter(SettingsCatalog::master).map(SettingsCatalog.Item::key).toList());
         if(local.contains("favorite_order")||local.contains("favorites")){
             var old=new LinkedHashSet<String>(Arrays.asList(local.getString("favorite_order","").split(",")));
             old.addAll(local.getStringSet("favorites",Set.of()));old.removeIf(k->SettingsCatalog.item(k)==null);
@@ -193,11 +198,12 @@ public class SettingsActivity extends Activity {
                 var body=host.pageGroup(id,group,info.summary(),info.icon());
                 var items=entry.getValue();var masters=items.stream().filter(SettingsCatalog::master).toList();
                 for(var item:masters)if(!item.key().equals("moduleEnabled"))addCatalogItem(host,body,item,initial.get(item.key()));
+                int leading=body.getChildCount();
                 for(var sub:com.yagay.common.SettingsTools.groups(items.stream().filter(i->!masters.contains(i)).toList(),SettingsCatalog::subsection).entrySet()){
                     var target=sub.getKey().isBlank()?body:host.subsection(body,sub.getKey(),"grid");
                     for(var item:sub.getValue())addCatalogItem(host,target,item,initial.get(item.key()));
                 }
-                host.bulkActions(body,items.stream().filter(SettingsCatalog::bulk).map(SettingsCatalog.Item::key).toList());
+                host.bulkActions(body,items.stream().filter(SettingsCatalog::bulk).map(SettingsCatalog.Item::key).toList(),leading);
             }
         }
         for(var item:SettingsCatalog.all()){
@@ -284,6 +290,7 @@ public class SettingsActivity extends Activity {
         cards.evidenceGroups(statusSlots.getEvidence(),sections,evidenceExpansion);
         dashboard.refreshEvidence();
         statusSlots.getRoot().value(rootStatus);
+        if(!panelMode())entry().refresh(false);
     }
     private void showFeatureStatus(){
         if(runtimeEvidence!=null&&runtimeEvidence.build()==targetBuild){
@@ -353,6 +360,9 @@ public class SettingsActivity extends Activity {
             List.of()
         );
         appearance(dashboard.content(3),t);
+        var entryCards=new CommonDashboardCards(t.shared,dashboard.content(3));var group=entryCards.section("模块入口");
+        entryCards.action(group,"通知栏模块快捷入口","按需启用","settings",false,()->entry().configure());
+        entryCards.action(group,"隐藏／恢复桌面图标","保留 LSPosed 设置入口","grid",false,()->entry().launcherVisibility(new ComponentName(this,getPackageName()+".LauncherAlias")));
     }
     private void openDiagnosticSettings(){if(dashboard!=null)dashboard.locateSetting("nativePanelDiagnostics");else if(surface!=null)surface.open(SettingsCatalog.Page.MODULE,"nativePanelDiagnostics");}
     private void openExternal(String url){try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));}catch(RuntimeException e){notifyUser("无法打开链接");}}
@@ -362,6 +372,13 @@ public class SettingsActivity extends Activity {
         return moduleUpdater;
     }
     private void openReleases(){updater().checkInteractive();}
+    private com.yagay.xhongguo.ui.CommonModuleEntry entry(){
+        if(moduleEntry==null)moduleEntry=new com.yagay.xhongguo.ui.CommonModuleEntry(this,local,"YDouyin",9102,9103,()->theme().shared,
+            ()->new Intent(this,SettingsActivity.class),()->preferences!=null&&!masterSaving,
+            ()->Boolean.TRUE.equals(SettingsStore.read(preferences,SettingsCatalog.item("moduleEnabled"))),
+            ()->{if(master!=null&&master.isEnabled())master.setChecked(!master.isChecked());},this::restartDouyin);
+        return moduleEntry;
+    }
     private void showHostDownload(){theme().dialog().setTitle("下载抖音正式版").setMessage("参考适配版本：41.4.0（410401）。官网可能提供更新版本，不保证提供指定历史版本。").setNegativeButton("关闭",null).setPositiveButton("抖音官网",(d,w)->openExternal("https://www.douyin.com/")).show();}
     private void openHostInfo(){if(!com.yagay.common.CommonModuleActions.appInfo(this,Options.TARGET))notifyUser("无法打开应用信息");}
     private void checkRoot(){
