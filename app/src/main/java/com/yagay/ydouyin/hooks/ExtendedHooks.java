@@ -84,6 +84,7 @@ final class ExtendedHooks {
             isolated("引擎画质候选",()->EngineQualityHook.install(module, bridge, loader, preferences,mappings));
             isolated("推广弹窗",()->PromotionHooks.install(module, bridge, loader, preferences, mappings,context));
             isolated("分享数据源清理",()->NativeShareCleanup.install(module,bridge,loader,preferences,mappings,context));
+            isolated("锚点业务清理",()->NativeAnchorCleanup.install(module,bridge,loader,preferences));
             isolated("语音评论媒体",()->VoiceMediaResolver.install(module, bridge, loader, preferences, mappings));
             isolated("缓存容量统计",()->OfflineCapacity.install(module, bridge, loader, mappings));
             isolated("缓存准入",()->CacheAdmission.install(module,context,loader));

@@ -5,7 +5,7 @@ import java.util.*;
 /** Exact, scene-qualified rules; no old-build tables or wildcard text matches. */
 final class DynamicCleanupRules {
     enum Scene {
-        TOP("顶部导航"), BOTTOM("底部导航"), LONG_PRESS("视频长按菜单"), SHARE("分享菜单"), PAGE("页面动态组件"), POPUP("推广弹窗任务"), NATIVE_MENU("长按菜单 · 原生模块"), FEED_MODULE("视频控件 · 原生模块"), SHARE_ACTION("分享 · 原生操作"), SHARE_CHANNEL("分享 · 原生渠道");
+        TOP("顶部导航"), BOTTOM("底部导航"), LONG_PRESS("视频长按菜单"), SHARE("分享菜单"), PAGE("页面动态组件"), POPUP("推广弹窗任务"), NATIVE_MENU("长按菜单 · 原生模块"), FEED_MODULE("视频控件 · 原生模块"), SHARE_ACTION("分享 · 原生操作"), SHARE_CHANNEL("分享 · 原生渠道"), SIDEBAR("侧边栏 · 原生业务"), ANCHOR("视频锚点 · 原生业务");
         final String title;
         Scene(String title){this.title=title;}
         boolean navigation(){return this==TOP||this==BOTTOM;}
@@ -93,6 +93,14 @@ final class DynamicCleanupRules {
             return parts.length==2&&parts[0].matches("[a-zA-Z0-9_]{1,64}")&&feedModule(parts[1])?s:null;
         }
         if(scene==Scene.SHARE_ACTION||scene==Scene.SHARE_CHANNEL)return shareKey(s)?s:null;
+        if(scene==Scene.SIDEBAR){
+            String[] p=s.split("\\|",-1);
+            return p.length==3&&(p[0].equals("home")||p[0].equals("profile"))&&sidebarBusiness(p[1],p[2])?s:null;
+        }
+        if(scene==Scene.ANCHOR){
+            String[] p=s.split("\\|",-1);
+            return p.length==4&&p[0].matches("[a-zA-Z0-9_]{1,64}")&&p[1].matches("[0-9]{1,9}")&&p[2].matches("[0-9]{1,9}")&&anchorProvider(p[3])?s:null;
+        }
         if(scene==Scene.POPUP)return popupRegistry(s)||s.equals("splash_ad_enter")||s.equals("splash_ad_foreground")?s:null;
         if(s.length()>80)return null;
         if(scene.navigation()){
@@ -120,6 +128,19 @@ final class DynamicCleanupRules {
         String simple=type.substring(type.lastIndexOf('.')+1);
         return FEED_EXACT.contains(simple)||type.startsWith(AWEME+"feed.quick.uimodule.")&&
             simple.matches("Feed[A-Za-z0-9]*(?:SearchBar|Promotion|Coupon|GuideCard|PoiTag|RecommendCard|FollowButton|GameAnchor|MiniAppAnchor)Module");
+    }
+    static boolean sidebarBusiness(String id,String type){
+        if(id==null||type==null||!id.matches("[a-zA-Z][a-zA-Z0-9_.-]{0,79}")||!type.matches("[a-zA-Z][a-zA-Z0-9_.-]{0,79}"))return false;
+        String n=(id+"_"+type).toLowerCase(Locale.ROOT);
+        return !sensitive(n)&&!n.matches(".*(?:setting|help|personal_info|algorithm_proof|manage_time|protection|notification|more_function|customer).*")&&
+            n.matches(".*(?:activity|banner|coupon|game|shop|mall|order|wallet|douplus|promotion|recommend|recent|microapp|miniapp|mini_app|playlet|cinema|coin|welfare|benefit|ringtone|musician|creator|invite|listen|school|collect|watch_later|watchlater|history|weather|enterprise|free_card|freecard|paidcontent|paid_content|assetinfo|asset_info).*");
+    }
+    static boolean anchorProvider(String name){
+        if(name==null||name.length()>180||!name.matches("[a-zA-Z0-9_.$]+")||name.contains("$")||sensitive(name))return false;
+        if(!(name.startsWith(AWEME)||name.startsWith("com.bytedance.android.gamecp_business_impl.")||name.startsWith("com.bytedance.ies.ugc.aweme.")))return false;
+        String simple=name.substring(name.lastIndexOf('.')+1).toLowerCase(Locale.ROOT);
+        return !simple.startsWith("base")&&!simple.contains("delegate")&&!simple.contains("adapter")&&
+            simple.matches(".*(?:anchor|anchors).*")&&simple.matches(".*(?:goods|shop|store|order|mark|poi|game|miniapp|music|book|film|theater|movie|effect|duet|memory|reserve|interest|welfare|vega|xigua|hamlet|jingxuan|medium|ugfeed|openplatform|sicily|instant|member).*");
     }
     static boolean shareKey(String key){
         return key!=null&&key.matches("[a-zA-Z][a-zA-Z0-9_.-]{0,63}")&&!sensitive(key)&&

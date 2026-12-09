@@ -49,6 +49,10 @@ public final class DynamicCleanupSmokeTest {
         check(DynamicCleanupRules.key(Scene.FEED_MODULE,"homepage_hot|com.ss.android.ugc.aweme.feed.quick.uimodule.FeedVideoPlayerModule")==null);
         check(DynamicCleanupRules.key(Scene.SHARE_ACTION,"copy_link")==null);
         check(DynamicCleanupRules.key(Scene.SHARE_CHANNEL,"weixin")!=null);
-        System.out.println("dynamic cleanup scope, native module identity and backup smoke checks passed");
+        check(DynamicCleanupRules.key(Scene.SIDEBAR,"profile|coupon_center|coupon")!=null);
+        check(DynamicCleanupRules.key(Scene.SIDEBAR,"home|account_setting|coupon")==null);
+        check(DynamicCleanupRules.key(Scene.ANCHOR,"homepage_hot|1|0|com.ss.android.ugc.aweme.commerce.sdk.goodsanchor.anchor.ECFeedGoodsAnchor")!=null);
+        check(DynamicCleanupRules.key(Scene.ANCHOR,"homepage_hot|1|0|com.ss.android.ugc.aweme.feed.anchor.framework.impl.PaymentFeedAnchorImpl")==null);
+        System.out.println("dynamic cleanup scope, native module and business identity checks passed");
     }
 }
