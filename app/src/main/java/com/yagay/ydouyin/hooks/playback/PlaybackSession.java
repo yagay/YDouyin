@@ -54,7 +54,7 @@ final class PlaybackSession {
     }
     static void markLoop(Activity owner,String id,Position position,boolean end){
         if(position==null||!PlaybackPolicy.validId(id)){toast(owner,"当前进度无法确认");return;}
-        if(!end){loopId=id;loopA=position.currentMs();loopB=-1;loopDuration=position.durationMs();toast(owner,"已设置 A 点："+loopA/1000+" 秒");return;}
+        if(!end){seekGeneration++;loopId=id;loopA=position.currentMs();loopB=-1;loopDuration=position.durationMs();toast(owner,"已设置 A 点："+loopA/1000+" 秒");return;}
         if(!id.equals(loopId)||loopDuration!=position.durationMs()||!PlaybackPolicy.validLoop(loopA,position.currentMs(),loopDuration)){toast(owner,"先设置同一视频 A 点，区间至少 2 秒，B 点须早于结尾");return;}
         if(!seekReady()){toast(owner,"请先完成 seek 校准");return;}
         loopB=position.currentMs();queuePolicy();toast(owner,"已设置 B 点："+loopB/1000+" 秒");
@@ -64,7 +64,7 @@ final class PlaybackSession {
         try{Active a=active();if(a==null||a.owner()!=owner||!id.equals(a.id())||a.position().durationMs()!=loopDuration||a.player().getClass()!=calibratedClass)return false;requestSeek(owner,id,loopA,loopDuration);return true;}
         catch(ReflectiveOperationException|RuntimeException|LinkageError e){return false;}
     }
-    static void clearLoop(Activity owner){loopId=null;loopA=loopB=loopDuration=-1;toast(owner,"已关闭区间循环");}
+    static void clearLoop(Activity owner){seekGeneration++;loopId=null;loopA=loopB=loopDuration=-1;toast(owner,"已关闭区间循环");}
     private static void toast(Activity a,String msg){android.widget.Toast.makeText(a,msg,android.widget.Toast.LENGTH_SHORT).show();}
     private static void policyTick(){
         long now=SystemClock.elapsedRealtime();if(policyFuse.open()||now-lastPolicyTick<500)return;lastPolicyTick=now;
@@ -74,9 +74,8 @@ final class PlaybackSession {
             if(!a.id().equals(policyId)||policyPlayer.get()!=a.player()){policyId=a.id();policyPlayer=new WeakReference<>(a.player());introAttempted=false;appliedSpeed=-1;if(loopId!=null&&!loopId.equals(a.id())){loopId=null;loopA=loopB=loopDuration=-1;}}
             if(SettingsRegistry.flag(settings,"watchHistory")){Object p=panel.get();Object item=p==null?null:current.invoke(p);Object rawTitle=item==null?null:item.getClass().getField("desc").get(item);String title=rawTitle instanceof String text?text:"";WatchHistory.record(a.owner(),a.id(),title,a.position().currentMs(),a.position().durationMs());}
             int choice=SettingsRegistry.choice(settings,"defaultSpeed");float speed=PlaybackPolicy.speed(choice);
-            if(choice!=appliedSpeed&&(speed==0||Boolean.TRUE.equals(a.player().getClass().getMethod("isPrepared").invoke(a.player())))){appliedSpeed=choice;if(speed>0)a.player().getClass().getMethod("setSpeed",float.class).invoke(a.player(),speed);}
-            policyFuse.success();
-            if(!seekReady()||now-lastPolicySeek<2200||a.player().getClass()!=calibratedClass)return;
+            if(choice!=appliedSpeed&&(speed==0||Boolean.TRUE.equals(a.player().getClass().getMethod("isPrepared").invoke(a.player())))){if(speed>0)a.player().getClass().getMethod("setSpeed",float.class).invoke(a.player(),speed);appliedSpeed=choice;}
+            if(!seekReady()||now-lastPolicySeek<2200||a.player().getClass()!=calibratedClass){policyFuse.success();return;}
             long dest=-1;
             if(a.id().equals(loopId)&&loopDuration==a.position().durationMs())dest=PlaybackPolicy.loopTarget(loopA,loopB,loopDuration,a.position().currentMs());
             if(dest<0&&!introAttempted&&!(a.id().equals(loopId)&&PlaybackPolicy.validLoop(loopA,loopB,loopDuration))){
@@ -87,6 +86,7 @@ final class PlaybackSession {
                 }
             }
             if(dest>=0){lastPolicySeek=now;requestSeek(a.owner(),a.id(),dest,a.position().durationMs());}
+            policyFuse.success();
         }catch(ReflectiveOperationException|RuntimeException|LinkageError e){if(policyFuse.failure())HookDiagnostics.record(5,"播放策略连续异常，已停用: "+e.getClass().getSimpleName());}
     }
     record Position(long currentMs,long durationMs) {}
@@ -112,7 +112,10 @@ final class PlaybackSession {
                             Object old=previous.getEngine().get();if(old!=null)playback.end(old,true);
                             resumeCommands.cancel();
                         }
-                        if(sessionPlayer.get()!=player||panel.get()!=p||!id.equals(eventId))clearMediaProjection();
+                        if(sessionPlayer.get()!=player||panel.get()!=p||!id.equals(eventId)){
+                            seekGeneration++;clearMediaProjection();lastPolicySeek=0;
+                            loopId=null;loopA=loopB=loopDuration=-1;
+                        }
                         panel=new WeakReference<>(p);sessionPlayer=new WeakReference<>(player);eventId=id;
                         isPlaying(a);queuePolicy();
                     }
