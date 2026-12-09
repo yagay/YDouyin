@@ -40,7 +40,7 @@ final class HostRuntimeSnapshot implements Application.ActivityLifecycleCallback
                 String data=com.yagay.hook.CommonRuntimeSnapshot.encode(Options.TARGET,build,System.currentTimeMillis(),DiagnosticFeatures.runtimeRows(preferences));
                 file=new AtomicFile(new File(application.getFilesDir(),"ycommon-runtime-v1.txt"));
                 out=file.startWrite();out.write(data.getBytes(StandardCharsets.UTF_8));file.finishWrite(out);out=null;
-                if(transfer)RuntimeEvidenceProvider.publish(application,data);
+                if(transfer){RuntimeEvidenceProvider.publish(application,data);DiagnosticEvents.record("HOST runtime evidence transfer requested");}
             }catch(Exception|LinkageError e){if(file!=null&&out!=null)file.failWrite(out);HookDiagnostics.record(5,"Runtime snapshot unavailable "+e.getClass().getSimpleName());}
     }
     public void onActivityResumed(Activity a){capture();}

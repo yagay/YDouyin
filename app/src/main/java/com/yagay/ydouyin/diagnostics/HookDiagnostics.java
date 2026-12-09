@@ -27,6 +27,7 @@ final class HookDiagnostics {
     }
     static void export(Activity a,android.content.SharedPreferences prefs){
         try{
+            HostRuntimeSnapshot.flush(a);
             String runtime=report(a);
             String features=DiagnosticFeatures.report(prefs,HookRegistry.observations());
             String analysis=RuntimeAnalyzer.diagnosticSnapshot();

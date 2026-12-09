@@ -33,15 +33,27 @@ public final class YDouyinHook extends XposedModule {
     private android.content.Context hostContext;
     private android.app.Application hostApplication;
     private ClassLoader hostLoader;
+    @Override public void onModuleLoaded(ModuleLoadedParam param){
+        String process=param.getProcessName();
+        if(param.isSystemServer()||process==null||!Options.TARGET.equals(process))return;
+        ProcessDiagnostics.initEarly(process);
+        DiagnosticEvents.record("HOST module loaded process="+process);
+        log(Log.INFO,TAG,"YDouyin HOST module loaded");
+    }
+    @Override public void onPackageLoaded(PackageLoadedParam param){
+        if(Options.TARGET.equals(param.getPackageName()))DiagnosticEvents.record("HOST package loaded first="+param.isFirstPackage());
+    }
     @Override public boolean onHotReloading(HotReloadingParam param){
+        DiagnosticEvents.record("HOST hot reload requested");
         if(!Options.TARGET.equals(android.app.Application.getProcessName())||hostApplication==null||hostLoader==null)return false;
         if(android.os.Looper.myLooper()!=android.os.Looper.getMainLooper()){HookDiagnostics.record(5,"Hot reload deferred: callback not on main thread");return false;}
-        if(!MediaTasks.idleForReload())return false;
+        if(!MediaTasks.idleForReload()){DiagnosticEvents.record("HOST hot reload deferred: media tasks active");return false;}
         Object[] state={hostApplication,hostLoader,HostEvents.resumedSnapshot(hostApplication)};
         param.setSavedInstanceState(state);
         return !HostResources.active()||HostResources.stop();
     }
     @Override public void onHotReloaded(HotReloadedParam param){
+        if(Options.TARGET.equals(param.getProcessName())){ProcessDiagnostics.initEarly(param.getProcessName());DiagnosticEvents.record("HOST hot reload callback");}
         super.onHotReloaded(param);
         if(!Options.TARGET.equals(param.getProcessName())||!(param.getSavedInstanceState() instanceof Object[] state)||state.length!=3||!(state[0] instanceof android.app.Application app)||!(state[1] instanceof ClassLoader loader)||!(state[2] instanceof android.app.Activity[] resumed))return;
         if(!started.compareAndSet(false,true))return;
@@ -53,14 +65,17 @@ public final class YDouyinHook extends XposedModule {
 
     @Override
     public void onPackageReady(PackageReadyParam param) {
-        if (!Options.TARGET.equals(param.getPackageName()) || !param.isFirstPackage()) return;
-        if (!started.compareAndSet(false, true)) return;
-        DiagnosticEvents.record("HOST package ready");
+        if (!Options.TARGET.equals(param.getPackageName())) return;
+        DiagnosticEvents.record("HOST package ready first="+param.isFirstPackage());
+        if(!param.isFirstPackage())return;
+        if (!started.compareAndSet(false, true)){DiagnosticEvents.record("HOST package ready already initialized");return;}
         try {
             Method attach = android.app.Application.class.getDeclaredMethod("attach", android.content.Context.class);
             var handle = new java.util.concurrent.atomic.AtomicReference<HookRegistryCore.Handle>();
             handle.set(HookRegistry.external(this,attach,GuardedHook.wrap("YDouyinHook-1", chain -> {
+                DiagnosticEvents.record("HOST Application.attach enter");
                 Object result = chain.proceed();
+                DiagnosticEvents.record("HOST Application.attach returned");
                 android.content.Context context = (android.content.Context) chain.getArg(0);
                 if (Options.TARGET.equals(context.getPackageName())) {
                     var installed = handle.getAndSet(null);
@@ -69,6 +84,7 @@ public final class YDouyinHook extends XposedModule {
                 }
                 return result;
             })));
+            DiagnosticEvents.record("HOST Application.attach hook registered");
         } catch (ReflectiveOperationException | RuntimeException | LinkageError error) {
             HookDiagnostics.log(this, Log.ERROR, TAG, "无法加载抖音进程入口", error);
         }
@@ -87,7 +103,9 @@ public final class YDouyinHook extends XposedModule {
             return;
         }
         try {
+            DiagnosticEvents.record("HOST build="+build+" reference="+Options.BUILD);
             preferences = getRemotePreferences(Options.GROUP);
+            DiagnosticEvents.record("HOST remote preferences connected");
             isolated("运行证据快照",()->HostRuntimeSnapshot.install(application,preferences,build));
             // Master switch applies at target process startup; do not half-unhook a running player.
             if(!SettingsRegistry.flag(preferences,"moduleEnabled")){HookDiagnostics.record(4,"HOST disabled");HookDiagnostics.log(this,Log.INFO,TAG,"模块总开关已关闭，本进程不安装功能 Hook");return;}

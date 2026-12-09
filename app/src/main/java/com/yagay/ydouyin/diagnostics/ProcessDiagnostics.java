@@ -9,12 +9,20 @@ import com.yagay.hook.CommonRootCommand;
 final class ProcessDiagnostics {
     private static volatile CommonProcessLog log;
     private static final ArrayDeque<String> early=new ArrayDeque<>();
+    static synchronized void initEarly(String process){
+        if(log!=null||!Options.TARGET.equals(process))return;
+        try{start(new File(new File(new File(android.os.Environment.getExternalStorageDirectory(),"Android/media"),process),"YDouyin"),process);}
+        catch(RuntimeException|LinkageError ignored){}
+    }
+    private static void start(File dir,String process){
+        log=new CommonProcessLog(dir,process,android.os.Process.myPid());
+        for(String line:early)log.record(4,line,null);early.clear();
+        log.record(4,"Process log initialized",null);
+    }
     static synchronized void init(Context c){
         if(log!=null)return;
         try{
-            File dir=directory(c);log=new CommonProcessLog(dir,android.app.Application.getProcessName(),android.os.Process.myPid());
-            for(String line:early)log.record(4,line,null);early.clear();
-            log.record(4,"Process log initialized",null);
+            start(directory(c),android.app.Application.getProcessName());
         }catch(RuntimeException|LinkageError ignored){}
     }
     static synchronized void record(int level,String message,Throwable error){

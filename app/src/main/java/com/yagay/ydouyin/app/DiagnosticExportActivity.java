@@ -19,7 +19,7 @@ public final class DiagnosticExportActivity extends Activity {
     private static final String FEATURES="com.yagay.ydouyin.DIAG_FEATURES";
     private static final String HOST="com.yagay.ydouyin.DIAG_HOST";
     private static final String ANALYZER="com.yagay.ydouyin.DIAG_ANALYZER";
-    private static final int MAX_FEATURES=32_000,MAX_HOST=100_000,MAX_ANALYZER=100_000,MAX_ROOT=100_000;
+    private static final int MAX_FEATURES=32_000,MAX_HOST=100_000,MAX_ANALYZER=100_000,MAX_ROOT=100_000,MAX_CATALOG=256_000;
     private static final int SAVE=120;
     private final Map<String,String> sections=new LinkedHashMap<>();
     private TextView preview,notice;
@@ -49,7 +49,7 @@ public final class DiagnosticExportActivity extends Activity {
         shell.addView(t.label("导出完整诊断日志",24,t.text,true));
         notice=t.label("报告仅在设备上生成，保存前请检查内容。独立 App 与宿主运行证据分开记录。",13,t.secondary,false);shell.addView(notice);
         save=new Button(this);save.setText("保存诊断 ZIP");save.setOnClickListener(v->pick());shell.addView(save);
-        root=new Button(this);root.setText("补充 Root 日志（可选）");root.setOnClickListener(v->confirmRoot());shell.addView(root);
+        root=new Button(this);root.setText("完整采集 / Root 日志");root.setOnClickListener(v->confirmRoot());shell.addView(root);
         var scroll=new ScrollView(this);preview=t.label("",12,t.text,false);preview.setTextIsSelectable(true);scroll.addView(preview);shell.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         setContentView(shell);
         try{getWindow().setDecorFitsSystemWindows(false);}catch(RuntimeException|LinkageError ignored){}
@@ -68,35 +68,38 @@ public final class DiagnosticExportActivity extends Activity {
         }catch(RuntimeException|LinkageError error){bridge="service error "+error.getClass().getSimpleName();}
         String host=external(HOST,MAX_HOST),features=external(FEATURES,MAX_FEATURES),analysis=external(ANALYZER,MAX_ANALYZER);
         boolean supplied=!host.isEmpty();
-        sections.put("REPORT.txt","YDouyin diagnostics v1\nCaptured="+java.time.Instant.now()+"\nModule="+version+"\nHost="+hostVersion+"\nAndroid API="+Build.VERSION.SDK_INT+"\nFramework="+bridge+"\nHost snapshot="+(supplied?"supplied by another activity; not authenticated, check content":"not available; export from host menu or supplement Root log")+
+        sections.put("REPORT.txt","YDouyin diagnostics v2\nCaptured="+java.time.Instant.now()+"\nModule="+version+"\nHost="+hostVersion+"\nAndroid API="+Build.VERSION.SDK_INT+"\nFramework="+bridge+"\nHost snapshot="+(supplied?"supplied by another activity; not authenticated, check content":"not available; export from host menu or supplement Root log")+
             "\nConfiguration and registered/called hooks are not proof of effect. Main-process host coverage only. Recent events are bounded; old events may have expired. No raw user text settings.\n");
-        try{sections.put("FEATURES.txt",bounded(DiagnosticFeatures.report(preferences,null),MAX_FEATURES));}
+        try{sections.put("FEATURES.txt",bounded(DiagnosticFeatures.report(preferences,null),MAX_CATALOG));}
         catch(RuntimeException|LinkageError error){sections.put("FEATURES.txt","Catalog unavailable: "+error.getClass().getSimpleName());}
         sections.put("FEATURE_MANIFEST.json",DiagnosticFeatures.manifest());
+        sections.put("device.txt","Module="+version+"\nHost="+hostVersion+"\nAndroid="+Build.VERSION.RELEASE+" API="+Build.VERSION.SDK_INT+"\nDevice="+Build.MANUFACTURER+" "+Build.MODEL+"\nFramework="+bridge);
+        var origins=new StringBuilder();for(var item:SettingsCatalog.all()){origins.append(item.key()).append('=').append(preferences==null?"unavailable":preferences.contains(item.key())?"saved":"default").append('\n');}sections.put("settings-origin.txt",origins.toString());
+        sections.put("root/status.txt","Root collection not requested yet");
         sections.put("APP_EVENTS.txt",bounded(DiagnosticEvents.snapshot(),MAX_ROOT));
         String startup=StartupDiagnostics.lastReport();if(!startup.isEmpty())sections.put("STARTUP.txt",bounded(startup,MAX_FEATURES));else if(app.bridgeFailure()!=null)sections.put("STARTUP.txt",bounded(app.bridgeFailure(),MAX_FEATURES));
         if(supplied){sections.put("HOST_FEATURES.txt",features);sections.put("HOST_RUNTIME.txt",host);sections.put("NATIVE_ANALYZER.txt",analysis);}
         else {String saved=RuntimeEvidenceProvider.raw(this);sections.put("HOST_RUNTIME.txt",saved==null?"No authenticated host evidence yet. Open YDouyin settings from Douyin long-press menu to transfer the snapshot.":"Last transferred host evidence (not live):\n"+saved);}
     }
     private void collectLocal(){
-        collecting=true;render();new Thread(()->{var logs=ProcessDiagnostics.collect(this);runOnUiThread(()->{if(isFinishing()||isDestroyed())return;sections.putAll(logs);collecting=false;render();});},"YDouyin-log-collect").start();
+        collecting=true;render();new Thread(()->{var logs=ProcessDiagnostics.collect(this);runOnUiThread(()->{if(isFinishing()||isDestroyed())return;sections.putAll(logs);collecting=false;render();var p=getSharedPreferences("diagnostic_export",MODE_PRIVATE);if(p.getBoolean("auto_root",false))collectRoot();else if(!p.contains("auto_root"))confirmRoot();});},"YDouyin-log-collect").start();
     }
     private void render(){
         StringBuilder text=new StringBuilder();
-        sections.forEach((name,body)->text.append("\n--- ").append(name).append(" ---\n").append(body).append('\n'));
+        sections.forEach((name,body)->text.append("\n--- ").append(name).append(" ---\n").append(bounded(body,16000)).append('\n'));
         preview.setText(text.toString());save.setEnabled(!collecting);root.setEnabled(!collecting);
     }
     private void confirmRoot(){
         new AlertDialog.Builder(this).setTitle("补充模块专用日志")
-            .setMessage("需 Root 授权。只读取最近的 YDouyinEvidence 专用标签，不读取整机日志；日志可能包含以前进程的记录。你可以检查后保存。")
-            .setNegativeButton("取消",null).setPositiveButton("采集",(d,w)->collectRoot()).show();
+            .setMessage("完整导出读取模块专用日志、抖音主进程状态、匹配模块的框架记录及限定的异常堆栈。不会读取账号或整机日志。以后打开导出页自动采集；可以改回基础导出。")
+            .setNegativeButton("仅基础导出",(d,w)->{getSharedPreferences("diagnostic_export",MODE_PRIVATE).edit().putBoolean("auto_root",false).apply();}).setPositiveButton("完整采集",(d,w)->{getSharedPreferences("diagnostic_export",MODE_PRIVATE).edit().putBoolean("auto_root",true).apply();collectRoot();}).show();
     }
     private void collectRoot(){
         if(collecting)return;collecting=true;render();notice.setText("正在读取模块专用日志…");
         new Thread(()->{
-            String result=readRoot();
             var disk=ProcessDiagnostics.collectHostRoot(this);
-            runOnUiThread(()->{if(isFinishing()||isDestroyed())return;sections.put("ROOT_MODULE_EVENTS.txt",result);sections.putAll(disk);collecting=false;notice.setText("Root 日志采集结束，请检查报告后保存。");render();});
+            if("ROOT GRANTED".equals(disk.get("root/status.txt"))){disk.put("logcat/module.txt",readRoot());disk.putAll(HostDiagnosticCollector.collect(this));}
+            runOnUiThread(()->{if(isFinishing()||isDestroyed())return;sections.putAll(disk);collecting=false;notice.setText("完整采集结束，请检查报告后保存。缺失来源会在 status/ 中说明。");render();});
         },"YDouyin-DiagnosticRoot").start();
     }
     private static String readRoot(){
