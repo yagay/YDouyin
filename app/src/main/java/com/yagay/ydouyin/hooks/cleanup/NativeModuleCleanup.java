@@ -48,9 +48,12 @@ final class NativeModuleCleanup {
             Method setter=HostMethods.named(base,"setView",void.class,View.class),getter=base.getMethod("getView");
             if(!Modifier.isFinal(setter.getModifiers())||!Modifier.isFinal(getter.getModifiers())||getter.getReturnType()!=View.class)throw new NoSuchMethodException("Kiwi owned view");
             HookRegistry.contract(module,setter,GuardedHook.wrap("NativeModuleCleanup-owned",chain->{
-                Object original=chain.proceed(),item=chain.getThisObject();
-                if(item==null||!(chain.getArg(0) instanceof View v)||getter.invoke(item)!=v||!leaf(item,children))return original;
+                Object item=chain.getThisObject();
                 String feedKey=discovery.feedKeys.get(item);
+                if(feedKey!=null&&android.os.Looper.myLooper()==android.os.Looper.getMainLooper()&&getter.invoke(item) instanceof View old&&old!=chain.getArg(0))
+                    NativeOwnedViewCleanup.releaseFeedView(old);
+                Object original=chain.proceed();
+                if(item==null||!(chain.getArg(0) instanceof View v)||getter.invoke(item)!=v||!leaf(item,children))return original;
                 if(feedKey!=null&&SettingsRegistry.flag(prefs,"restoreControlsWhenPaused")){
                     discovery.trackFeed(item,v,feedKey,getter);return original;
                 }
@@ -90,6 +93,11 @@ final class NativeModuleCleanup {
         final Set<Method> registered=new HashSet<>();
         final com.yagay.hook.WeakIdentityStore<Object,String> feedKeys=new com.yagay.hook.WeakIdentityStore<>();
         volatile Method ownedGetter;
+        void forgetFeed(Object item)throws ReflectiveOperationException{
+            String previous=feedKeys.remove(item);Method getter=ownedGetter;
+            if(previous!=null&&getter!=null&&android.os.Looper.myLooper()==android.os.Looper.getMainLooper()&&getter.invoke(item) instanceof View v)
+                NativeOwnedViewCleanup.releaseFeedView(v);
+        }
         void trackFeed(Object item,View view,String key,Method getter)throws ReflectiveOperationException{
             if(android.os.Looper.myLooper()!=android.os.Looper.getMainLooper()||!key.startsWith("homepage_hot|")||
                 !safeChain(item,parent,base)||!leaf(item,children)||getter.invoke(item)!=view)return;
@@ -113,33 +121,35 @@ final class NativeModuleCleanup {
                     HookRegistry.contract(module,target,GuardedHook.wrap("NativeModuleCleanup-visibility",chain->{
                         Object original=chain.proceed(),item=chain.getThisObject();
                         if(!(original instanceof Integer visibility)||item==null||!base.isInstance(item))return original;
-                        // Invalidate the remembered bind when the host recycles a module.
-                        feedKeys.remove(item);
-                        if(visibility!=View.VISIBLE)return original;
-                        if(!NativeCleanupDecision.enabled(prefs,Scene.NATIVE_MENU,Scene.FEED_MODULE,Scene.KIWI_COMPONENT)&&!SettingsRegistry.flag(prefs,"restoreControlsWhenPaused"))return original;
+                        if(visibility!=View.VISIBLE){forgetFeed(item);return original;}
+                        if(!NativeCleanupDecision.enabled(prefs,Scene.NATIVE_MENU,Scene.FEED_MODULE,Scene.KIWI_COMPONENT)&&!SettingsRegistry.flag(prefs,"restoreControlsWhenPaused")){forgetFeed(item);return original;}
                         Object data=chain.getArg(0);
                         String actual=item.getClass().getName();
-                        if(!leaf(item,children))return original;
+                        if(!leaf(item,children)){forgetFeed(item);return original;}
                         if(menu!=null&&menu.type().isInstance(item)&&DynamicCleanupRules.nativeMenu(actual)&&inRoot(item,parent,menu.root()))
                             return NativeCleanupDecision.hide(prefs,Scene.NATIVE_MENU,actual)?View.GONE:original;
                         if(feed!=null&&feed.type().isInstance(data)&&DynamicCleanupRules.feedModule(actual)){
-                            if(!safeChain(item,parent,base))return original;
+                            if(!safeChain(item,parent,base)){forgetFeed(item);return original;}
                             Object route=feed.event().invoke(data);
-                            if(!(route instanceof String page))return original;
+                            if(!(route instanceof String page)){forgetFeed(item);return original;}
                             String key=DynamicCleanupRules.key(Scene.FEED_MODULE,page+"|"+actual);
-                            if(key==null)return original;
+                            if(key==null){forgetFeed(item);return original;}
                             Method getter=ownedGetter;
                             if(page.equals("homepage_hot")&&getter!=null&&SettingsRegistry.flag(prefs,"restoreControlsWhenPaused")){
                                 // Preserve native construction; reversible ownership controls GONE instead.
                                 if(android.os.Looper.myLooper()==android.os.Looper.getMainLooper()){
+                                    String oldKey=feedKeys.get(item);
+                                    if(oldKey!=null&&!oldKey.equals(key))forgetFeed(item);
                                     feedKeys.put(item,key);feedKeys.trimOldest(320);
                                     if(getter.invoke(item) instanceof View v)trackFeed(item,v,key,getter);
                                 }
                                 return original;
                             }
+                            forgetFeed(item);
                             if(NativeCleanupDecision.hide(prefs,Scene.FEED_MODULE,key))return View.GONE;
                             return original;
                         }
+                        forgetFeed(item);
                         if(!model.isInstance(data)||!DynamicCleanupRules.optionalKiwi(actual))return original;
                         String owner=scope(item,parent,base);
                         String identity=DynamicCleanupRules.kiwiKey(owner,actual);

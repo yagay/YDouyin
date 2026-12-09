@@ -46,7 +46,7 @@ final class PlaybackSession {
         seekGeneration++;scale.reset();panel.clear();sessionPlayer.clear();eventId=null;policyPlayer.clear();policyId=null;
         loopId=null;loopA=loopB=loopDuration=-1;policyQueued=false;settings=null;seekMethod=null;backgroundPause=null;
     }
-    private static boolean policyEnabled(){return settings!=null&&(SettingsRegistry.flag(settings,"watchHistory")||SettingsRegistry.choice(settings,"defaultSpeed")!=0||SettingsRegistry.choice(settings,"skipIntro")!=0||loopB>=0);}
+    private static boolean policyEnabled(){return settings!=null&&(SettingsRegistry.flag(settings,"watchHistory")||PlaybackPolicy.speed(SettingsRegistry.choice(settings,"defaultSpeed"))>0||SettingsRegistry.choice(settings,"skipIntro")!=0||loopB>=0);}
     private static final Runnable POLICY_TICK=()->{policyQueued=false;policyTick();try{if(active()!=null)queuePolicy();}catch(ReflectiveOperationException|RuntimeException|LinkageError e){if(policyFuse.failure())HookDiagnostics.record(5,"播放策略轮询停用");}};
     private static void queuePolicy(){
         if(policyQueued||!callbacks.active()||policyFuse.open()||!policyEnabled())return;policyQueued=true;

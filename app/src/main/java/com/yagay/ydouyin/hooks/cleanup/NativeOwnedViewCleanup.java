@@ -27,7 +27,7 @@ final class NativeOwnedViewCleanup {
         if(old==null){
             if(LIVE.size()>=LIMIT)return;
             old=new Entry(view,scene,key,prefs);LIVE.put(view,old);view.addOnAttachStateChangeListener(old);
-            if(scene==Scene.FEED_MODULE&&NativeCleanupDecision.selectedOwned(prefs,scene,key))FeedAppearance.releaseWithin(view);
+
         }
         old.sync();
     }
@@ -38,6 +38,11 @@ final class NativeOwnedViewCleanup {
     static void closeAll(){
         for(Entry e:new ArrayList<>(LIVE.values()))try{e.close();}catch(RuntimeException|LinkageError error){HostResources.releaseFailed("native component",error);}
         LIVE.clear();
+    }
+    static void releaseFeedView(View v){
+        if(Looper.myLooper()!=Looper.getMainLooper())return;
+        Entry old=LIVE.get(v);
+        if(old!=null&&old.scene==Scene.FEED_MODULE){old.close();LIVE.remove(v);}
     }
     static boolean ownsFeedView(View v){
         if(Looper.myLooper()!=Looper.getMainLooper())return false;
@@ -71,12 +76,16 @@ final class NativeOwnedViewCleanup {
     }
     private static final class Entry implements View.OnAttachStateChangeListener,ViewTreeObserver.OnPreDrawListener,ViewTreeObserver.OnGlobalLayoutListener{
         final WeakReference<View> ref;final Scene scene;final String key;final SharedPreferences prefs;
-        ViewTreeObserver observer;boolean hidden,cancelled,closed,dirty=true,lastSafe;final HookFuse fuse=new HookFuse(3);
+        ViewTreeObserver observer;boolean hidden,cancelled,closed,dirty=true,lastSafe,feedOwned;final HookFuse fuse=new HookFuse(3);
         Entry(View v,Scene s,String k,SharedPreferences p){ref=new WeakReference<>(v);scene=s;key=k;prefs=p;}
         void sync(){
             View v=ref.get();if(v==null||closed)return;
             try{
                 boolean selected=NativeCleanupDecision.selectedOwned(prefs,scene,key);
+                if(scene==Scene.FEED_MODULE){
+                    if(selected&&!feedOwned)FeedAppearance.releaseWithin(v);
+                    feedOwned=selected;
+                }
                 boolean discover=SettingsRegistry.flag(prefs,"nativePanelCleanup");
                 if(v.getVisibility()==View.VISIBLE&&discover&&safeTree(v,scene,key))DynamicCleanup.observe(scene,List.of(key));
                 if(!selected||!HostResources.active()||scene==Scene.FEED_MODULE&&FeedAppearance.restoreOwnedFeed(v)){unbind();restore(v);return;}
