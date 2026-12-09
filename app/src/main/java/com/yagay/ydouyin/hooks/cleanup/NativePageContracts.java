@@ -59,10 +59,11 @@ final class NativePageContracts {
             var out=new ArrayList<Object>();
             for(int i=0;i<rows.size();i++){
                 String key=keys.get(i);
-                if(key==null||counts.get(key)!=1||!NativeCleanupDecision.hide(prefs,Scene.PROFILE_CARD,key))out.add(rows.get(i));
+                if(key==null||counts.get(key)!=1||!NativeCleanupDecision.selected(prefs,Scene.PROFILE_CARD,key))out.add(rows.get(i));
             }
             // Preserve the last entry to avoid destroying the entire profile surface.
             if(out.isEmpty()||out.size()==rows.size())return chain.proceed();
+            DynamicCleanupRules.hit(Scene.PROFILE_CARD,rows.size()-out.size());
             return chain.proceed(new Object[]{route,out});
         }),()->HostMethods.named(owner,api.getName(),void.class,scene,List.class));
     }

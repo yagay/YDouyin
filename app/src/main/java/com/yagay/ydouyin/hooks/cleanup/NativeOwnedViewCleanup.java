@@ -13,12 +13,16 @@ final class NativeOwnedViewCleanup {
     private static final int LIMIT=160;
     private static final Map<View,Entry> LIVE=new WeakHashMap<>();
     private static boolean owned;
+    private static RuntimeCallbacks callbacks;
     static void track(View view,Scene scene,String key,SharedPreferences prefs){
         if(view==null||Looper.myLooper()!=Looper.getMainLooper()||!HostResources.active())return;
         if(DynamicCleanupRules.key(scene,key)==null)return;
-        if(!owned){owned=true;HostResources.own("native-owned-view-cleanup",NativeOwnedViewCleanup::closeAll);}
+        if(!owned){
+            owned=true;callbacks=new RuntimeCallbacks("NativeOwnedViewCleanup",NativeOwnedViewCleanup::closeAll);
+            callbacks.register(prefs,(p,k)->{if(k==null||k.equals("nativePanelCleanup"))refresh();});
+        }
         Entry old=LIVE.get(view);
-        if(old!=null&&(!old.key.equals(key)||old.scene!=scene)){old.close();LIVE.remove(view);old=null;}
+        if(old!=null&&(old.closed||!old.key.equals(key)||old.scene!=scene)){old.close();LIVE.remove(view);old=null;}
         if(old==null){
             if(LIVE.size()>=LIMIT)return;
             old=new Entry(view,scene,key,prefs);LIVE.put(view,old);view.addOnAttachStateChangeListener(old);
@@ -49,38 +53,41 @@ final class NativeOwnedViewCleanup {
         }
         return true;
     }
-    private static final class Entry implements View.OnAttachStateChangeListener,ViewTreeObserver.OnPreDrawListener{
+    private static final class Entry implements View.OnAttachStateChangeListener,ViewTreeObserver.OnPreDrawListener,ViewTreeObserver.OnGlobalLayoutListener{
         final WeakReference<View> ref;final Scene scene;final String key;final SharedPreferences prefs;
-        ViewTreeObserver observer;boolean hidden,cancelled,closed;final HookFuse fuse=new HookFuse(3);
+        ViewTreeObserver observer;boolean hidden,cancelled,closed,dirty=true,lastSafe;final HookFuse fuse=new HookFuse(3);
         Entry(View v,Scene s,String k,SharedPreferences p){ref=new WeakReference<>(v);scene=s;key=k;prefs=p;}
         void sync(){
             View v=ref.get();if(v==null||closed)return;
             try{
                 boolean selected=DynamicCleanupRules.selected(scene).contains(key);
                 boolean discover=SettingsRegistry.flag(prefs,"nativePanelCleanup");
-                if(v.getVisibility()==View.VISIBLE&&safeTree(v)&&discover)DynamicCleanup.observe(scene,List.of(key));
+                if(v.getVisibility()==View.VISIBLE&&discover&&safeTree(v))DynamicCleanup.observe(scene,List.of(key));
                 if(!selected||!HostResources.active()){unbind();restore(v);return;}
                 if(v.isAttachedToWindow()){
                     var current=v.getViewTreeObserver();
-                    if(observer!=current){unbind();if(current.isAlive()){observer=current;observer.addOnPreDrawListener(this);}}
+                    if(observer!=current){unbind();if(current.isAlive()){observer=current;observer.addOnPreDrawListener(this);observer.addOnGlobalLayoutListener(this);}}
+                    dirty=true;
                     v.invalidate();
                 }
             }catch(RuntimeException|LinkageError e){if(fuse.failure())close();}
         }
+        @Override public void onGlobalLayout(){dirty=true;}
         @Override public boolean onPreDraw(){
             View v=ref.get();if(v==null||closed)return true;
             try{
                 if(!HostResources.active()||!DynamicCleanupRules.selected(scene).contains(key)){unbind();restore(v);return true;}
-                if(!safeTree(v)){restore(v);return true;}
+                if(dirty){dirty=false;lastSafe=safeTree(v);}
+                if(!lastSafe){restore(v);return true;}
                 if(v.getVisibility()==View.VISIBLE){v.setVisibility(View.GONE);hidden=true;DynamicCleanupRules.hit(scene,1);
                     if(!cancelled){cancelled=true;return false;}}
                 cancelled=false;fuse.success();return true;
             }catch(RuntimeException|LinkageError e){restore(v);if(fuse.failure())close();return true;}
         }
         void restore(View v){if(hidden&&v.getVisibility()==View.GONE)v.setVisibility(View.VISIBLE);hidden=false;}
-        void unbind(){if(observer!=null&&observer.isAlive())observer.removeOnPreDrawListener(this);observer=null;}
+        void unbind(){if(observer!=null&&observer.isAlive()){observer.removeOnPreDrawListener(this);observer.removeOnGlobalLayoutListener(this);}observer=null;dirty=true;}
         public void onViewAttachedToWindow(View v){sync();}
-        public void onViewDetachedFromWindow(View v){close();LIVE.remove(v);}
+        public void onViewDetachedFromWindow(View v){unbind();restore(v);cancelled=false;}
         void close(){if(closed)return;closed=true;try{unbind();}finally{View v=ref.get();if(v!=null){v.removeOnAttachStateChangeListener(this);restore(v);}}}
     }
 }

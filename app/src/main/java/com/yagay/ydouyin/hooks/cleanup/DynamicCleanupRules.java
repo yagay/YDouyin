@@ -5,7 +5,7 @@ import java.util.*;
 /** Exact, scene-qualified rules; no old-build tables or wildcard text matches. */
 final class DynamicCleanupRules {
     enum Scene {
-        TOP("顶部导航"), BOTTOM("底部导航"), LONG_PRESS("视频长按菜单"), SHARE("分享菜单"), PAGE("页面动态组件"), POPUP("推广弹窗任务"), NATIVE_MENU("长按菜单 · 原生模块"), FEED_MODULE("视频控件 · 原生模块"), SHARE_ACTION("分享 · 原生操作"), SHARE_CHANNEL("分享 · 原生渠道"), SIDEBAR("侧边栏 · 原生业务"), ANCHOR("视频锚点 · 原生业务"), KIWI_COMPONENT("页面 · 原生 Kiwi 组件"), SEARCH_ENTRANCE("搜索 · 原生入口"), PROFILE_CARD("个人主页 · 功能卡片"), COMMENT_MODULE("评论 · 原生组件"), IM_COMPONENT("消息 · 原生组件"), LIVE_WIDGET("直播 · 原生挂件");
+        TOP("顶部导航"), BOTTOM("底部导航"), LONG_PRESS("视频长按菜单"), SHARE("分享菜单"), PAGE("页面动态组件"), POPUP("推广弹窗任务"), NATIVE_MENU("长按菜单 · 原生模块"), FEED_MODULE("视频控件 · 原生模块"), SHARE_ACTION("分享 · 原生操作"), SHARE_CHANNEL("分享 · 原生渠道"), SIDEBAR("侧边栏 · 原生业务"), ANCHOR("视频锚点 · 原生业务"), KIWI_COMPONENT("页面 · 原生 Kiwi 组件"), SEARCH_ENTRANCE("搜索 · 原生入口"), PROFILE_CARD("个人主页 · 功能卡片"), COMMENT_MODULE("评论 · 原生组件"), IM_COMPONENT("消息 · 原生组件"), LIVE_WIDGET("直播 · 原生挂件"), SEARCH_CARD("搜索 · 混合业务卡片");
         final String title;
         Scene(String title){this.title=title;}
         boolean navigation(){return this==TOP||this==BOTTOM;}
@@ -88,6 +88,7 @@ final class DynamicCleanupRules {
             return parts.length==4?pageKey(parts[0],parts[1],parts[2],parts[3]):null;
         }
         if(scene==Scene.KIWI_COMPONENT){String[] p=s.split("\\|",-1);return p.length==2?kiwiKey(p[0],p[1]):null;}
+        if(scene==Scene.SEARCH_CARD){String[] p=s.split("\\|",-1);return p.length==4&&searchCard(p[0],p[1],p[2],p[3])?s:null;}
         if(scene==Scene.SEARCH_ENTRANCE)return searchEntrance(s)?s:null;
         if(scene==Scene.PROFILE_CARD){String[] p=s.split("\\|",-1);return p.length==3&&profileCard(p[0],p[1],p[2])?s:null;}
         if(scene==Scene.COMMENT_MODULE)return commentModule(s)?s:null;
@@ -156,6 +157,12 @@ final class DynamicCleanupRules {
     static String kiwiKey(String owner,String type){
         String scene=kiwiScene(type);
         return scene!=null&&scene.equals(kiwiScene(owner))&&optionalKiwi(type)&&!owner.equals(type)?owner+"|"+type:null;
+    }
+    static boolean searchCard(String route,String feed,String card,String name){
+        if(!Set.of("mix_video","mix_cell").contains(route)||feed==null||!feed.matches("[0-9]{1,9}")||card==null||!card.matches("[0-9]{1,9}")||name==null||!name.matches("[A-Za-z][A-Za-z0-9_.-]{1,79}")||sensitive(name))return false;
+        String n=name.toLowerCase(Locale.ROOT);
+        return !n.matches(".*(?:video|aweme|photo|image|user_result|account_result|search_result|loadmore|load_more|empty|error|retry|skeleton|history|security|feedback|report|input|player|live_result).*")&&
+            n.matches(".*(?:recommend_word|recom_word|related_search|hot_search|guess_word|search_suggest|promotion|coupon|advert|ad_card|goods|commodity|shop_card|mall_card|game_card|miniapp|mini_app|welfare|questionnaire|guide_card|activity_card|banner).*");
     }
     static boolean searchEntrance(String id){
         if(id==null||!id.matches("[A-Za-z][A-Za-z0-9_]{1,79}")||sensitive(id))return false;

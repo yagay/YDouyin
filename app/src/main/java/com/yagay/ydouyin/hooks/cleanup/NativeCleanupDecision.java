@@ -15,6 +15,10 @@ final class NativeCleanupDecision {
         return false;
     }
     static boolean hide(SharedPreferences prefs,Scene scene,String identity){
+        if(!selected(prefs,scene,identity))return false;
+        DynamicCleanupRules.hit(scene,1);return true;
+    }
+    static boolean selected(SharedPreferences prefs,Scene scene,String identity){
         if(!HostResources.active())return false;
         boolean discover=SettingsRegistry.flag(prefs,"nativePanelCleanup");
         var selected=DynamicCleanupRules.selected(scene);
@@ -22,7 +26,6 @@ final class NativeCleanupDecision {
         String key=DynamicCleanupRules.key(scene,identity);
         if(key==null)return false;
         if(discover)DynamicCleanup.observe(scene,List.of(key));
-        if(!selected.contains(key))return false;
-        DynamicCleanupRules.hit(scene,1);return true;
+        return selected.contains(key);
     }
 }

@@ -44,3 +44,7 @@ Menu/feed route resolution is independent of the common Kiwi lifecycle, so a mis
 ## Remaining page-framework adapters
 
 NativePageContracts installs independent search, profile, UI2 comment, Rips IM and live Widget routes. Search and profile use native decision/list boundaries; comment, IM and live preserve host binding/lifecycle and apply reversible GONE to a verified independently owned view. This does not suppress conversation/message data, comment input, core playback, safety or payment UI. Actual render family must be matched at runtime; opaque hybrid renderers are supported only when a proven optional business owner wraps the whole view, not as arbitrary internal child manipulation. Source coverage is not equivalent to complete device coverage.
+
+### Hybrid business card and owned view refinements
+
+Search mixed cards are now filtered at a proven full-list presentation boundary (only actual search adapters and homogeneous SearchMixFeed lists). Native-owned comment/IM/live view guards track layout dirtiness, not a bounded tree walk on every frame; detach releases visibility and observers, reattach rebinds without a global scan. Selection counters are counted only when a profile/search list actually changes. Hybrid internals remain opaque unless a business-specific verified owner supplies a component boundary.

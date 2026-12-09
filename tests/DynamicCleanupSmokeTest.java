@@ -72,6 +72,9 @@ public final class DynamicCleanupSmokeTest {
         check(!DynamicCleanupRules.imComponent("com.ss.android.ugc.aweme.im.business.chat.msgcell.OneCardBannerCellUI"));
         check(DynamicCleanupRules.liveWidget("com.bytedance.android.livesdk.chatroom.viewmodule.TopRightBannerWidget"));
         check(!DynamicCleanupRules.liveWidget("com.bytedance.android.livesdk.chatroom.viewmodule.BottomRightBannerContainerWidget"));
-        System.out.println("dynamic cleanup native framework and scene protection checks passed");
+        check(DynamicCleanupRules.key(Scene.SEARCH_CARD,"mix_video|1|2|related_search_card")!=null);
+        check(DynamicCleanupRules.key(Scene.SEARCH_CARD,"mix_cell|1|2|video_promotion_card")==null);
+        check(DynamicCleanupRules.key(Scene.SEARCH_CARD,"mix_cell|1|2|ordinary_result")==null);
+        System.out.println("dynamic cleanup native framework, hybrid business and scene protection checks passed");
     }
 }
