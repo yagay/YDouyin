@@ -42,10 +42,14 @@ public final class PhysicalHooksTest {
         var attempts=new AtomicInteger();var failedEngine=new PhysicalHooks((m,h)->{attempts.incrementAndGet();return ()->{throw new IllegalStateException("release failed");};});
         var fail=failedEngine.subscribe(target,0,GuardedHook.wrap("fail",c->c.proceed()));try{fail.unhook();throw new AssertionError();}catch(IllegalStateException expected){checks++;}
         check(failedEngine.summary().contains("methods=1 subscribers=1"));try{failedEngine.subscribe(target,0,GuardedHook.wrap("another",c->c.proceed()));throw new AssertionError();}catch(IllegalStateException expected){checks++;}check(attempts.get()==1);
+        // An uncertain unhook must block a second physical engine in the same process.
+        try{engine.subscribe(target,0,GuardedHook.wrap("conflict",c->c.proceed()));throw new AssertionError();}catch(IllegalStateException expected){checks++;}
+        // Registry repair uses a distinct method; releasing the uncertain Hook is not assumed.
+        var repairTarget=PhysicalHooksTest.class.getMethod("other");
         // Registry repair must preserve other subscribers and replace only its own logical lease.
         var scheduled=new java.util.ArrayDeque<Runnable>();var registry=new HookRegistryCore(scheduled::add,s->{});var faults=new ArrayList<Runnable>();
-        var stable=engine.subscribe(target,-1,GuardedHook.wrap("stable",c->c.proceed()));int before=installs.get();
-        registry.install("logical",(fault,retry)->{faults.add(fault);var guard=GuardedHook.wrap("repairable",c->c.proceed()).fresh(fault);var lease=engine.subscribe(target,1,guard);return ()->{guard.disable();lease.unhook();};},true);
+        var stable=engine.subscribe(repairTarget,-1,GuardedHook.wrap("stable",c->c.proceed()));int before=installs.get();
+        registry.install("logical",(fault,retry)->{faults.add(fault);var guard=GuardedHook.wrap("repairable",c->c.proceed()).fresh(fault);var lease=engine.subscribe(repairTarget,1,guard);return ()->{guard.disable();lease.unhook();};},true);
         faults.get(0).run();scheduled.remove().run();check(faults.size()==2);check(installs.get()==before);check(engine.summary().contains("subscribers=2"));check(registry.close());check(engine.summary().contains("subscribers=1"));stable.unhook();
         System.out.println(checks+" physical hook dispatch checks passed");
     }
