@@ -10,8 +10,11 @@ final class PhysicalHooks {
     private final SharedHookDispatch<Executable,XposedInterface.Hooker,XposedInterface.Chain> engine;
     PhysicalHooks(Installer installer){
         engine=new SharedHookDispatch<>((target,invocation)->{
-            var handle=java.util.Objects.requireNonNull(installer.install(target,invocation::invoke));
-            return handle::unhook;
+            var lease=com.yagay.common.sdk.plugin.YProcessHookLease.acquire(target,"ydouyin");
+            try {
+                var handle=java.util.Objects.requireNonNull(installer.install(target,invocation::invoke));
+                return ()->{handle.unhook();lease.close();};
+            } catch(RuntimeException | LinkageError failure){lease.close();throw failure;}
         },(hooks,chain)->{
             if(hooks.isEmpty())return chain.proceed();
             if(hooks.size()==1)return hooks.get(0).intercept(chain);

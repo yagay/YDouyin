@@ -299,6 +299,15 @@
       "get(",
       "register(",
       "validate("
+    ],
+    "com.yagay.common.CommonDiagnosticPanel": [
+      "show(",
+      "createExportIntent(",
+      "writeExport("
+    ],
+    "com.yagay.common.CommonLogLifecycle": [
+      "start(",
+      "close("
     ]
   },
   "hook": {
@@ -714,6 +723,53 @@
       "readRoot(",
       "title(",
       "describe("
+    ],
+    "com.yagay.hook.dex.YDexEngine": [
+      "reload(",
+      "snapshot(",
+      "registrations(",
+      "close(",
+      "processLog("
+    ],
+    "com.yagay.hook.dex.DexCore": [
+      "scan(",
+      "dexKit(",
+      "close("
+    ],
+    "com.yagay.hook.dex.DexMatcher": [
+      "select(",
+      "descriptor(",
+      "resolve("
+    ],
+    "com.yagay.hook.dex.DexCache": [
+      "read(",
+      "write(",
+      "erase(",
+      "fingerprint("
+    ],
+    "com.yagay.hook.log.YLogEngine": [
+      "configure(",
+      "event(",
+      "lifecycle(",
+      "network(",
+      "task(",
+      "privilege(",
+      "setting(",
+      "hookDiagnostic(",
+      "registerSection(",
+      "installCrashCapture(",
+      "snapshot(",
+      "clearHistory(",
+      "awaitClosed(",
+      "close("
+    ],
+    "com.yagay.hook.CommonProcessLog": [
+      "record(",
+      "redact(",
+      "collect(",
+      "flush(",
+      "awaitClosed(",
+      "close("
     ]
   }
 }

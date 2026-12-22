@@ -72,3 +72,6 @@ dependencies {
     implementation 'org.luckypray:dexkit:2.3.0'
     implementation 'com.google.re2j:re2j:1.8'
 }
+
+// Shared independent-app runtime (locked YCommon source, existing app identity retained).
+apply from: rootProject.file('gradle/ycommon-runtime.gradle')

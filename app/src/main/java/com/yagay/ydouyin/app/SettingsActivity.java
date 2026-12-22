@@ -21,6 +21,10 @@ import com.yagay.xhongguo.ui.CommonDetailDialogs;
 
 /** Standalone dashboard; the compact entry uses the very same SettingsSurface. */
 public class SettingsActivity extends Activity {
+    @Override protected void attachBaseContext(android.content.Context base) {
+        super.attachBaseContext(com.yagay.common.sdk.plugin.YPluginRuntime.wrap(base));
+    }
+
     private static final int EXPORT_SETTINGS=102,IMPORT_SETTINGS=103,MAX_BACKUP_BYTES=65_536;
     private final Runnable serviceObserver=this::safeConnect;
     private SharedPreferences preferences,local;
